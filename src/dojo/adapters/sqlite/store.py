@@ -1,6 +1,7 @@
 """SQLite implementation of `dojo.app.ports.Repo`."""
 
 import sqlite3
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -9,7 +10,15 @@ from dojo.adapters.sqlite import curriculum as catalog_reader
 from dojo.adapters.sqlite.migrate import initialize
 from dojo.domain.catalog import Curriculum
 from dojo.domain.ids import AttemptKind, CurriculumId, Outcome
-from dojo.domain.learning import Card, CurriculumRecord, SessionRecord
+from dojo.domain.learning import (
+    Attempt,
+    Card,
+    CurriculumRecord,
+    Evidence,
+    Session,
+    SessionRecord,
+    SubmissionFile,
+)
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
@@ -103,3 +112,21 @@ class SqliteRepo:
             )
             for row in self._conn.execute(sql.SELECT_HISTORY, (limit,))
         ]
+
+    # Phase 2 (WP-A) implements these. They exist here so the `Repo` protocol is
+    # satisfiable while the practice loop is being built.
+    def save_session(self, session: Session) -> None:
+        raise NotImplementedError("phase 2: session persistence")
+
+    def active_session(self, curriculum_id: CurriculumId) -> Session | None:
+        raise NotImplementedError("phase 2: session persistence")
+
+    def save_submission(
+        self,
+        session: Session,
+        attempt: Attempt,
+        files: Sequence[SubmissionFile],
+        evidence: Sequence[Evidence],
+        card: Card | None,
+    ) -> None:
+        raise NotImplementedError("phase 2: submission persistence")

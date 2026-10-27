@@ -48,6 +48,14 @@ class Session:
     started_at: datetime
     ended_at: datetime | None
     status: Status
+    workspace: Path | None = None
+    check_output: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SubmissionFile:
+    path: str
+    content: str
 
 
 @dataclass(frozen=True, slots=True)

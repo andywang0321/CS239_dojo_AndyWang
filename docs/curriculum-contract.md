@@ -101,11 +101,14 @@ The words the student sees. `topic`, `item` and `outline` are singular nouns (`P
 `Problem`, `Roadmap`). `difficulty` is an ordered list of labels; an item's difficulty must
 be one of them when the list is non-empty.
 
-### `[server]` (phase 2)
+### `[server]`
 
 `command` is an argv list run with the curriculum root as the working directory.
-`transport` is `stdio`. dojo starts the server, lists its tools, and verifies that every
-declared `[[evaluator]].tool` exists. The server is not started in phase 1.
+`transport` is `stdio`. dojo starts the server at enrollment, lists its tools and verifies
+that every declared `[[evaluator]].tool` exists; it starts it again for a submission. The
+curriculum owns its runtime, dependencies and environment: dojo runs the command, it does
+not install a package manager's packages. A server that cannot start, or that lacks a
+declared tool, refuses enrollment.
 
 ### `[[topic]]`
 
@@ -123,7 +126,7 @@ workspace; it is the student's visible check, never the verdict. `evaluators` re
 `external_id` is optional and unique inside the curriculum. `retired = true` keeps an item
 addressable but out of the roadmap and the daily queue.
 
-### `[[evaluator]]` (phase 2)
+### `[[evaluator]]`
 
 | key | meaning |
 |---|---|
@@ -131,7 +134,13 @@ addressable but out of the roadmap and the daily queue.
 | `tool` | the MCP tool name |
 | `assurance` | `machine`, `measured`, `judged` or `self` |
 | `required` | whether a failure blocks a passing grade |
-| `timeout` | seconds; the engine kills the call |
+| `timeout` | seconds; the engine bounds one tool call |
+
+`assurance` is the evaluator's own claim about the evidence it produces. The tool result
+does not carry assurance; the engine records the manifest's value, so a tool cannot upgrade
+its own evidence. `required` feeds the default grade policy. A tool that times out, errors,
+or returns an invalid result becomes an `error` evidence row for that evaluator; a required
+error leaves the submission ungraded.
 
 ### `[capabilities.*]` (phase 3/4)
 
@@ -165,16 +174,59 @@ A removed item with a card is `retired = true`, not a deletion.
 
 ## 3. Workspace semantics
 
-- The workspace is a directory. dojo copies the declared template into it; it never
-  renders or parses the template.
+- The workspace is a directory under dojo's workbench, one per session. dojo copies the
+  declared template into it; it never renders or parses the template. A directory
+  template is copied recursively; a file template is copied as one file. `__pycache__`,
+  `.venv`, `.git`, `node_modules` and test caches are skipped.
+- The statement is not copied into the workspace; the session prints it from
+  `items/<item>.md`.
 - The `check` command runs with the workspace as the working directory. Its output is
-  shown to the student and may be included in a tutor context; it is not evidence.
-- The submission is a snapshot of the workspace, excluding `.git`, `.venv`,
-  `__pycache__`, `node_modules` and the usual build caches. A curriculum may declare
-  further excludes later; phase 1 stores the snapshot contract only.
-- Multi-file workspaces are the norm. A single-file exercise is a one-file directory.
+  shown to the student and stored on the session; it is not evidence.
+- The submission is a snapshot of the workspace, excluding the same caches. Non-UTF-8
+  files are skipped and named in the result details. Multi-file workspaces are the norm.
+- The session is dojo's: the curriculum supplies the template, the check command and the
+  evaluator tools; it never sees the session row or the student's history.
+- A due card is served as a **warm-up** in phase 2 by re-solving the same item. A
+  curriculum-declared warm-up policy and generated variants arrive with the later phases.
 
-## 4. Validation
+## 4. The assessment contract
+
+A submission is one MCP tool call per evaluator. The tool receives one argument,
+`request`:
+
+```json
+{
+  "request": {
+    "contract": "assessment.v1",
+    "curriculum": "example",
+    "item": "shout",
+    "files": [{"path": "solution.py", "content": "..."}],
+    "claims": {}
+  }
+}
+```
+
+It returns a `structuredContent` object (or a JSON text fallback):
+
+```json
+{
+  "contract": "assessment.v1",
+  "outcome": "pass",
+  "score": 1.0,
+  "summary": "3/3 cases passed",
+  "details": {"cases": [{"args": ["dojo"], "ok": true}]}
+}
+```
+
+`outcome` is `pass`, `fail`, `partial`, `error` or `unresolved`; `score` is optional in
+`0..1`; `details` is free-form JSON for the display. The result carries no assurance: the
+manifest's evaluator declaration owns that claim. The executable models are
+`dojo/protocol/contracts.py`.
+
+A server that cannot start, a missing tool, a timeout, a tool error or a malformed result
+becomes an `error` evidence row for that evaluator; it never crashes the session.
+
+## 5. Validation
 
 The loader refuses, and reports every problem it finds:
 
@@ -190,18 +242,20 @@ The loader refuses, and reports every problem it finds:
 - a capability whose declared prompt/tool/agent is missing or malformed;
 - a `contracts` entry this dojo does not know.
 
-Validation is static in phase 1. The MCP tool handshake and the A2A agent-card check arrive
-with the protocols.
+The loader is static: it does not start a server. Enrollment is where the server is
+started and every declared evaluator tool is verified. The A2A agent-card check arrives
+with phase 4.
 
-## 5. Versioning
+## 6. Versioning
 
 - `format` versions the manifest shape.
-- `contracts` versions the request/response contracts.
+- `contracts` versions the request/response contracts; a curriculum with evaluators
+  declares `assessment.v1`.
 - `engine` is a PEP 440 range over dojo versions.
 - A curriculum's own `version` is independent; the engine records it on attempts and
   evidence so a trend can be read against the content that produced it.
 
-## 6. Authoring rules
+## 7. Authoring rules
 
 - `license = "private"` means never publish. Material you do not have the right to
   redistribute belongs in a private curriculum only.

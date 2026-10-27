@@ -9,9 +9,10 @@ dojo is the engine: it enrolls curricula, schedules practice, runs the agents, r
 evidence and hosts the terminal interface. A curriculum is a separate repository; this
 checkout ships only the specification, the example and the authoring kit.
 
-Phase 1 is complete ([`docs/phase-1.md`](docs/phase-1.md)); phase 2 is the scripted practice
-loop. Read [`docs/design.md`](docs/design.md) for the boundary and
-[`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
+Phase 1 is complete ([`docs/phase-1.md`](docs/phase-1.md)); phase 2, the practice loop, is
+in progress ([`docs/phase-2.md`](docs/phase-2.md)). Read [`docs/design.md`](docs/design.md)
+for the boundary and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the
+manifest.
 
 ## 2. Toolchain
 
@@ -23,6 +24,8 @@ loop. Read [`docs/design.md`](docs/design.md) for the boundary and
 - The `lazy` keyword is available and should be used at module level for heavy optional
   adapters (MCP/A2A SDKs, LLM providers, rich, prompt_toolkit). Do not use it for domain
   types, names used in `isinstance`, or inside functions/`try` blocks.
+- Approved dependencies: phase 1's `pydantic`, `rich`, `packaging`; phase 2 adds `mcp`
+  (client and the example server). No other dependency without the orchestrator.
 
 If you are in the sandboxed workspace, `uv`'s default cache is outside the writable
 workspace. Export `UV_CACHE_DIR=/Users/andywang/Projects/dojo-workspace/.uv-cache` for
@@ -33,7 +36,7 @@ your commands. Do not commit the cache.
 `main` is the integration branch. Never commit to it directly.
 
 1. Work in your own git worktree and branch, created by the orchestrator:
-   `git worktree add -b p1/<name> .worktrees/<name> main`.
+   `git worktree add -b p2/<name> .worktrees/<name> main`.
 2. Stay in your worktree. Do not switch branches, rebase, merge, push, or touch another
    worktree.
 3. Commit your work on your branch with a conventional message
@@ -63,7 +66,7 @@ tests that only pass with uncommitted files.
   are for the exceptional.
 - **No magic state.** No module-level env reads, no globals, no import side effects.
 - **No new dependency without the orchestrator's approval.** Phase 1 uses `pydantic`,
-  `rich`, `packaging` and the standard library.
+  `rich`, `packaging`; phase 2 adds `mcp`. Everything else is the standard library.
 
 ## 5. File ownership (phase 1, completed)
 
@@ -77,6 +80,19 @@ tests that only pass with uncommitted files.
 The scaffold files (`domain/ids.py`, `domain/catalog.py`, `domain/learning.py`,
 `domain/settings.py`, `app/ports.py`) are shared. Do not edit them; if a change is
 genuinely required, report it to the orchestrator instead of changing it unilaterally.
+
+### Phase 2 (in progress)
+
+| package | owned files |
+|---|---|
+| P2-A store | `adapters/sqlite/`, store tests |
+| P2-B MCP | `adapters/mcp.py`, MCP test fixtures/servers, `curriculum-kit/example/` (server, project, manifest), example assertions in `tests/unit/test_manifest.py` |
+| P2-C study | `adapters/workspace.py`, `domain/task.py`, `app/study.py`, `app/submit.py`, their tests |
+| P2-D session | `runtime/config.py`, `runtime/compose.py`, `runtime/commands/daily.py`, `runtime/commands/enroll.py`, `app/enroll.py`, `ui/`, CLI/session tests |
+
+The phase-2 shared scaffold (`domain/learning.py`, `app/ports.py`,
+`protocol/contracts.py`, `pyproject.toml`, `uv.lock`, the sqlite stubs) is
+orchestrator-owned; report a needed change instead of editing it.
 
 ## 6. Tests and checks
 

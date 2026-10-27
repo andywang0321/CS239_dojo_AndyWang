@@ -1,17 +1,29 @@
 """The ports the application layer depends on.
 
-A use case may hold a `Repo`, an `Installer`, a `SettingsStore` or an `Editor`; it never
-holds a `sqlite3.Connection`, a `subprocess` or a `git` binary. The composition root in
-`dojo.runtime.compose` constructs the concrete implementations.
+A use case may hold a `Repo`, an `Installer`, a `SettingsStore`, an `Editor`, a
+`Workspace`, an `Assessor` or a `ToolProbe`; it never holds a `sqlite3.Connection`, a
+`subprocess` or a `git` binary. The composition root in `dojo.runtime.compose` constructs
+the concrete implementations.
 """
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from dojo.domain.catalog import Curriculum
-from dojo.domain.ids import CurriculumId
-from dojo.domain.learning import Card, CurriculumRecord, SessionRecord
+from dojo.domain.catalog import Curriculum, Evaluator, Item
+from dojo.domain.ids import CurriculumId, SessionId
+from dojo.domain.learning import (
+    Attempt,
+    Card,
+    CurriculumRecord,
+    Evidence,
+    Session,
+    SessionRecord,
+    SubmissionFile,
+)
 from dojo.domain.settings import Settings
+from dojo.protocol.contracts import AssessmentRequest, AssessmentResult
 
 
 class Repo(Protocol):
@@ -30,6 +42,21 @@ class Repo(Protocol):
     def save_card(self, card: Card) -> None: ...
 
     def history(self, limit: int) -> list[SessionRecord]: ...
+
+    def save_session(self, session: Session) -> None: ...
+
+    def active_session(self, curriculum_id: CurriculumId) -> Session | None: ...
+
+    def save_submission(
+        self,
+        session: Session,
+        attempt: Attempt,
+        files: Sequence[SubmissionFile],
+        evidence: Sequence[Evidence],
+        card: Card | None,
+    ) -> None:
+        """Record the completed session, attempt, files, evidence and card in one write."""
+        ...
 
 
 class Installer(Protocol):
@@ -57,3 +84,34 @@ class SettingsStore(Protocol):
 
 class Editor(Protocol):
     def open(self, path: Path) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class CommandResult:
+    exit_code: int
+    stdout: str
+    stderr: str
+    timed_out: bool
+
+
+class Workspace(Protocol):
+    def create(self, curriculum: Curriculum, item: Item, session_id: SessionId) -> Path: ...
+
+    def exists(self, path: Path) -> bool: ...
+
+    def snapshot(self, root: Path) -> list[SubmissionFile]: ...
+
+    def run(self, root: Path, argv: Sequence[str], timeout: float) -> CommandResult: ...
+
+
+class Assessor(Protocol):
+    def assess(
+        self,
+        curriculum: Curriculum,
+        request: AssessmentRequest,
+        evaluators: Sequence[Evaluator],
+    ) -> list[AssessmentResult]: ...
+
+
+class ToolProbe(Protocol):
+    def tools(self, curriculum: Curriculum) -> frozenset[str]: ...
