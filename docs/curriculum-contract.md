@@ -79,6 +79,9 @@ required = true
 timeout = 30
 ```
 
+At least one `[[topic]]` and one `[[item]]` are required. A topic may hold only retired
+items; an item may declare no evaluators.
+
 ### `[dojo]`
 
 | key | type | meaning |
@@ -88,8 +91,8 @@ timeout = 30
 | `id` | string | `[a-z][a-z0-9-]*`; the identity namespace for cards and history |
 | `title` | string | display title |
 | `version` | string | the curriculum's own semantic version |
-| `source` | string | where the material came from (provenance) |
-| `license` | string | SPDX id, or `private` meaning never publish |
+| `source` | string | non-empty provenance: where the material came from |
+| `license` | string | non-empty SPDX id, or `private` meaning never publish |
 | `contracts` | list | contract versions the curriculum implements |
 
 ### `[display]`
