@@ -199,6 +199,25 @@ def test_curriculum_round_trips(repo: Repo, tmp_path: Path) -> None:
     assert repo.curriculum("missing") is None
 
 
+def test_items_are_ordered_by_topic_then_position(repo: Repo, tmp_path: Path) -> None:
+    original = build_curriculum(tmp_path / "curricula" / "example")
+    shout, sum_evens, dedupe = original.items
+    interleaved = replace(
+        original,
+        items=(
+            shout,  # basics, position 0
+            replace(dedupe, position=0),  # collections, position 0
+            sum_evens,  # basics, position 1
+        ),
+    )
+    repo.save_curriculum(interleaved)
+
+    loaded = repo.curriculum("example")
+
+    assert loaded is not None
+    assert [item.id for item in loaded.items] == ["shout", "sum_evens", "dedupe"]
+
+
 def test_resaving_keeps_absent_rows_and_their_cards(
     repo: Repo, connection: sqlite3.Connection, tmp_path: Path
 ) -> None:

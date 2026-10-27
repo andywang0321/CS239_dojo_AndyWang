@@ -56,8 +56,11 @@ SELECT * FROM topics WHERE curriculum_id = ? AND present = 1
 ORDER BY position, topic_id
 """
 SELECT_ITEMS = """
-SELECT * FROM items WHERE curriculum_id = ? AND present = 1
-ORDER BY position, item_id
+SELECT i.* FROM items AS i
+JOIN topics AS t
+    ON t.curriculum_id = i.curriculum_id AND t.topic_id = i.topic_id
+WHERE i.curriculum_id = ? AND i.present = 1
+ORDER BY t.position, i.position, i.item_id
 """
 SELECT_EVALUATORS = """
 SELECT * FROM evaluators WHERE curriculum_id = ? AND present = 1
