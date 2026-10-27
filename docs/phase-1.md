@@ -119,16 +119,19 @@ Tables and invariants:
 
 | table | key columns | invariant |
 |---|---|---|
-| `curricula` | id PK, title, version, source, license, root, manifest_hash, manifest_json, installed_at, enrolled_at | `enrolled_at IS NULL` means installed but not enrolled |
-| `topics` | (curriculum, topic_id) PK, title, summary, position, prereqs_json, present | rows are never deleted; missing topics get `present = 0` |
-| `items` | (curriculum, item_id) PK, topic, title, difficulty, external_id, position, retired, present, statement, workspace, check_json, evaluators_json, claims_json | `UNIQUE(curriculum, external_id) WHERE external_id IS NOT NULL`; cards are `ON DELETE RESTRICT` |
-| `evaluators` | (curriculum, evaluator_id) PK, tool, assurance, required, timeout_seconds | mirrored from the manifest |
-| `cards` | (curriculum, item_id) PK, stability, difficulty, reps, lapses, due_at, last_review_at, created_at | one card per item; no users |
-| `sessions` | id PK, curriculum, item_id NULL, kind, phase, started_at, ended_at, status | a session with no attempt records nothing |
-| `attempts` | id PK, session_id, curriculum, item_id, kind, revision, submitted_at, duration_seconds, hint_count, grade, outcome, claims_json | grade `CHECK (grade BETWEEN 1 AND 4)` when not null |
-| `attempt_files` | (attempt_id, revision, path) PK, content, sha256 | one snapshot per revision |
-| `evidence` | id PK, attempt_id, evaluator, assurance, outcome, score, summary, details_json, produced_at | assurance/outcome use the domain vocabulary |
-| `reviews` | attempt_id PK, agent, content, created_at | one review per attempt |
+| `curricula` | `curriculum_id` PK, title, version, source, license, root, manifest_hash, installed_at, enrolled_at, display_json, server_json, capabilities_json, contracts_json, aliases_json | `enrolled_at IS NULL` means installed but not enrolled; `installed_at` is set once |
+| `topics` | (`curriculum_id`, `topic_id`) PK, title, summary, prereqs_json, position, present | rows are never deleted; missing topics get `present = 0` |
+| `items` | (`curriculum_id`, `item_id`) PK, topic_id, title, difficulty, external_id, position, retired, present, statement, workspace, check_json, evaluators_json, claims_json | `UNIQUE(curriculum_id, external_id) WHERE external_id IS NOT NULL`; cards are `ON DELETE RESTRICT` |
+| `evaluators` | (`curriculum_id`, `evaluator_id`) PK, tool, assurance, required, timeout_seconds, position, present | mirrored from the manifest; order is preserved |
+| `cards` | (`curriculum_id`, `item_id`) PK, stability, difficulty, reps, lapses, due_at, last_review_at, created_at | one card per item; no users |
+| `sessions` | `session_id` PK, curriculum_id, item_id NULL, kind, phase, started_at, ended_at, status | a session with no attempt records nothing |
+| `attempts` | `attempt_id` PK, session_id, curriculum_id, item_id, kind, revision, submitted_at, duration_seconds, hint_count, grade, outcome, claims_json | grade `CHECK (grade BETWEEN 1 AND 4)` when not null |
+| `attempt_files` | (`attempt_id`, `revision`, `path`) PK, content, sha256 | one snapshot per revision |
+| `evidence` | `evidence_id` PK, attempt_id, evaluator_id, assurance, outcome, score, summary, details_json, produced_at | assurance/outcome use the domain vocabulary |
+| `reviews` | `attempt_id` PK, agent, content, created_at | one review per attempt |
+
+The raw manifest is not stored: the normalized catalog plus the `curricula` JSON columns
+reconstruct the domain `Curriculum`, and `manifest_hash` is the audit handle.
 
 `save_curriculum` upserts the catalog, sets `present = 0` for rows not in the new manifest,
 never deletes catalog rows, and preserves cards/attempts. `set_enrolled` flips
