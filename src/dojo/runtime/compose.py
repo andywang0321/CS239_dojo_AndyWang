@@ -5,9 +5,19 @@ from dataclasses import dataclass
 
 from dojo.adapters.editor import SystemEditor
 from dojo.adapters.installer import CurriculumInstaller
+from dojo.adapters.mcp import McpAssessor
 from dojo.adapters.sqlite import SqliteRepo, connect
 from dojo.adapters.toml_settings import SettingsFileError, TomlSettingsStore
-from dojo.app.ports import Editor, Installer, Repo, SettingsStore
+from dojo.adapters.workspace import WorkbenchWorkspace
+from dojo.app.ports import (
+    Assessor,
+    Editor,
+    Installer,
+    Repo,
+    SettingsStore,
+    ToolProbe,
+    Workspace,
+)
 from dojo.domain.settings import DEFAULT_SETTINGS, Settings
 from dojo.runtime.config import Paths, paths_from_env
 
@@ -19,6 +29,9 @@ class Context:
     settings: Settings
     installer: Installer
     editor: Editor
+    workspace: Workspace
+    assessor: Assessor
+    probe: ToolProbe
     close: Callable[[], None]
 
 
@@ -45,16 +58,26 @@ def build_context(
     except BaseException:
         connection.close()
         raise
+    mcp = McpAssessor()
     return Context(
         repo=SqliteRepo(connection),
         settings_store=settings_store,
         settings=settings,
         installer=CurriculumInstaller(paths.curricula_dir),
         editor=SystemEditor(settings.editor),
+        workspace=WorkbenchWorkspace(paths.workbench_dir),
+        assessor=mcp,
+        probe=mcp,
         close=connection.close,
     )
 
 
 def _create_directories(paths: Paths) -> None:
-    for directory in (paths.data_dir, paths.config_dir, paths.curricula_dir, paths.db_path.parent):
+    for directory in (
+        paths.data_dir,
+        paths.config_dir,
+        paths.curricula_dir,
+        paths.db_path.parent,
+        paths.workbench_dir,
+    ):
         directory.mkdir(parents=True, exist_ok=True)

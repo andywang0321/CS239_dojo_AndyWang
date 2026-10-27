@@ -11,6 +11,7 @@ import pytest
 
 from dojo.adapters.sqlite import SqliteRepo, connect
 from dojo.adapters.toml_settings import TomlSettingsStore
+from dojo.domain.catalog import Curriculum
 from dojo.domain.settings import DEFAULT_SETTINGS
 from dojo.runtime import cli
 from dojo.runtime.cli import main
@@ -63,6 +64,38 @@ class RecordingEditor:
 
     def open(self, path: Path) -> None:
         self.opened.append(path)
+
+
+@dataclass
+class FakeProbe:
+    """A `ToolProbe` double; enrollment tests must not start the real example server."""
+
+    tools_result: frozenset[str] | None = None
+    error: Exception | None = None
+    calls: list[str] = field(default_factory=list)
+
+    def tools(self, curriculum: Curriculum) -> frozenset[str]:
+        self.calls.append(curriculum.id)
+        if self.error is not None:
+            raise self.error
+        if self.tools_result is not None:
+            return self.tools_result
+        return frozenset(evaluator.tool for evaluator in curriculum.evaluators)
+
+
+@pytest.fixture
+def fake_probe(env: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> FakeProbe:
+    """Inject a fake probe into every context `main` builds; the demo uses the real one."""
+    probe = FakeProbe()
+    real_build = build_context
+
+    def build_with_probe(*, tolerate_settings_error: bool = False) -> Context:
+        context = real_build(tolerate_settings_error=tolerate_settings_error)
+        context.probe = probe
+        return context
+
+    monkeypatch.setattr(cli, "build_context", build_with_probe)
+    return probe
 
 
 def git(*args: str, cwd: Path) -> None:
@@ -129,13 +162,19 @@ def test_nothing_enrolled_points_at_dojo_enroll(env: dict[str, str], capsys) -> 
     assert "Unknown curriculum" in capsys.readouterr().out
 
 
-def test_enroll_then_the_read_commands_then_unenroll(env: dict[str, str], capsys) -> None:
+def test_enroll_then_the_read_commands_then_unenroll(
+    env: dict[str, str],
+    fake_probe: FakeProbe,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+) -> None:
     assert main(["enroll", str(EXAMPLE)]) == 0
     output = capsys.readouterr().out
     assert "dojo example" in output
     assert "example" in output
     assert "items: 3" in output
     assert str(EXAMPLE.resolve()) in output
+    assert fake_probe.calls == ["example"]
 
     link = data_dir(env) / "curricula" / "example"
     assert link.is_symlink()
@@ -161,12 +200,16 @@ def test_enroll_then_the_read_commands_then_unenroll(env: dict[str, str], capsys
     assert main(["progress", "example"]) == 0
     assert "Dedupe" in capsys.readouterr().out
 
+    monkeypatch.setattr("builtins.input", lambda prompt="": "quit")
     assert main([]) == 0
     output = capsys.readouterr().out
     assert "dojo example" in output
-    assert "Due: 0" in output
     assert "Shout" in output
-    assert "Done: 0/3" in output
+    assert "workspace:" in output
+    assert "submit" in output
+    assert "Nothing recorded." in output
+    sessions = list((data_dir(env) / "workbench" / "example" / "shout").iterdir())
+    assert len(sessions) == 1
 
     assert main(["history"]) == 0
     assert "No sessions yet." in capsys.readouterr().out
@@ -190,7 +233,9 @@ def test_enroll_then_the_read_commands_then_unenroll(env: dict[str, str], capsys
     assert "dojo enroll" in capsys.readouterr().out
 
 
-def test_unknown_or_already_unenrolled_curriculum_returns_one(env: dict[str, str], capsys) -> None:
+def test_unknown_or_already_unenrolled_curriculum_returns_one(
+    env: dict[str, str], fake_probe: FakeProbe, capsys
+) -> None:
     assert main(["unenroll", "nope"]) == 1
     assert "unknown curriculum" in capsys.readouterr().out
 
@@ -235,7 +280,7 @@ def test_an_invalid_git_manifest_discards_the_clone(
 
 
 def test_a_git_enrollment_stores_paths_in_the_installed_root(
-    env: dict[str, str], capsys, tmp_path: Path
+    env: dict[str, str], fake_probe: FakeProbe, capsys, tmp_path: Path
 ) -> None:
     bare = make_bare_repository(tmp_path, EXAMPLE)
 
@@ -258,6 +303,60 @@ def test_a_git_enrollment_stores_paths_in_the_installed_root(
             assert item.statement.is_file()
             assert item.workspace.is_relative_to(installed)
             assert item.workspace.is_dir()
+
+
+def test_build_context_creates_the_workbench_directory(env: dict[str, str]) -> None:
+    context = build_context()
+    try:
+        assert (data_dir(env) / "workbench").is_dir()
+    finally:
+        context.close()
+
+
+def test_build_context_honours_the_workbench_override(
+    env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workbench = Path(env["DOJO_DATA_DIR"]) / "other-workbench"
+    monkeypatch.setenv("DOJO_WORKBENCH_DIR", str(workbench))
+
+    context = build_context()
+    try:
+        assert workbench.is_dir()
+    finally:
+        context.close()
+
+
+def test_enrollment_refuses_a_server_missing_an_evaluator_tool(
+    env: dict[str, str], fake_probe: FakeProbe, capsys
+) -> None:
+    fake_probe.tools_result = frozenset()
+
+    assert main(["enroll", str(EXAMPLE)]) == 1
+
+    output = capsys.readouterr().out
+    assert "error:" in output
+    assert "tests.run" in output
+    assert "not enrolled" in output
+    assert (data_dir(env) / "curricula" / "example").is_symlink()
+    with open_repo(env) as repo:
+        assert repo.curricula() == []
+    assert TomlSettingsStore(settings_file(env)).load().active_curriculum is None
+
+
+def test_enrollment_reports_a_probe_error_without_enrolling(
+    env: dict[str, str], fake_probe: FakeProbe, capsys
+) -> None:
+    fake_probe.error = RuntimeError("the server did not start")
+
+    assert main(["enroll", str(EXAMPLE)]) == 1
+
+    output = capsys.readouterr().out
+    assert "error:" in output
+    assert "the server did not start" in output
+    assert "cannot verify" in output
+    assert (data_dir(env) / "curricula" / "example").is_symlink()
+    with open_repo(env) as repo:
+        assert repo.curricula() == []
 
 
 def test_settings_creates_the_file_and_opens_the_editor(env: dict[str, str], capsys) -> None:

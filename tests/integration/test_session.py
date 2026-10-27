@@ -1,0 +1,377 @@
+"""The practice session through `main`: start, check, submit, quit and resume.
+
+The context is real except for its assessor and editor: a real temporary SQLite repo, a
+real `WorkbenchWorkspace` and the example curriculum's content run the commands, while the
+fakes keep the MCP server and an interactive editor out of the loop.
+"""
+
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from dojo.adapters.editor import SystemEditor
+from dojo.adapters.sqlite import connect
+from dojo.app.ports import Editor
+from dojo.domain.catalog import Curriculum, Evaluator
+from dojo.domain.ids import Outcome
+from dojo.domain.schedule import new_card
+from dojo.protocol.contracts import AssessmentRequest, AssessmentResult
+from dojo.runtime.cli import main
+from dojo.runtime.compose import Context, build_context
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
+CORRECT_SHOUT = "def shout(text: str) -> str:\n    return text.upper()\n"
+PASS = AssessmentResult(outcome="pass", score=1.0, summary="5/5 cases", details={})
+FAIL = AssessmentResult(outcome="fail", score=0.0, summary="0/5 cases", details={})
+
+
+@pytest.fixture
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    values = {
+        "DOJO_DATA_DIR": str(tmp_path / "data"),
+        "DOJO_CONFIG_DIR": str(tmp_path / "config"),
+        "DOJO_CURRICULA_DIR": str(tmp_path / "data" / "curricula"),
+        "DOJO_DB_PATH": str(tmp_path / "data" / "dojo.db"),
+        "HOME": str(tmp_path / "home"),
+        "VISUAL": "",
+        "EDITOR": "",
+    }
+    for key, value in values.items():
+        monkeypatch.setenv(key, value)
+    return values
+
+
+class FakeProbe:
+    def tools(self, curriculum: Curriculum) -> frozenset[str]:
+        return frozenset(evaluator.tool for evaluator in curriculum.evaluators)
+
+
+@dataclass
+class FakeAssessor:
+    result: AssessmentResult = field(default_factory=lambda: PASS)
+    error: Exception | None = None
+    requests: list[AssessmentRequest] = field(default_factory=list)
+
+    def assess(
+        self,
+        curriculum: Curriculum,
+        request: AssessmentRequest,
+        evaluators: Sequence[Evaluator],
+    ) -> list[AssessmentResult]:
+        self.requests.append(request)
+        if self.error is not None:
+            raise self.error
+        return [self.result for _ in evaluators]
+
+
+@dataclass
+class FakeEditor:
+    solution: str | None = None
+    binary: bytes | None = None
+    opened: list[Path] = field(default_factory=list)
+
+    def open(self, path: Path) -> None:
+        self.opened.append(path)
+        if self.solution is not None:
+            (path / "solution.py").write_text(self.solution, encoding="utf-8")
+        if self.binary is not None:
+            (path / "data.bin").write_bytes(self.binary)
+
+
+@pytest.fixture
+def contexts(env: dict[str, str]) -> Iterator[Callable[..., Context]]:
+    created: list[Context] = []
+
+    def make(*, assessor: FakeAssessor | None = None, editor: Editor | None = None) -> Context:
+        context = build_context()
+        context.probe = FakeProbe()
+        context.assessor = assessor or FakeAssessor()
+        context.editor = editor or FakeEditor()
+        created.append(context)
+        assert main(["enroll", str(EXAMPLE)], context=context) == 0
+        context.settings = context.settings_store.load()
+        return context
+
+    yield make
+    for context in created:
+        context.close()
+
+
+def feed(monkeypatch: pytest.MonkeyPatch, *commands: str) -> list[str]:
+    prompts: list[str] = []
+    values = iter(commands)
+
+    def fake_input(prompt: str = "") -> str:
+        prompts.append(prompt)
+        return next(values)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+    return prompts
+
+
+def feed_then_crash(monkeypatch: pytest.MonkeyPatch, *commands: str) -> None:
+    values = iter(commands)
+
+    def fake_input(prompt: str = "") -> str:
+        try:
+            return next(values)
+        except StopIteration:
+            raise RuntimeError("the session crashed") from None
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+
+def data_dir(env: dict[str, str]) -> Path:
+    return Path(env["DOJO_DATA_DIR"])
+
+
+def evidence_rows(env: dict[str, str]) -> list[tuple[str, str, str, str]]:
+    connection = connect(Path(env["DOJO_DB_PATH"]))
+    try:
+        return [
+            (row["evaluator_id"], row["assurance"], row["outcome"], row["summary"])
+            for row in connection.execute("SELECT * FROM evidence")
+        ]
+    finally:
+        connection.close()
+
+
+def test_start_shows_the_statement_and_opens_the_editor_once(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    editor = FakeEditor()
+    context = contexts(editor=editor)
+    prompts = feed(monkeypatch, "quit")
+
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert prompts == ["dojo> "]
+    [workspace] = editor.opened
+    assert workspace.is_dir()
+    assert (workspace / "solution.py").is_file()
+    assert "Shout" in output
+    assert "workspace:" in output
+    assert str(workspace) in output
+    assert "Return text in upper case." in output
+    assert "check" in output
+    assert "submit" in output
+    assert "Nothing recorded." in output
+    assert context.repo.active_session("example") is None
+    assert context.repo.history(20) == []
+
+
+def test_check_output_is_rendered_stored_and_still_there_after_a_crash(
+    env: dict[str, str],
+    contexts: Callable[..., Context],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+) -> None:
+    editor = FakeEditor()
+    context = contexts(editor=editor)
+    feed_then_crash(monkeypatch, "check")
+
+    with pytest.raises(RuntimeError, match="crashed"):
+        main([], context=context)
+
+    assert "check exited 1" in capsys.readouterr().out
+    active = context.repo.active_session("example")
+    assert active is not None
+    assert active.check_output is not None
+    assert "FAIL shout('dojo')" in active.check_output
+    [workspace] = editor.opened
+
+    feed(monkeypatch, "quit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "Resuming the active session." in output
+    assert str(workspace) in output
+    assert editor.opened == [workspace, workspace]
+    assert len(list((data_dir(env) / "workbench" / "example" / "shout").iterdir())) == 1
+    assert context.repo.active_session("example") is None
+
+
+def test_a_passing_submit_records_the_attempt_evidence_card_history_and_progress(
+    env: dict[str, str],
+    contexts: Callable[..., Context],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+) -> None:
+    assessor = FakeAssessor()
+    editor = FakeEditor(solution=CORRECT_SHOUT)
+    context = contexts(assessor=assessor, editor=editor)
+
+    feed(monkeypatch, "check", "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "check exited 0" in output
+    assert "ok   shout('dojo')" in output
+    assert "tests" in output
+    assert "machine" in output
+    assert "5/5 cases" in output
+    assert "Grade: 3 (pass)" in output
+    assert "Next review:" in output
+    [request] = assessor.requests
+    assert request.item == "shout"
+    assert any(file.content == CORRECT_SHOUT for file in request.files)
+    [card] = context.repo.cards("example")
+    assert card.item == "shout"
+    [record] = context.repo.history(20)
+    assert record.item_title == "Shout"
+    assert record.grade == 3
+    assert record.outcome is Outcome.PASS
+    assert evidence_rows(env) == [("tests", "machine", "pass", "5/5 cases")]
+    assert context.repo.active_session("example") is None
+
+    assert main(["history"], context=context) == 0
+    history = capsys.readouterr().out
+    assert "Shout" in history
+    assert "pass" in history
+    assert main(["progress"], context=context) == 0
+    assert "1/3 done" in capsys.readouterr().out
+
+
+def test_skipped_non_utf8_files_are_warned_about(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(editor=FakeEditor(solution=CORRECT_SHOUT, binary=b"\xff\xfe\x00"))
+
+    feed(monkeypatch, "submit")
+    assert main([], context=context) == 0
+
+    assert "warning: not assessed (not UTF-8): data.bin" in capsys.readouterr().out
+
+
+def test_a_failing_submit_records_an_attempt_without_a_card(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(assessor=FakeAssessor(result=FAIL))
+
+    feed(monkeypatch, "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "0/5 cases" in output
+    assert "Grade: 1 (fail)" in output
+    assert "Next review:" not in output
+    assert context.repo.cards("example") == []
+    [record] = context.repo.history(20)
+    assert record.grade == 1
+    assert record.outcome is Outcome.FAIL
+
+
+def test_an_unjudged_submit_records_no_card_and_says_so(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(assessor=FakeAssessor(error=RuntimeError("the server died")))
+
+    feed(monkeypatch, "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "the server died" in output
+    assert "Unjudged, no schedule change." in output
+    assert context.repo.cards("example") == []
+    [record] = context.repo.history(20)
+    assert record.grade is None
+    assert record.outcome is Outcome.UNRESOLVED
+
+
+def test_quit_records_nothing(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context = contexts()
+
+    feed(monkeypatch, "quit")
+    assert main([], context=context) == 0
+
+    assert context.repo.history(20) == []
+    assert context.repo.cards("example") == []
+    assert context.repo.active_session("example") is None
+
+
+def test_eof_abandons_the_session_without_an_attempt(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts()
+
+    def eof(prompt: str = "") -> str:
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", eof)
+    assert main([], context=context) == 0
+
+    assert "Nothing recorded." in capsys.readouterr().out
+    assert context.repo.history(20) == []
+    assert context.repo.active_session("example") is None
+
+
+def test_keyboard_interrupt_abandons_the_session_and_returns_130(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context = contexts()
+
+    def interrupt(prompt: str = "") -> str:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("builtins.input", interrupt)
+    assert main([], context=context) == 130
+
+    assert context.repo.history(20) == []
+    assert context.repo.active_session("example") is None
+
+
+def test_no_editor_prints_the_workspace_and_hint_then_continues(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    editor = SystemEditor()
+    context = contexts(editor=editor)
+
+    feed(monkeypatch, "quit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "No editor opened:" in output
+    assert "Workspace:" in output
+    assert "[editor].command" in output
+    assert "$VISUAL" in output
+    assert "Nothing recorded." in output
+
+
+def test_nothing_to_practise_reports_progress(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    editor = FakeEditor()
+    context = contexts(editor=editor)
+    curriculum = context.repo.curriculum("example")
+    assert curriculum is not None
+    now = datetime.now(UTC)
+    for item in curriculum.items:
+        context.repo.save_card(new_card(curriculum.id, item.id, 3, now))
+
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "Nothing to practise in dojo example." in output
+    assert "Done: 3/3" in output
+    assert editor.opened == []
+
+
+def test_empty_and_unknown_commands_show_the_help(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts()
+
+    feed(monkeypatch, "", "help", "bogus", "quit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "Unknown command 'bogus'." in output
+    assert "Unknown command 'help'." not in output
+    assert output.count("Commands:") >= 4

@@ -16,6 +16,7 @@ class Paths:
     config_dir: Path
     curricula_dir: Path
     db_path: Path
+    workbench_dir: Path
 
 
 def paths_from_env(env: Mapping[str, str] | None = None, home: Path | None = None) -> Paths:
@@ -37,6 +38,7 @@ def paths_from_env(env: Mapping[str, str] | None = None, home: Path | None = Non
         config_dir=config_dir,
         curricula_dir=_path(values, "DOJO_CURRICULA_DIR", data_dir / "curricula"),
         db_path=_path(values, "DOJO_DB_PATH", data_dir / "dojo.db"),
+        workbench_dir=_path(values, "DOJO_WORKBENCH_DIR", data_dir / "workbench"),
     )
 
 

@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from dojo.app.ports import Installer, Repo, SettingsStore
+from dojo.app.ports import Installer, Repo, SettingsStore, ToolProbe
 from dojo.domain.catalog import Curriculum
 from dojo.domain.ids import CurriculumId
 from dojo.domain.learning import CurriculumRecord
@@ -68,6 +68,7 @@ def enroll(
     installer: Installer,
     settings_store: SettingsStore,
     settings: Settings,
+    probe: ToolProbe,
     load: ManifestLoader = load_manifest,
 ) -> EnrollResult:
     try:
@@ -75,12 +76,26 @@ def enroll(
     except InstallError as exc:
         return EnrollmentFailure((str(exc),))
     try:
-        probe = load(prepared)
-        installed = installer.commit(prepared, probe.id)
+        prepared_manifest = load(prepared)
+        installed = installer.commit(prepared, prepared_manifest.id)
         curriculum = load(installed)
     except (ManifestErrors, InstallError) as exc:
         installer.discard(prepared)
         return EnrollmentFailure(_messages(exc))
+    try:
+        tools = probe.tools(curriculum) if curriculum.evaluators else frozenset()
+    except Exception as exc:  # a broken server is an enrollment failure, not a crash
+        return EnrollmentFailure(
+            (f"cannot verify the curriculum server's tools: {exc}; not enrolled, files kept",)
+        )
+    missing = sorted({evaluator.tool for evaluator in curriculum.evaluators} - tools)
+    if missing:
+        return EnrollmentFailure(
+            (
+                f"curriculum {curriculum.id!r} is missing evaluator tools: "
+                f"{', '.join(missing)}; not enrolled, the installed files are kept",
+            )
+        )
     repo.save_curriculum(curriculum)
     repo.set_enrolled(curriculum.id, True)
     return Enrolled(
