@@ -9,8 +9,8 @@ dojo is the engine: it enrolls curricula, schedules practice, runs the agents, r
 evidence and hosts the terminal interface. A curriculum is a separate repository; this
 checkout ships only the specification, the example and the authoring kit.
 
-The rebuild is in **phase 1** ([`docs/phase-1.md`](docs/phase-1.md)). Read
-[`docs/design.md`](docs/design.md) for the boundary and
+Phase 1 is complete ([`docs/phase-1.md`](docs/phase-1.md)); phase 2 is the scripted practice
+loop. Read [`docs/design.md`](docs/design.md) for the boundary and
 [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
 
 ## 2. Toolchain
@@ -72,7 +72,7 @@ tests that only pass with uncommitted files.
 | WP1 domain | `domain/schedule.py`, `domain/evidence.py`, `domain/progress.py`, their tests |
 | WP2 manifest | `protocol/manifest.py`, `protocol/validate.py`, `protocol/catalog.py`, `protocol/paths.py`, manifest tests/fixtures |
 | WP3 sqlite | `adapters/sqlite/`, store tests |
-| WP4 runtime | `runtime/`, `app/enroll.py`, `app/settings.py`, `adapters/git.py`, `adapters/local_install.py`, `adapters/editor.py`, `ui/`, CLI tests |
+| WP4 runtime | `runtime/`, `app/enroll.py`, `app/settings.py`, `adapters/installer.py`, `adapters/editor.py`, `adapters/toml_settings.py`, `ui/`, CLI tests |
 
 The scaffold files (`domain/ids.py`, `domain/catalog.py`, `domain/learning.py`,
 `domain/settings.py`, `app/ports.py`) are shared. Do not edit them; if a change is
@@ -100,7 +100,8 @@ genuinely required, report it to the orchestrator instead of changing it unilate
 
 ## 8. Definition of done
 
-- `uv run pytest`, `uv run ruff check src tests`, `uv run ty check src tests` pass.
+- `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format --check src tests`
+  and `uv run ty check src tests` pass.
 - Domain purity, line budgets and the seven-command surface are enforced by tests.
 - Docs describe the code that exists.
 - The branch report names the checks and any deliberate deviation.
