@@ -39,6 +39,10 @@ SUPPORTED_CONTRACTS = frozenset(
 
 def validate_manifest(manifest: Manifest, root: Path, source: Path) -> list[ManifestError]:
     report = Report(source)
+    if not manifest.topic:
+        report.add("topic", "the manifest must declare at least one topic")
+    if not manifest.item:
+        report.add("item", "the manifest must declare at least one item")
     _validate_dojo(manifest.dojo, report)
     _validate_topics(manifest.topic, report)
     _validate_evaluators(manifest.evaluator, report)
