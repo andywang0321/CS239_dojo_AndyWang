@@ -7,9 +7,10 @@ The authoring interface for dojo curricula.
   copies.
 - The normative contract is [`../docs/curriculum-contract.md`](../docs/curriculum-contract.md).
 
-Phase 1 covers the manifest, outline, workspace and visible check. The MCP server, the
-evaluator contract and the A2A agent arrive with the protocol phases; the example will
-grow with them rather than being replaced.
+Phase 1 covers the manifest, outline, workspace and visible check. Phase 2 adds the
+`assessment.v1` evaluator contract, the example's real MCP server and its private cases.
+An A2A agent arrives with phase 4; the example will grow with it rather than being
+replaced.
 
 ## Starting a curriculum
 

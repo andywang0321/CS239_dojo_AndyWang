@@ -34,6 +34,7 @@ uv run python server.py
 
 ```bash
 dojo enroll ./curriculum-kit/example
+dojo                 # start the practice session
 dojo progress
 ```
 
