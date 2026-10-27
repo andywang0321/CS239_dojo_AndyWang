@@ -6,9 +6,9 @@ dojo supplies the learner: FSRS scheduling, sessions, evidence, agents and the t
 interface. A **curriculum** supplies the subject — content, evaluation, measurement,
 prompts and policy — as a separate repository.
 
-> **Status: phase 1 (the bookkeeper).** Enrollment, the catalog, progress and the seven
-> commands work. The practice loop, assessment, MCP and A2A land in the next phases. The
-> old engine in `../dojo` is the reference; this checkout is the rebuild.
+> **Status: phase 1 complete (the bookkeeper).** Enrollment, the catalog, progress and the
+> seven commands work. Phase 2 is the scripted practice loop; assessment, MCP and A2A
+> follow. The old engine in `../dojo` is the reference; this checkout is the rebuild.
 
 ## Commands
 

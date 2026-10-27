@@ -1,6 +1,6 @@
 # Phase 1 — the bookkeeper
 
-Status: approved 2026-10-27. This is the work plan for the first slice of the rebuild.
+Status: complete 2026-10-27. This is the work plan for the first slice of the rebuild.
 
 ## 1. Goal
 

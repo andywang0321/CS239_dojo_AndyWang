@@ -1,7 +1,7 @@
 # dojo — design
 
-Status: approved 2026-10-27. Phase 1 (bookkeeper) is in progress. This document is the
-reference the phase plans and subagent briefs build on.
+Status: approved 2026-10-27. Phase 1 (bookkeeper) is complete; phase 2 is the scripted
+practice loop. This document is the reference the phase plans and subagent briefs build on.
 
 ## 1. What dojo is
 

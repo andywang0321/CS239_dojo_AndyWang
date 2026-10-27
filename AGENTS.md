@@ -65,7 +65,7 @@ tests that only pass with uncommitted files.
 - **No new dependency without the orchestrator's approval.** Phase 1 uses `pydantic`,
   `rich`, `packaging` and the standard library.
 
-## 5. File ownership (phase 1)
+## 5. File ownership (phase 1, completed)
 
 | package | owned files |
 |---|---|
