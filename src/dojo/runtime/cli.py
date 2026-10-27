@@ -16,8 +16,8 @@ from dojo.runtime.compose import Context, build_context
 COMMANDS = ("progress", "history", "curricula", "enroll", "unenroll", "settings")
 
 HELP_EPILOG = (
-    "Run `dojo` with no command for today's plan: that is the daily entrypoint. "
-    "The six subcommands above are the rest of the surface."
+    "Run `dojo` with no command to start or resume today's practice session: that is the "
+    "daily entrypoint. The six subcommands above are the rest of the surface."
 )
 
 
