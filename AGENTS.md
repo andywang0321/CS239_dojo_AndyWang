@@ -9,10 +9,10 @@ dojo is the engine: it enrolls curricula, schedules practice, runs the agents, r
 evidence and hosts the terminal interface. A curriculum is a separate repository; this
 checkout ships only the specification, the example and the authoring kit.
 
-Phase 1 is complete ([`docs/phase-1.md`](docs/phase-1.md)); phase 2, the practice loop, is
-in progress ([`docs/phase-2.md`](docs/phase-2.md)). Read [`docs/design.md`](docs/design.md)
-for the boundary and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the
-manifest.
+Phase 1 ([`docs/phase-1.md`](docs/phase-1.md)) and phase 2
+([`docs/phase-2.md`](docs/phase-2.md)) are complete; phase 3, the LLM
+tutor/teacher/reviewer, is next. Read [`docs/design.md`](docs/design.md) for the boundary
+and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
 
 ## 2. Toolchain
 
@@ -36,7 +36,7 @@ your commands. Do not commit the cache.
 `main` is the integration branch. Never commit to it directly.
 
 1. Work in your own git worktree and branch, created by the orchestrator:
-   `git worktree add -b p2/<name> .worktrees/<name> main`.
+   `git worktree add -b p3/<name> .worktrees/<name> main`.
 2. Stay in your worktree. Do not switch branches, rebase, merge, push, or touch another
    worktree.
 3. Commit your work on your branch with a conventional message
@@ -81,7 +81,7 @@ The scaffold files (`domain/ids.py`, `domain/catalog.py`, `domain/learning.py`,
 `domain/settings.py`, `app/ports.py`) are shared. Do not edit them; if a change is
 genuinely required, report it to the orchestrator instead of changing it unilaterally.
 
-### Phase 2 (in progress)
+### Phase 2 (completed)
 
 | package | owned files |
 |---|---|

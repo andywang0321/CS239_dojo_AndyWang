@@ -1,6 +1,7 @@
 # Phase 2 — the practice loop
 
-Status: in progress 2026-10-27. This is the work plan for the second slice of the rebuild.
+Status: complete 2026-10-27. This is the work plan and record for the second slice of the
+rebuild.
 
 ## 1. Goal
 
@@ -312,3 +313,23 @@ missing a tool; the real example demo passes; all checks clean.
 - **Example runtime.** `uv run` creates a venv inside the curriculum; the first enroll
   pays for it. Gitignore the generated files and commit the lock.
 - **Assessment inflation.** The manifest owns assurance; the result cannot set it.
+
+## 12. Landing
+
+Phase 2 landed 2026-10-27 with `main` at 297 passing tests, clean `ruff`, `ruff format`
+and `ty`. The real example demo proved the loop end to end:
+
+- `dojo enroll` probed the example server over `uv run` and found `tests.run`;
+- `dojo` opened a session, showed the statement and workspace, and ran the editor;
+- `check` ran the visible tests; `submit` called the private cases through MCP, recorded
+  `tests · machine · pass · 5/5`, graded 3 and created a card due in two days;
+- all three example items were solved (`progress` 3/3); a failed submission was recorded
+  with grade 1, no card, and the item stayed next; `history` showed every attempt;
+- a due card was served as a warm-up, reviewed from stability 2.4 to 7.18 days and moved
+  to a seven-day interval.
+
+The old Due/Done/Next panel is gone: bare `dojo` is now the session, and "Nothing to
+practise in … / Done: n/m" is the empty-queue view. The store keeps the completed session,
+attempt, files, evidence and card in one transaction. The real-example test runs in the
+default suite; it uses the shared uv cache and creates the example's venv only in
+`tmp_path`.
