@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
@@ -20,8 +21,15 @@ from dojo.domain.catalog import (
     ServerSpec,
     Topic,
 )
-from dojo.domain.ids import Assurance
-from dojo.domain.learning import Card
+from dojo.domain.ids import Assurance, AttemptKind, Grade, Outcome, Phase, Status
+from dojo.domain.learning import (
+    Attempt,
+    Card,
+    Evidence,
+    Session,
+    SessionRecord,
+    SubmissionFile,
+)
 
 TABLES = {
     "attempt_files",
@@ -35,6 +43,19 @@ TABLES = {
     "sessions",
     "topics",
 }
+
+STARTED_AT = datetime(2026, 10, 27, 9, 0, tzinfo=UTC)
+SUBMITTED_AT = datetime(2026, 10, 27, 9, 30, tzinfo=UTC)
+
+V1_SESSIONS_DDL = """
+CREATE TABLE sessions (
+    session_id TEXT PRIMARY KEY, curriculum_id TEXT NOT NULL, item_id TEXT,
+    kind TEXT NOT NULL CHECK (kind IN ('solve', 'warmup', 'learn')),
+    phase TEXT NOT NULL CHECK (phase IN ('solving', 'post_solve', 'learning')),
+    started_at TEXT NOT NULL, ended_at TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active', 'completed', 'abandoned'))
+)
+"""
 
 
 def build_curriculum(root: Path, *, full: bool = True) -> Curriculum:
@@ -157,6 +178,78 @@ def build_card(item: str = "shout", *, due_at: datetime | None = None) -> Card:
         last_review_at=datetime(2026, 10, 27, 9, 0, tzinfo=UTC),
         created_at=datetime(2026, 10, 20, 9, 0, tzinfo=UTC),
     )
+
+
+def build_session(
+    session_id: str = "session-1",
+    *,
+    item: str | None = "shout",
+    status: Status = Status.ACTIVE,
+    kind: AttemptKind = AttemptKind.SOLVE,
+    phase: Phase = Phase.SOLVING,
+    started_at: datetime = STARTED_AT,
+    ended_at: datetime | None = None,
+    workspace: Path | None = None,
+    check_output: str | None = None,
+) -> Session:
+    return Session(
+        id=session_id,
+        curriculum="example",
+        item=item,
+        kind=kind,
+        phase=phase,
+        started_at=started_at,
+        ended_at=ended_at,
+        status=status,
+        workspace=workspace,
+        check_output=check_output,
+    )
+
+
+def build_attempt(
+    attempt_id: str = "attempt-1",
+    *,
+    session_id: str = "session-1",
+    grade: Grade | None = 3,
+    outcome: Outcome | None = Outcome.PASS,
+) -> Attempt:
+    return Attempt(
+        id=attempt_id,
+        session=session_id,
+        curriculum="example",
+        item="shout",
+        kind=AttemptKind.SOLVE,
+        revision=1,
+        submitted_at=SUBMITTED_AT,
+        duration_seconds=1800.0,
+        hint_count=0,
+        grade=grade,
+        outcome=outcome,
+        claims={"approach": "iterative"},
+    )
+
+
+def build_evidence(
+    evaluator: str = "visible",
+    *,
+    outcome: Outcome = Outcome.PASS,
+    assurance: Assurance = Assurance.MACHINE,
+    score: float | None = 1.0,
+    summary: str = "5/5 cases",
+) -> Evidence:
+    return Evidence(
+        evaluator=evaluator,
+        assurance=assurance,
+        outcome=outcome,
+        score=score,
+        summary=summary,
+        details={"passed": 5, "total": 5},
+        produced_at=SUBMITTED_AT,
+    )
+
+
+def seed_curriculum(repo: Repo, tmp_path: Path) -> None:
+    repo.save_curriculum(build_curriculum(tmp_path / "curricula" / "example"))
 
 
 @pytest.fixture
@@ -308,3 +401,378 @@ def test_cards_round_trip_and_preserve_timezone(repo: Repo, tmp_path: Path) -> N
     assert stored == card
     assert stored.due_at.utcoffset() == timedelta(hours=5, minutes=30)
     assert stored.created_at == card.created_at
+
+
+def test_fresh_database_is_version_two_with_session_columns(tmp_path: Path) -> None:
+    with closing(sqlite3.connect(tmp_path / "dojo.db")) as conn:
+        initialize(conn)
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(sessions)")}
+
+    assert SCHEMA_VERSION == 2
+    assert version == 2
+    assert {"workspace", "check_output"} <= columns
+    assert {
+        "session_id",
+        "curriculum_id",
+        "item_id",
+        "kind",
+        "phase",
+        "started_at",
+        "ended_at",
+        "status",
+    } <= columns
+
+
+def test_version_one_database_upgrades_and_preserves_sessions(tmp_path: Path) -> None:
+    with closing(sqlite3.connect(tmp_path / "old.db")) as conn:
+        conn.execute(V1_SESSIONS_DDL)
+        conn.execute(
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy",
+                "example",
+                "shout",
+                "solve",
+                "solving",
+                STARTED_AT.isoformat(),
+                None,
+                "active",
+            ),
+        )
+        conn.execute("PRAGMA user_version = 1")
+        conn.commit()
+
+        initialize(conn)
+        initialize(conn)
+
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(sessions)")}
+        row = conn.execute("SELECT session_id, workspace, check_output FROM sessions").fetchone()
+        assert row is not None
+        preserved = tuple(row)
+
+    assert version == 2
+    assert {"workspace", "check_output"} <= columns
+    assert preserved == ("legacy", None, None)
+
+
+def test_session_round_trips_workspace_check_output_and_timezone(
+    repo: Repo, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    offset = timezone(timedelta(hours=5, minutes=30))
+    session = build_session(
+        started_at=datetime(2026, 10, 27, 9, 0, tzinfo=offset),
+        workspace=tmp_path / "workbench" / "example" / "shout" / "session-1",
+        check_output="3 passed, 0 failed",
+    )
+
+    repo.save_session(session)
+
+    stored = repo.active_session("example")
+    assert stored is not None
+    assert stored == session
+    assert stored.workspace == session.workspace
+    assert stored.check_output == "3 passed, 0 failed"
+    assert stored.started_at.utcoffset() == timedelta(hours=5, minutes=30)
+
+
+def test_session_round_trips_null_item_workspace_and_check_output(
+    repo: Repo, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    session = build_session(item=None)
+
+    repo.save_session(session)
+
+    assert repo.active_session("example") == session
+
+
+def test_save_session_upserts_by_id(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    workspace = tmp_path / "workbench" / "example" / "shout" / "session-1"
+    repo.save_session(build_session(workspace=workspace))
+    completed = build_session(
+        status=Status.COMPLETED,
+        phase=Phase.POST_SOLVE,
+        ended_at=SUBMITTED_AT,
+        workspace=workspace,
+        check_output="3 passed",
+    )
+
+    repo.save_session(completed)
+
+    rows = connection.execute(
+        "SELECT status, phase, ended_at, workspace, check_output FROM sessions"
+    ).fetchall()
+    assert [tuple(row) for row in rows] == [
+        ("completed", "post_solve", SUBMITTED_AT.isoformat(), str(workspace), "3 passed")
+    ]
+    assert repo.active_session("example") is None
+
+
+def test_latest_active_session_wins(repo: Repo, tmp_path: Path) -> None:
+    seed_curriculum(repo, tmp_path)
+    repo.save_session(build_session("old", started_at=STARTED_AT))
+    repo.save_session(
+        build_session(
+            "done",
+            status=Status.COMPLETED,
+            started_at=STARTED_AT + timedelta(hours=1),
+            ended_at=SUBMITTED_AT,
+        )
+    )
+    repo.save_session(
+        build_session(
+            "left",
+            status=Status.ABANDONED,
+            started_at=STARTED_AT + timedelta(hours=2),
+            ended_at=SUBMITTED_AT,
+        )
+    )
+    repo.save_session(build_session("new", started_at=STARTED_AT + timedelta(hours=3)))
+
+    active = repo.active_session("example")
+
+    assert active is not None
+    assert active.id == "new"
+    assert repo.active_session("missing") is None
+
+
+def test_active_session_ties_break_on_session_id(repo: Repo, tmp_path: Path) -> None:
+    seed_curriculum(repo, tmp_path)
+    repo.save_session(build_session("session-a"))
+    repo.save_session(build_session("session-b"))
+
+    active = repo.active_session("example")
+
+    assert active is not None
+    assert active.id == "session-b"
+
+
+def test_session_for_an_unknown_item_is_rejected(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+
+    with pytest.raises(sqlite3.IntegrityError):
+        repo.save_session(build_session(item="missing"))
+
+    assert connection.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 0
+
+
+def test_save_submission_records_session_attempt_files_evidence_and_card(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    workspace = tmp_path / "workbench" / "example" / "shout" / "session-1"
+    active = build_session(workspace=workspace)
+    repo.save_session(active)
+    completed = replace(
+        active,
+        status=Status.COMPLETED,
+        phase=Phase.POST_SOLVE,
+        ended_at=SUBMITTED_AT,
+        check_output="3 passed, 0 failed",
+    )
+    attempt = build_attempt()
+    files = (
+        SubmissionFile(path="solution.py", content="def shout(x):\n    return x.upper()\n"),
+        SubmissionFile(path="notes/readme.md", content="héllo\n"),
+    )
+    evidence = (
+        build_evidence("visible"),
+        build_evidence(
+            "style",
+            assurance=Assurance.JUDGED,
+            outcome=Outcome.PARTIAL,
+            score=0.5,
+            summary="cramped style",
+        ),
+    )
+    card = build_card("shout")
+
+    repo.save_submission(completed, attempt, files, evidence, card)
+
+    assert repo.active_session("example") is None
+    session_row = connection.execute(
+        "SELECT status, phase, ended_at, workspace, check_output FROM sessions"
+    ).fetchone()
+    assert session_row is not None
+    assert tuple(session_row) == (
+        "completed",
+        "post_solve",
+        SUBMITTED_AT.isoformat(),
+        str(workspace),
+        "3 passed, 0 failed",
+    )
+
+    attempt_row = connection.execute("SELECT * FROM attempts").fetchone()
+    assert attempt_row is not None
+    assert attempt_row["attempt_id"] == "attempt-1"
+    assert attempt_row["session_id"] == "session-1"
+    assert attempt_row["item_id"] == "shout"
+    assert attempt_row["revision"] == 1
+    assert attempt_row["grade"] == 3
+    assert attempt_row["outcome"] == "pass"
+    assert attempt_row["claims_json"] == '{"approach":"iterative"}'
+
+    stored_files = {
+        row["path"]: (row["revision"], row["content"], row["sha256"])
+        for row in connection.execute("SELECT path, revision, content, sha256 FROM attempt_files")
+    }
+    assert stored_files == {
+        file.path: (
+            attempt.revision,
+            file.content,
+            hashlib.sha256(file.content.encode("utf-8")).hexdigest(),
+        )
+        for file in files
+    }
+
+    stored_evidence = {
+        row["evidence_id"]: (
+            row["evaluator_id"],
+            row["assurance"],
+            row["outcome"],
+            row["score"],
+            row["summary"],
+            row["details_json"],
+            row["produced_at"],
+        )
+        for row in connection.execute("SELECT * FROM evidence")
+    }
+    assert stored_evidence == {
+        "attempt-1:visible": (
+            "visible",
+            "machine",
+            "pass",
+            1.0,
+            "5/5 cases",
+            '{"passed":5,"total":5}',
+            SUBMITTED_AT.isoformat(),
+        ),
+        "attempt-1:style": (
+            "style",
+            "judged",
+            "partial",
+            0.5,
+            "cramped style",
+            '{"passed":5,"total":5}',
+            SUBMITTED_AT.isoformat(),
+        ),
+    }
+
+    [record] = repo.history(10)
+    assert record == SessionRecord(
+        id="session-1",
+        curriculum="example",
+        item="shout",
+        item_title="Shout",
+        kind=AttemptKind.SOLVE,
+        submitted_at=SUBMITTED_AT,
+        grade=3,
+        outcome=Outcome.PASS,
+    )
+    assert repo.cards("example") == [card]
+    assert repo.curricula()[0].done_count == 1
+
+
+def test_unresolved_submission_records_attempt_without_touching_cards(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    existing = build_card("dedupe")
+    repo.save_card(existing)
+    active = build_session()
+    repo.save_session(active)
+    completed = replace(
+        active,
+        status=Status.COMPLETED,
+        phase=Phase.POST_SOLVE,
+        ended_at=SUBMITTED_AT,
+        check_output="evaluator failed",
+    )
+    attempt = build_attempt(grade=None, outcome=Outcome.UNRESOLVED)
+
+    repo.save_submission(
+        completed,
+        attempt,
+        (SubmissionFile(path="solution.py", content="print(1)\n"),),
+        (build_evidence(outcome=Outcome.ERROR, score=None, summary="tool failed"),),
+        None,
+    )
+
+    assert repo.cards("example") == [existing]
+    assert repo.curricula()[0].done_count == 1
+    [record] = repo.history(10)
+    assert record.grade is None
+    assert record.outcome is Outcome.UNRESOLVED
+    assert connection.execute("SELECT COUNT(*) FROM attempts").fetchone()[0] == 1
+    assert connection.execute("SELECT COUNT(*) FROM attempt_files").fetchone()[0] == 1
+    assert connection.execute("SELECT COUNT(*) FROM evidence").fetchone()[0] == 1
+
+
+def test_failed_submission_rolls_back_the_whole_write(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    workspace = tmp_path / "workbench" / "example" / "shout" / "session-1"
+    active = build_session(workspace=workspace)
+    repo.save_session(active)
+    completed = replace(
+        active,
+        status=Status.COMPLETED,
+        phase=Phase.POST_SOLVE,
+        ended_at=SUBMITTED_AT,
+        check_output="3 passed",
+    )
+    duplicate_evidence = (build_evidence("visible"), build_evidence("visible"))
+
+    with pytest.raises(sqlite3.IntegrityError):
+        repo.save_submission(
+            completed,
+            build_attempt(),
+            (SubmissionFile(path="solution.py", content="print(1)\n"),),
+            duplicate_evidence,
+            build_card("shout"),
+        )
+
+    assert repo.active_session("example") == active
+    assert repo.cards("example") == []
+    assert repo.history(10) == []
+    assert connection.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 1
+    for table in ("attempts", "attempt_files", "evidence", "cards"):
+        count = connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        assert count == 0
+
+
+def test_duplicate_attempt_id_is_rejected_and_rolled_back(repo: Repo, tmp_path: Path) -> None:
+    seed_curriculum(repo, tmp_path)
+    first = build_session("first")
+    repo.save_session(first)
+    repo.save_submission(
+        replace(first, status=Status.COMPLETED, ended_at=SUBMITTED_AT),
+        build_attempt("attempt-1", session_id="first"),
+        (),
+        (),
+        None,
+    )
+    second = build_session("second")
+    repo.save_session(second)
+
+    with pytest.raises(sqlite3.IntegrityError):
+        repo.save_submission(
+            replace(second, status=Status.COMPLETED, ended_at=SUBMITTED_AT),
+            build_attempt("attempt-1", session_id="second"),
+            (),
+            (),
+            None,
+        )
+
+    [record] = repo.history(10)
+    assert record.id == "first"
+    assert repo.active_session("example") == second

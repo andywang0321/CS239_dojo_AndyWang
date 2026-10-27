@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from dojo.adapters.sqlite import catalog, rows, sql
+from dojo.adapters.sqlite import cards, catalog, rows, sessions, sql, submissions
 from dojo.adapters.sqlite import curriculum as catalog_reader
 from dojo.adapters.sqlite.migrate import initialize
 from dojo.domain.catalog import Curriculum
@@ -83,20 +83,7 @@ class SqliteRepo:
 
     def save_card(self, card: Card) -> None:
         with self._conn:
-            self._conn.execute(
-                sql.UPSERT_CARD,
-                (
-                    card.curriculum,
-                    card.item,
-                    card.stability,
-                    card.difficulty,
-                    card.reps,
-                    card.lapses,
-                    rows.encode_time(card.due_at),
-                    rows.encode_optional_time(card.last_review_at),
-                    rows.encode_time(card.created_at),
-                ),
-            )
+            cards.save(self._conn, card)
 
     def history(self, limit: int) -> list[SessionRecord]:
         return [
@@ -113,13 +100,12 @@ class SqliteRepo:
             for row in self._conn.execute(sql.SELECT_HISTORY, (limit,))
         ]
 
-    # Phase 2 (WP-A) implements these. They exist here so the `Repo` protocol is
-    # satisfiable while the practice loop is being built.
     def save_session(self, session: Session) -> None:
-        raise NotImplementedError("phase 2: session persistence")
+        with self._conn:
+            sessions.save(self._conn, session)
 
     def active_session(self, curriculum_id: CurriculumId) -> Session | None:
-        raise NotImplementedError("phase 2: session persistence")
+        return sessions.active(self._conn, curriculum_id)
 
     def save_submission(
         self,
@@ -129,4 +115,4 @@ class SqliteRepo:
         evidence: Sequence[Evidence],
         card: Card | None,
     ) -> None:
-        raise NotImplementedError("phase 2: submission persistence")
+        submissions.save(self._conn, session, attempt, files, evidence, card)
