@@ -64,7 +64,7 @@ The scaffold defines the vocabulary in `domain/ids.py`, `domain/catalog.py`,
 
 ```python
 # domain/schedule.py
-def new_card(curriculum: CurriculumId, item: ItemId, now: datetime) -> Card
+def new_card(curriculum: CurriculumId, item: ItemId, grade: Grade, now: datetime) -> Card
 def review(card: Card, grade: Grade, now: datetime) -> Card
 def is_due(card: Card, now: datetime) -> bool
 def due_cards(cards: Iterable[Card], now: datetime) -> list[Card]
@@ -75,6 +75,10 @@ def strongest_assurance(evidence: Sequence[Evidence]) -> Assurance | None
 
 # domain/progress.py
 class ItemStatus(StrEnum): DONE, DUE, NEXT, OPEN, LOCKED, RETIRED
+@dataclass ItemProgress(item: Item, status: ItemStatus)
+@dataclass TopicProgress(topic: Topic, items: tuple[ItemProgress, ...], complete: bool, unlocked: bool)
+@dataclass Progress(curriculum: CurriculumId, topics: tuple[TopicProgress, ...], done: int, total: int)
+@dataclass DailyPlan(due: tuple[Card, ...], next_item: Item | None)
 def next_item(curriculum: Curriculum, cards: Iterable[Card], now: datetime) -> Item | None
 def build_progress(curriculum: Curriculum, cards: Iterable[Card], now: datetime) -> Progress
 def daily_plan(curriculum: Curriculum, cards: Iterable[Card], now: datetime) -> DailyPlan
@@ -84,16 +88,30 @@ Rules:
 
 - FSRS-4.5 with the published default weights. UTC-aware datetimes only; a naive datetime
   is a programming error. Grades are 1–4.
-- `next_item` walks topics in declaration order, skips retired/not-present items, skips
-  items with a card, and returns the first item in the first unlocked topic. A topic is
-  unlocked when every prerequisite topic is complete. A topic is complete when every
-  present, non-retired item in it has a card.
+- A card is created from its first review: `new_card` seeds stability and difficulty from
+  the grade, sets `reps = 1`, `lapses = (grade == 1)`, `last_review_at = created_at = now`,
+  and schedules the first interval. `review` derives retrievability from the elapsed time
+  since `last_review_at` (falling back to `created_at`), applies the published success or
+  lapse update, and floors a lapse at stability 0.1.
+- Intervals are whole days, at least one, capped at `MAX_INTERVAL_DAYS = 365` — a product
+  decision, not an FSRS default.
+- `next_item` walks topics in declaration order, skips retired items and items with a card,
+  and returns the first item in the first unlocked topic. A topic is unlocked when every
+  prerequisite topic is complete. A topic is complete when every non-retired item in it
+  has a card (a topic holding only retired items is complete).
 - `build_progress` returns one `TopicProgress` per topic and an `ItemProgress` per item,
-  using the statuses above. It never mutates.
-- `grade_from_evidence` is the default policy: a required failure is 1, a required
-  partial is 2, all required passes is 3, an error/unresolved/missing required result is
-  `None`. It never returns 4; grade 4 is a curriculum decision (phase 2).
-- No IO. No `datetime.now()` inside these functions; `now` is a parameter.
+  using the statuses above. `done` counts carded, non-retired items; `total` counts
+  non-retired items; a retired item keeps the `RETIRED` status even when it has a card.
+- `daily_plan` returns only due cards whose item is present and not retired, earliest
+  first (ties on item id), plus the next item. A card for a removed item is not served.
+- `grade_from_evidence` is the default policy: a missing required evaluator, or any
+  required `error`/`unresolved`, leaves the grade `None` (conservatively, even alongside a
+  failure); otherwise a required failure is 1, a required partial is 2, and all required
+  passes is 3. With no required evaluators the best outcome decides (pass 3, partial 2,
+  fail 1). It never returns 4; grade 4 is a curriculum decision (phase 2).
+- No IO. No `datetime.now()` inside these functions; `now` is a parameter. A purity test
+  parses the domain package's AST and refuses IO imports, clocks, `pathlib` IO methods and
+  environment reads.
 
 ## 5. Manifest loader
 
