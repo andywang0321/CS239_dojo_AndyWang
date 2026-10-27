@@ -179,7 +179,7 @@ domain rules.
 | `dojo curricula` | table of enrolled curricula (active marker, id, title, version, items, path); "No curricula enrolled..." when empty. |
 | `dojo enroll <source>` | prepare → load/validate the prepared manifest (for its id) → commit install → load the manifest again from the installed root (so paths are final) → save catalog → enroll → set active if none. Print id, title, item count, path. On validation failure: print every problem, discard the prepared install, exit 1. |
 | `dojo unenroll <curriculum>` | mark not enrolled; keep the catalog and history; if it was active, clear the active setting (or choose the first remaining enrolled). Exit 1 if unknown. |
-| `dojo settings` | create `~/.config/dojo/settings.toml` from the template if missing; open it with the configured editor, else `$VISUAL`/`$EDITOR`; if neither, print the path and exit 0. |
+| `dojo settings` | create `~/.config/dojo/settings.toml` from the template if missing; open it — even when its TOML is malformed, so the user can repair it — with the configured editor, else `$VISUAL`/`$EDITOR`; if neither, print the path and exit 0. |
 
 `dojo enroll` accepts a local path or a git URL (`https://`, `ssh://`, `git@`, or a
 `github.com/owner/repo` shorthand). Local sources are symlinked; git sources are cloned
@@ -247,7 +247,8 @@ merges each branch in dependency order, then runs the full suite and the demo.
 
 ## 9. Definition of done
 
-- `uv run pytest`, `uv run ruff check src tests`, `uv run ty check src tests` pass.
+- `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format --check src tests`
+  and `uv run ty check src tests` pass.
 - The demo in §1 runs exactly as written, with no real user state touched.
 - Domain purity, line budgets and the seven-command surface are enforced by tests.
 - `README.md`, `AGENTS.md`, `docs/design.md`, `docs/curriculum-contract.md` and this file
