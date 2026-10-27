@@ -163,6 +163,10 @@ class AssessmentResult(ContractModel):
   startup gets a larger bound (120s). The adapter is synchronous at the boundary and
   uses `asyncio.run` internally.
 - The SDK imports are lazy; `dojo --help` does not load them.
+- The child environment is the SDK's safe default (`PATH`, `HOME`, …) plus
+  `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`, `XDG_CACHE_HOME` and `UV_OFFLINE` when set.
+  dojo's provider keys are never forwarded; a curriculum that needs its own secrets reads
+  them from its own environment or a local `.env`.
 - Enrollment probes the server after the install is in place and before the catalog is
   saved: every declared evaluator tool must exist. A manifest-valid but server-broken
   curriculum returns 1 and is not enrolled; the installed files remain for inspection.

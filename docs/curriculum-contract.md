@@ -110,6 +110,13 @@ curriculum owns its runtime, dependencies and environment: dojo runs the command
 not install a package manager's packages. A server that cannot start, or that lacks a
 declared tool, refuses enrollment.
 
+The child inherits the MCP SDK's safe default environment (`PATH`, `HOME`, `SHELL`, `TERM`,
+`USER`, `LOGNAME`) plus the package-manager cache settings `UV_CACHE_DIR`,
+`UV_PYTHON_INSTALL_DIR`, `XDG_CACHE_HOME` and `UV_OFFLINE` when set. **dojo's provider keys
+are never forwarded.** A curriculum that needs its own secrets reads them from its own
+environment or a local `.env`; a per-curriculum environment declaration is a later
+contract addition.
+
 ### `[[topic]]`
 
 Order is declaration order. `prereqs` names earlier topics only; the loader rejects a cycle
