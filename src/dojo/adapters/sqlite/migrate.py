@@ -1,13 +1,21 @@
 """Bring a database up to the current schema version.
 
-Version 1 is the fresh phase-1 schema. Future additive migrations are added as
-`version -> statements` steps here; `initialize` is idempotent and refuses a database
-written by a newer dojo.
+Version 1 is the phase-1 schema; version 2 adds the session's workspace and check
+output. Additive migrations are `version -> statements` steps here; `initialize` is
+idempotent at the current version and refuses a database written by a newer dojo.
 """
 
 import sqlite3
 
 from dojo.adapters.sqlite.schema import DDL, SCHEMA_VERSION
+
+#: Steps that take a database from `version` to `version + 1`.
+MIGRATIONS: dict[int, tuple[str, ...]] = {
+    1: (
+        "ALTER TABLE sessions ADD COLUMN workspace TEXT",
+        "ALTER TABLE sessions ADD COLUMN check_output TEXT",
+    ),
+}
 
 
 class SchemaVersionError(RuntimeError):
@@ -15,9 +23,7 @@ class SchemaVersionError(RuntimeError):
 
 
 def initialize(conn: sqlite3.Connection) -> None:
-    row = conn.execute("PRAGMA user_version").fetchone()
-    assert row is not None
-    version = int(row[0])
+    version = _version(conn)
     if version > SCHEMA_VERSION:
         raise SchemaVersionError(
             f"database schema is version {version}; this dojo understands {SCHEMA_VERSION}"
@@ -25,6 +31,25 @@ def initialize(conn: sqlite3.Connection) -> None:
     if version == SCHEMA_VERSION:
         return
     with conn:
-        for statement in DDL:
-            conn.execute(statement)
+        if version == 0:
+            _create(conn)
+        else:
+            _upgrade(conn, version)
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def _version(conn: sqlite3.Connection) -> int:
+    row = conn.execute("PRAGMA user_version").fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+def _create(conn: sqlite3.Connection) -> None:
+    for statement in DDL:
+        conn.execute(statement)
+
+
+def _upgrade(conn: sqlite3.Connection, version: int) -> None:
+    for step in range(version, SCHEMA_VERSION):
+        for statement in MIGRATIONS[step]:
+            conn.execute(statement)

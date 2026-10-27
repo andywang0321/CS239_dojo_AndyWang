@@ -1,13 +1,15 @@
-"""The phase-1 schema: one learner, one database, no users table.
+"""The current schema: one learner, one database, no users table.
 
 `curricula` stores the fields that do not normalize — display words, the server spec,
 capabilities, contracts and aliases — as JSON text. `installed_at` is set once;
 `enrolled_at IS NULL` means installed but not enrolled. Catalog rows are never deleted
 on re-enrollment: `present` says whether the latest manifest still declares the row, and
 `position` keeps declaration order, so cards and history stay addressable.
+
+Version 2 adds the session's workspace path and the output of its last `check`.
 """
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 DDL: tuple[str, ...] = (
     """
@@ -75,6 +77,7 @@ DDL: tuple[str, ...] = (
         phase TEXT NOT NULL CHECK (phase IN ('solving', 'post_solve', 'learning')),
         started_at TEXT NOT NULL, ended_at TEXT,
         status TEXT NOT NULL CHECK (status IN ('active', 'completed', 'abandoned')),
+        workspace TEXT, check_output TEXT,
         FOREIGN KEY (curriculum_id) REFERENCES curricula (curriculum_id),
         FOREIGN KEY (curriculum_id, item_id) REFERENCES items (curriculum_id, item_id)
     )
