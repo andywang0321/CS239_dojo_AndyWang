@@ -81,13 +81,13 @@ def review(card: Card, grade: Grade, now: datetime) -> Card:
     elapsed = max(0.0, (now - anchor).total_seconds() / 86400)
     retrievability = (1 + FACTOR * elapsed / card.stability) ** DECAY
     if grade == 1:
-        stability = min(
-            card.stability,
+        failed = (
             FSRS_W[11]
             * card.difficulty ** -FSRS_W[12]
             * ((card.stability + 1) ** FSRS_W[13] - 1)
-            * math.exp((1 - retrievability) * FSRS_W[14]),
+            * math.exp((1 - retrievability) * FSRS_W[14])
         )
+        stability = max(0.1, min(card.stability, failed))
     else:
         stability = (
             card.stability

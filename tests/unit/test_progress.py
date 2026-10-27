@@ -275,6 +275,19 @@ def test_daily_plan_lists_due_cards_earliest_first_and_the_next_item() -> None:
     assert next_up.id == "a1"
 
 
+def test_daily_plan_only_serves_due_cards_for_present_non_retired_items() -> None:
+    curriculum = _roadmap()
+    cards = [
+        _card("b3", EARLIER),
+        _card("ghost", EARLIER),
+        _card("b1", EARLIER),
+    ]
+
+    plan = daily_plan(curriculum, cards, NOW)
+
+    assert [card.item for card in plan.due] == ["b1"]
+
+
 def test_daily_plan_starts_at_the_first_item_when_nothing_is_due() -> None:
     plan = daily_plan(_linear(), [], NOW)
     next_up = plan.next_item

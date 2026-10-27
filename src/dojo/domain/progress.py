@@ -78,8 +78,7 @@ def build_progress(curriculum: Curriculum, cards: Iterable[Card], now: datetime)
     complete = _topic_completion(curriculum, items, scheduled)
     following = next_item(curriculum, scheduled.values(), now)
     rows: list[TopicProgress] = []
-    done = 0
-    total = 0
+    done = total = 0
     for topic in curriculum.topics:
         unlocked = _unlocked(topic, complete)
         entries: list[ItemProgress] = []
@@ -111,10 +110,11 @@ def build_progress(curriculum: Curriculum, cards: Iterable[Card], now: datetime)
 
 
 def daily_plan(curriculum: Curriculum, cards: Iterable[Card], now: datetime) -> DailyPlan:
-    """The curriculum's due cards, earliest first, and the next item to start."""
+    """The due cards for servable items, earliest first, and the next item to start."""
     owned = tuple(card for card in cards if card.curriculum == curriculum.id)
+    servable = {item.id for item in curriculum.items if not item.retired}
     return DailyPlan(
-        due=tuple(due_cards(owned, now)),
+        due=tuple(due_cards((card for card in owned if card.item in servable), now)),
         next_item=next_item(curriculum, owned, now),
     )
 

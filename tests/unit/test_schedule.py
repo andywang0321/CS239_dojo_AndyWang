@@ -142,6 +142,18 @@ def test_a_lapse_counts_and_schedules_sooner_than_a_pass() -> None:
     assert failed.due_at < passed.due_at
 
 
+def test_repeated_lapses_never_push_stability_below_the_floor() -> None:
+    card = new_card(CURRICULUM, ITEM, 1, NOW)
+    stabilities = [card.stability]
+    for _ in range(6):
+        card = review(card, 1, NOW)
+        stabilities.append(card.stability)
+
+    assert stabilities == sorted(stabilities, reverse=True)
+    assert all(stability >= 0.1 for stability in stabilities)
+    assert min(stabilities) == pytest.approx(0.1)
+
+
 def test_review_keeps_the_card_identity_and_records_the_review() -> None:
     base = new_card(CURRICULUM, ITEM, 3, NOW)
     reviewed = review(base, 3, base.due_at)
