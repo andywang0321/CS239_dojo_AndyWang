@@ -380,6 +380,43 @@ def test_missing_sections_are_collected(tmp_path: Path) -> None:
     assert _error_at(errors, "display").message == "missing required key"
 
 
+def test_empty_topic_list_is_rejected(tmp_path: Path) -> None:
+    manifest = BASE[: BASE.index("[[topic]]")] + BASE[BASE.index("[[item]]") :]
+
+    errors = _load_errors(_make(tmp_path, manifest))
+
+    assert _error_at(errors, "topic").message == "the manifest must declare at least one topic"
+    assert _error_at(errors, "item[0].topic").message.startswith("unknown topic")
+
+
+def test_empty_item_list_is_rejected(tmp_path: Path) -> None:
+    manifest = BASE[: BASE.index("[[item]]")]
+
+    errors = _load_errors(_make(tmp_path, manifest))
+
+    assert _error_at(errors, "item").message == "the manifest must declare at least one item"
+
+
+def test_empty_topic_and_item_lists_report_both_errors(tmp_path: Path) -> None:
+    manifest = BASE[: BASE.index("[[topic]]")]
+
+    errors = _load_errors(_make(tmp_path, manifest, content_items=()))
+
+    assert _error_at(errors, "topic").message == "the manifest must declare at least one topic"
+    assert _error_at(errors, "item").message == "the manifest must declare at least one item"
+
+
+def test_a_topic_with_only_retired_items_is_allowed(tmp_path: Path) -> None:
+    manifest = BASE.replace(
+        'check = ["python", "check.py"]',
+        'check = ["python", "check.py"]\nretired = true',
+    )
+
+    curriculum = load_manifest(_make(tmp_path, manifest))
+
+    assert curriculum.items[0].retired is True
+
+
 @pytest.mark.parametrize(
     ("manifest", "locator"),
     [
