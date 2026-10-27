@@ -7,6 +7,7 @@ SDK imports are lazy, so `dojo --help` never pays for them.
 
 import asyncio
 import json
+import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -133,7 +134,14 @@ def _parameters(server: ServerSpec, root: Path) -> StdioServerParameters:
         command=server.command[0],
         args=list(server.command[1:]),
         cwd=root,
+        env=_server_env(),
     )
+
+
+def _server_env() -> dict[str, str]:
+    """Only package-manager settings a curriculum server may inherit, never secrets."""
+    names = ("UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR", "XDG_CACHE_HOME", "UV_OFFLINE")
+    return {name: os.environ[name] for name in names if name in os.environ}
 
 
 def _reason(error: Exception) -> str:

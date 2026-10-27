@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from dojo.adapters.mcp import McpAssessor, McpError
+from dojo.adapters.mcp import McpAssessor, McpError, _server_env
 from dojo.domain.catalog import Curriculum, Display, Evaluator, ServerSpec
 from dojo.domain.ids import Assurance
 from dojo.protocol.contracts import AssessmentRequest, SubmissionFile
@@ -177,6 +177,22 @@ def test_assess_keeps_evaluator_order_and_isolates_a_bad_one(tmp_path: Path) -> 
     results = McpAssessor().assess(_curriculum(tmp_path, *evaluators), _request("PASS"), evaluators)
 
     assert [result.outcome for result in results] == ["pass", "error"]
+
+
+def test_server_env_forwards_only_the_package_manager_allowlist(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    allowed = {
+        "UV_CACHE_DIR": "/tmp/dojo-uv-cache",
+        "UV_PYTHON_INSTALL_DIR": "/tmp/dojo-uv-python",
+        "XDG_CACHE_HOME": "/tmp/dojo-xdg",
+        "UV_OFFLINE": "1",
+    }
+    for name, value in allowed.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "do-not-leak")
+
+    assert _server_env() == allowed
 
 
 def test_sdk_is_not_imported_by_the_adapter() -> None:
