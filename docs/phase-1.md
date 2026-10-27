@@ -124,6 +124,11 @@ inside-the-root check.
 `load_manifest(root: Path) -> Curriculum` raises `ManifestErrors` carrying every problem
 (path + message). A curriculum with a malformed manifest is never half-installed.
 
+`Curriculum.root` and every item's `statement`/`workspace` are resolved absolute paths.
+A git source is validated in its temporary clone and then moved; the app must load the
+manifest **again from the installed root** before saving the catalog, or the stored paths
+will point at the discarded temporary directory.
+
 The loader does not start the server, call a tool, or import curriculum code. The engine
 version is read from `dojo.__version__`.
 
@@ -172,15 +177,16 @@ domain rules.
 | `dojo progress [curriculum]` | resolve the curriculum (argument, else active, else the only enrolled); print topics in order with each item's status: `done`, `due`, `next`, `open`, `locked`, `retired`. Include a done/total summary. |
 | `dojo history [--limit N]` | table of submitted sessions (date, curriculum, item, grade, outcome); "No sessions yet." when empty. |
 | `dojo curricula` | table of enrolled curricula (active marker, id, title, version, items, path); "No curricula enrolled..." when empty. |
-| `dojo enroll <source>` | prepare → load/validate manifest → commit install → save catalog → enroll → set active if none. Print id, title, item count, path. On validation failure: print every problem, discard the prepared install, exit 1. |
+| `dojo enroll <source>` | prepare → load/validate the prepared manifest (for its id) → commit install → load the manifest again from the installed root (so paths are final) → save catalog → enroll → set active if none. Print id, title, item count, path. On validation failure: print every problem, discard the prepared install, exit 1. |
 | `dojo unenroll <curriculum>` | mark not enrolled; keep the catalog and history; if it was active, clear the active setting (or choose the first remaining enrolled). Exit 1 if unknown. |
 | `dojo settings` | create `~/.config/dojo/settings.toml` from the template if missing; open it with the configured editor, else `$VISUAL`/`$EDITOR`; if neither, print the path and exit 0. |
 
 `dojo enroll` accepts a local path or a git URL (`https://`, `ssh://`, `git@`, or a
 `github.com/owner/repo` shorthand). Local sources are symlinked; git sources are cloned
-into a temporary directory, validated, then moved into place. Re-enrolling a git source
-replaces the installed clone; re-enrolling a local source re-validates the target. A
-prepared install that fails validation is removed, never left half-installed.
+into a temporary directory, validated, moved into place, and then re-loaded from the final
+root. Re-enrolling a git source replaces the installed clone; re-enrolling a local source
+re-validates the target. A prepared install that fails validation is removed, never left
+half-installed.
 
 Paths:
 
