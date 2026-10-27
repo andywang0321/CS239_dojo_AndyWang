@@ -115,8 +115,9 @@ session:
 - The statement is not copied. The session prints it from `item.statement`.
 - `check` runs `item.check` with the workspace as cwd, a 60-second timeout, captured
   stdout/stderr and no shell. The output is stored on the session row.
-- `snapshot` returns relative POSIX paths and UTF-8 contents for the workspace files,
-  with the same exclusions. Non-UTF-8 files are skipped and named in the result details.
+- `snapshot` returns a `Snapshot`: relative POSIX paths and UTF-8 contents for the
+  workspace files, with the same exclusions, plus the names it skipped because they were
+  not UTF-8.
 - `quit` leaves the workspace for inspection; `submit` leaves it too. Removing old
   session workspaces is housekeeping, not part of this phase.
 
