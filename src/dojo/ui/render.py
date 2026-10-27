@@ -87,4 +87,4 @@ def errors(messages: Sequence[str]) -> None:
 
 
 def _date(when: datetime) -> str:
-    return when.strftime("%Y-%m-%d %H:%M")
+    return when.astimezone().strftime("%Y-%m-%d %H:%M")

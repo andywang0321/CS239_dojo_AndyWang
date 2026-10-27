@@ -98,5 +98,6 @@ def help_commands() -> None:
 
 def _next_review(card: Card) -> str:
     anchor = card.last_review_at or card.created_at
+    due = card.due_at.astimezone()
     days = max(0, (card.due_at - anchor).days)
-    return f"{card.due_at:%Y-%m-%d} (in {days} day{'s' if days != 1 else ''})"
+    return f"{due:%Y-%m-%d} (in {days} day{'s' if days != 1 else ''})"
