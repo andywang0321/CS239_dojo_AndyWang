@@ -52,7 +52,7 @@ def main(argv: Sequence[str] | None = None, context: Context | None = None) -> i
     built = context
     try:
         if built is None:
-            built = build_context()
+            built = build_context(tolerate_settings_error=args.command == "settings")
         return _dispatch(args, built)
     except KeyboardInterrupt:
         return 130

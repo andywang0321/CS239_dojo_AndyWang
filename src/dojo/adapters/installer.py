@@ -20,7 +20,7 @@ _GIT_SCHEMES = frozenset({"http", "https", "ssh", "git", "file"})
 _GITHUB_PREFIX = "github.com/"
 
 
-class GitInstaller:
+class CurriculumInstaller:
     def __init__(self, curricula_dir: Path, *, timeout: float = CLONE_TIMEOUT_SECONDS) -> None:
         self._curricula_dir = curricula_dir
         self._timeout = timeout
@@ -67,7 +67,10 @@ class GitInstaller:
             )
         if target.exists():
             _remove(target)
-        prepared.rename(target)
+        try:
+            prepared.rename(target)
+        except OSError as exc:
+            raise InstallError(f"cannot move {prepared} into place at {target}: {exc}") from None
         return target
 
     def _commit_local(self, source: Path, target: Path) -> Path:

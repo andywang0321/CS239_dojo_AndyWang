@@ -7,9 +7,11 @@ from dojo.runtime.compose import Context
 
 def run(context: Context) -> int:
     try:
-        open_settings(context.settings_store, context.editor, context.settings)
+        file = open_settings(context.settings_store, context.editor, context.settings)
     except EditorUnavailable as exc:
         print(f"No editor opened: {exc}")
         print(f"Settings file: {context.settings_store.path()}")
         print("Set [editor].command in settings.toml, or export $VISUAL or $EDITOR.")
+        return 0
+    print(f"Settings file: {file.path}")
     return 0

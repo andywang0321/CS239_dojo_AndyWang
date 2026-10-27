@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from dojo.adapters import installer as installer_module
-from dojo.adapters.installer import GitInstaller
+from dojo.adapters.installer import CurriculumInstaller
 from dojo.app.enroll import InstallError
 
 
@@ -48,7 +48,7 @@ def make_bare_repository(root: Path, name: str = "origin") -> Path:
 def test_a_local_source_is_symlinked_and_the_same_link_is_reused(tmp_path: Path) -> None:
     source = make_local_source(tmp_path)
     curricula = tmp_path / "curricula"
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
     prepared = installer.prepare(str(source))
 
     assert prepared == source.resolve()
@@ -65,7 +65,7 @@ def test_a_second_local_source_cannot_take_over_the_same_id(tmp_path: Path) -> N
     source = make_local_source(tmp_path)
     other = make_local_source(tmp_path, "other")
     curricula = tmp_path / "curricula"
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
     final = installer.commit(installer.prepare(str(source)), "example")
 
     with pytest.raises(InstallError, match="refusing to replace"):
@@ -77,7 +77,7 @@ def test_a_second_local_source_cannot_take_over_the_same_id(tmp_path: Path) -> N
 
 def test_discard_never_deletes_a_local_source(tmp_path: Path) -> None:
     source = make_local_source(tmp_path)
-    installer = GitInstaller(tmp_path / "curricula")
+    installer = CurriculumInstaller(tmp_path / "curricula")
     prepared = installer.prepare(str(source))
 
     installer.discard(prepared)
@@ -87,7 +87,7 @@ def test_discard_never_deletes_a_local_source(tmp_path: Path) -> None:
 
 
 def test_a_local_source_must_be_an_existing_directory(tmp_path: Path) -> None:
-    installer = GitInstaller(tmp_path / "curricula")
+    installer = CurriculumInstaller(tmp_path / "curricula")
     missing = tmp_path / "missing"
     file_source = tmp_path / "file.txt"
     file_source.write_text("not a directory", encoding="utf-8")
@@ -102,7 +102,7 @@ def test_a_local_commit_refuses_to_replace_an_installed_directory(tmp_path: Path
     source = make_local_source(tmp_path)
     curricula = tmp_path / "curricula"
     (curricula / "example").mkdir(parents=True)
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
 
     with pytest.raises(InstallError, match="already exists"):
         installer.commit(installer.prepare(str(source)), "example")
@@ -111,7 +111,7 @@ def test_a_local_commit_refuses_to_replace_an_installed_directory(tmp_path: Path
 def test_a_git_source_is_cloned_then_committed(tmp_path: Path) -> None:
     bare = make_bare_repository(tmp_path)
     curricula = tmp_path / "curricula"
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
 
     prepared = installer.prepare(bare.as_uri())
 
@@ -131,7 +131,7 @@ def test_a_git_source_is_cloned_then_committed(tmp_path: Path) -> None:
 def test_a_git_commit_replaces_an_existing_clone(tmp_path: Path) -> None:
     bare = make_bare_repository(tmp_path)
     curricula = tmp_path / "curricula"
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
     final = installer.commit(installer.prepare(bare.as_uri()), "example")
     (final / "stale.txt").write_text("stale", encoding="utf-8")
 
@@ -145,7 +145,7 @@ def test_a_git_commit_replaces_an_existing_clone(tmp_path: Path) -> None:
 def test_discard_removes_only_the_temporary_clone(tmp_path: Path) -> None:
     bare = make_bare_repository(tmp_path)
     curricula = tmp_path / "curricula"
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
     prepared = installer.prepare(bare.as_uri())
     assert prepared.is_dir()
 
@@ -160,7 +160,7 @@ def test_a_git_commit_refuses_to_replace_a_local_link(tmp_path: Path) -> None:
     source = make_local_source(tmp_path)
     bare = make_bare_repository(tmp_path)
     curricula = tmp_path / "curricula"
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
     link = installer.commit(installer.prepare(str(source)), "example")
     prepared = installer.prepare(bare.as_uri())
 
@@ -177,13 +177,34 @@ def test_a_failed_clone_is_an_install_error_and_leaves_no_temporary_directory(
     tmp_path: Path,
 ) -> None:
     curricula = tmp_path / "curricula"
-    installer = GitInstaller(curricula)
+    installer = CurriculumInstaller(curricula)
 
     with pytest.raises(InstallError, match="could not clone"):
         installer.prepare((tmp_path / "missing.git").as_uri())
 
     assert curricula.is_dir()
     assert list(curricula.iterdir()) == []
+
+
+def test_a_failed_move_becomes_an_install_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bare = make_bare_repository(tmp_path)
+    curricula = tmp_path / "curricula"
+    installer = CurriculumInstaller(curricula)
+    prepared = installer.prepare(bare.as_uri())
+
+    def fail_rename(self: Path, target: Path) -> Path:
+        raise OSError("simulated disk failure")
+
+    monkeypatch.setattr(Path, "rename", fail_rename)
+
+    with pytest.raises(InstallError, match="cannot move"):
+        installer.commit(prepared, "example")
+
+    installer.discard(prepared)
+    assert not prepared.exists()
+    assert not (curricula / "example").exists()
 
 
 @pytest.mark.parametrize(
@@ -209,7 +230,7 @@ def test_every_git_source_kind_is_cloned_with_argv(
         return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
     monkeypatch.setattr(installer_module.subprocess, "run", fake_run)
-    installer = GitInstaller(tmp_path / "curricula")
+    installer = CurriculumInstaller(tmp_path / "curricula")
 
     prepared = installer.prepare(source)
 

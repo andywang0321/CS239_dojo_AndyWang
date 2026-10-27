@@ -61,13 +61,17 @@ def test_load_merges_partial_files_over_the_defaults(tmp_path: Path) -> None:
     assert settings.editor is None
 
 
-def test_saving_the_defaults_omits_the_editor_and_active_curriculum(tmp_path: Path) -> None:
+def test_the_first_run_template_comments_out_the_editor_command(tmp_path: Path) -> None:
     path = tmp_path / "settings.toml"
 
     TomlSettingsStore(path).save(DEFAULT_SETTINGS)
 
-    document = tomllib.loads(path.read_text(encoding="utf-8"))
-    assert "editor" not in document
+    text = path.read_text(encoding="utf-8")
+    assert "[editor]" in text
+    assert '# command = "code --wait"' in text
+    assert "$VISUAL / $EDITOR" in text
+    document = tomllib.loads(text)
+    assert document["editor"] == {}
     assert "curriculum" not in document["study"]
     assert TomlSettingsStore(path).load() == DEFAULT_SETTINGS
 

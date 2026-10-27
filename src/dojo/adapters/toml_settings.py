@@ -98,10 +98,17 @@ def _integer(table: Mapping[str, Any], key: str, locator: str) -> int:
 
 
 def _render(settings: Settings) -> str:
-    lines = ["# dojo settings. API keys stay in the environment, never in this file.", ""]
+    lines = [
+        "# dojo settings. API keys stay in the environment, never in this file.",
+        "",
+        "[editor]",
+    ]
     if settings.editor is not None:
-        lines += ["[editor]", f"command = {_string_literal(settings.editor)}", ""]
+        lines.append(f"command = {_string_literal(settings.editor)}")
+    else:
+        lines.append('# command = "code --wait"   # defaults to $VISUAL / $EDITOR')
     lines += [
+        "",
         "[llm]",
         f"provider = {_string_literal(settings.provider)}",
         f"model = {_string_literal(settings.model)}",

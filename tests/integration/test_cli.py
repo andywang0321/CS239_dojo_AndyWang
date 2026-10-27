@@ -272,7 +272,7 @@ def test_settings_creates_the_file_and_opens_the_editor(env: dict[str, str], cap
     assert editor.opened == [settings_file(env)]
     assert settings_file(env).is_file()
     assert TomlSettingsStore(settings_file(env)).load() == DEFAULT_SETTINGS
-    assert capsys.readouterr().out == ""
+    assert str(settings_file(env)) in capsys.readouterr().out
 
 
 def test_settings_without_an_editor_prints_the_path_and_hint(env: dict[str, str], capsys) -> None:
@@ -285,6 +285,36 @@ def test_settings_without_an_editor_prints_the_path_and_hint(env: dict[str, str]
     assert settings_file(env).is_file()
 
 
+def test_settings_opens_a_malformed_file_with_the_environment_editor(
+    env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    path = settings_file(env)
+    path.parent.mkdir(parents=True)
+    original = b"not toml [[["
+    path.write_bytes(original)
+    monkeypatch.setenv("EDITOR", "true")
+
+    assert main(["settings"]) == 0
+
+    assert str(path) in capsys.readouterr().out
+    assert path.read_bytes() == original
+
+
+def test_settings_reports_a_malformed_file_without_an_editor(env: dict[str, str], capsys) -> None:
+    path = settings_file(env)
+    path.parent.mkdir(parents=True)
+    original = b"not toml [[["
+    path.write_bytes(original)
+
+    assert main(["settings"]) == 0
+
+    output = capsys.readouterr().out
+    assert str(path) in output
+    assert "[editor].command" in output
+    assert "$VISUAL" in output
+    assert path.read_bytes() == original
+
+
 def test_a_malformed_settings_file_is_reported(env: dict[str, str], capsys) -> None:
     path = settings_file(env)
     path.parent.mkdir(parents=True)
@@ -292,11 +322,13 @@ def test_a_malformed_settings_file_is_reported(env: dict[str, str], capsys) -> N
 
     assert main(["curricula"]) == 1
 
-    assert "error:" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "error:" in output
+    assert "invalid TOML" in output
 
 
 def test_keyboard_interrupt_returns_130(monkeypatch: pytest.MonkeyPatch) -> None:
-    def interrupt() -> Context:
+    def interrupt(*, tolerate_settings_error: bool = False) -> Context:
         raise KeyboardInterrupt
 
     monkeypatch.setattr(cli, "build_context", interrupt)
@@ -305,7 +337,7 @@ def test_keyboard_interrupt_returns_130(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_eof_returns_one(monkeypatch: pytest.MonkeyPatch, capsys) -> None:
-    def eof() -> Context:
+    def eof(*, tolerate_settings_error: bool = False) -> Context:
         raise EOFError
 
     monkeypatch.setattr(cli, "build_context", eof)
