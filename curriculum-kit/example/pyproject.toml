@@ -1,0 +1,9 @@
+[project]
+name = "dojo-example-curriculum"
+version = "0.1.0"
+description = "The example curriculum's private-case MCP evaluator."
+requires-python = ">=3.15"
+dependencies = ["mcp>=2.3,<3"]
+
+[tool.uv]
+package = false

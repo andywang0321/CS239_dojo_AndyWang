@@ -6,7 +6,7 @@ title = "dojo example"
 version = "0.1.0"
 source = "https://example.invalid/dojo-example"
 license = "CC0-1.0"
-contracts = []
+contracts = ["assessment.v1"]
 
 [display]
 topic = "Module"
@@ -14,18 +14,16 @@ item = "Exercise"
 outline = "Path"
 difficulty = ["intro", "core"]
 
-# Phase 2 adds the MCP server and evaluators:
-#
-# [server]
-# command = ["python", "-m", "example_curriculum.server"]
-# transport = "stdio"
-#
-# [[evaluator]]
-# id = "visible"
-# tool = "assess.visible"
-# assurance = "machine"
-# required = true
-# timeout = 30
+[server]
+command = ["uv", "run", "--project", ".", "python", "server.py"]
+transport = "stdio"
+
+[[evaluator]]
+id = "tests"
+tool = "tests.run"
+assurance = "machine"
+required = true
+timeout = 30
 
 [[topic]]
 id = "basics"
@@ -47,6 +45,7 @@ difficulty = "intro"
 statement = "content/shout/statement.md"
 workspace = "content/shout/workspace"
 check = ["python", "check.py"]
+evaluators = ["tests"]
 
 [[item]]
 id = "sum_evens"
@@ -56,6 +55,7 @@ difficulty = "intro"
 statement = "content/sum_evens/statement.md"
 workspace = "content/sum_evens/workspace"
 check = ["python", "check.py"]
+evaluators = ["tests"]
 
 [[item]]
 id = "dedupe"
@@ -65,3 +65,4 @@ difficulty = "core"
 statement = "content/dedupe/statement.md"
 workspace = "content/dedupe/workspace"
 check = ["python", "check.py"]
+evaluators = ["tests"]

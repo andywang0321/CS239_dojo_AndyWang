@@ -253,9 +253,24 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
         curriculum.manifest_hash
         == hashlib.sha256((root / "curriculum.toml").read_bytes()).hexdigest()
     )
-    assert curriculum.contracts == ()
-    assert curriculum.server is None
-    assert curriculum.evaluators == ()
+    assert curriculum.contracts == ("assessment.v1",)
+    assert curriculum.server is not None
+    assert curriculum.server.command == (
+        "uv",
+        "run",
+        "--project",
+        ".",
+        "python",
+        "server.py",
+    )
+    assert curriculum.server.transport == "stdio"
+    assert len(curriculum.evaluators) == 1
+    evaluator = curriculum.evaluators[0]
+    assert evaluator.id == "tests"
+    assert evaluator.tool == "tests.run"
+    assert evaluator.assurance is Assurance.MACHINE
+    assert evaluator.required is True
+    assert evaluator.timeout_seconds == 30.0
     assert curriculum.capabilities == {}
     assert dict(curriculum.aliases.topics) == {}
     assert dict(curriculum.aliases.items) == {}
@@ -282,7 +297,11 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
     assert curriculum.items[0].workspace == (root / "content" / "shout" / "workspace").resolve()
     assert curriculum.items[0].retired is False
     assert curriculum.items[0].external_id is None
-    assert curriculum.items[0].evaluators == ()
+    assert [item.evaluators for item in curriculum.items] == [
+        ("tests",),
+        ("tests",),
+        ("tests",),
+    ]
     assert curriculum.items[0].claims == ()
 
 
