@@ -12,6 +12,7 @@ def run(context: Context, source: str) -> int:
         installer=context.installer,
         settings_store=context.settings_store,
         settings=context.settings,
+        probe=context.probe,
     )
     match result:
         case Enrolled(curriculum=curriculum, active=active):
