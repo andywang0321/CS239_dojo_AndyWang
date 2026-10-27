@@ -1,0 +1,67 @@
+[dojo]
+format = 1
+engine = ">=0.1,<1"
+id = "example"
+title = "dojo example"
+version = "0.1.0"
+source = "https://example.invalid/dojo-example"
+license = "CC0-1.0"
+contracts = []
+
+[display]
+topic = "Module"
+item = "Exercise"
+outline = "Path"
+difficulty = ["intro", "core"]
+
+# Phase 2 adds the MCP server and evaluators:
+#
+# [server]
+# command = ["python", "-m", "example_curriculum.server"]
+# transport = "stdio"
+#
+# [[evaluator]]
+# id = "visible"
+# tool = "assess.visible"
+# assurance = "machine"
+# required = true
+# timeout = 30
+
+[[topic]]
+id = "basics"
+title = "Basics"
+summary = "Warm up with strings and loops."
+prereqs = []
+
+[[topic]]
+id = "collections"
+title = "Collections"
+summary = "Keep the first occurrence and drop the rest."
+prereqs = ["basics"]
+
+[[item]]
+id = "shout"
+topic = "basics"
+title = "Shout"
+difficulty = "intro"
+statement = "content/shout/statement.md"
+workspace = "content/shout/workspace"
+check = ["python", "check.py"]
+
+[[item]]
+id = "sum_evens"
+topic = "basics"
+title = "Sum the evens"
+difficulty = "intro"
+statement = "content/sum_evens/statement.md"
+workspace = "content/sum_evens/workspace"
+check = ["python", "check.py"]
+
+[[item]]
+id = "dedupe"
+topic = "collections"
+title = "Dedupe"
+difficulty = "core"
+statement = "content/dedupe/statement.md"
+workspace = "content/dedupe/workspace"
+check = ["python", "check.py"]
