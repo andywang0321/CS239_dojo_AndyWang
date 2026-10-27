@@ -94,12 +94,18 @@ class CommandResult:
     timed_out: bool
 
 
+@dataclass(frozen=True, slots=True)
+class Snapshot:
+    files: tuple[SubmissionFile, ...]
+    skipped: tuple[str, ...]
+
+
 class Workspace(Protocol):
     def create(self, curriculum: Curriculum, item: Item, session_id: SessionId) -> Path: ...
 
     def exists(self, path: Path) -> bool: ...
 
-    def snapshot(self, root: Path) -> list[SubmissionFile]: ...
+    def snapshot(self, root: Path) -> Snapshot: ...
 
     def run(self, root: Path, argv: Sequence[str], timeout: float) -> CommandResult: ...
 
