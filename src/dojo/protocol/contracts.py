@@ -39,6 +39,26 @@ class AssessmentResult(ContractModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
+class ReviewEvidence(ContractModel):
+    evaluator: str = Field(min_length=1)
+    assurance: str = Field(min_length=1)
+    outcome: OutcomeName
+    summary: str
+
+
+class ReviewRequest(ContractModel):
+    """The engine -> A2A reviewer request. Only the review view, never hidden material."""
+
+    contract: Literal["review.v1"] = "review.v1"
+    curriculum: str = Field(min_length=1)
+    item: str = Field(min_length=1)
+    statement: str
+    files: tuple[SubmissionFile, ...]
+    evidence: tuple[ReviewEvidence, ...]
+    grade: int | None = Field(default=None, ge=1, le=4)
+    claims: dict[str, str] = Field(default_factory=dict)
+
+
 class ReviewResult(ContractModel):
     """The post-solve reviewer's advice. Advisory: it never changes a grade."""
 

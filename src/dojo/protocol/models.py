@@ -92,6 +92,10 @@ class AliasesSection(ManifestModel):
     items: dict[str, str] = Field(default_factory=dict)
 
 
+class AgentSection(ManifestModel):
+    url: NonEmptyStr
+
+
 class Manifest(ManifestModel):
     dojo: DojoSection
     display: DisplaySection
@@ -99,5 +103,6 @@ class Manifest(ManifestModel):
     topic: tuple[TopicSection, ...] = ()
     item: tuple[ItemSection, ...] = ()
     evaluator: tuple[EvaluatorSection, ...] = ()
+    agents: dict[str, AgentSection] = Field(default_factory=dict)
     capabilities: dict[str, CapabilitySection] = Field(default_factory=dict)
     aliases: AliasesSection = Field(default_factory=AliasesSection)

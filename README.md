@@ -6,11 +6,10 @@ dojo supplies the learner: FSRS scheduling, sessions, evidence, agents and the t
 interface. A **curriculum** supplies the subject — content, evaluation, measurement,
 prompts and policy — as a separate repository.
 
-> **Status: phase 3 complete (the LLM agents).** Enrollment, the daily session, MCP
-> assessment, evidence, grading, FSRS, the tutor, teacher, reviewer and leak auditor all
-> work. Prompts and the hint policy are curriculum assets; the engine owns the model
-> gateway. Phase 4 is the A2A reviewer. The old engine in `../dojo` is the reference;
-> this checkout is the rebuild.
+> **Status: phase 4 in progress (the A2A reviewer).** The LLM tutor, teacher, reviewer and
+> leak auditor work; the post-solve review can now come from an A2A agent, and the kit
+> ships a reference reviewer. Phase 5 is the NeetCode curriculum. The old engine in
+> `../dojo` is the reference; this checkout is the rebuild.
 
 ## Commands
 

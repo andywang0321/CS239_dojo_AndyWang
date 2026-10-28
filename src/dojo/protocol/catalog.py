@@ -4,6 +4,7 @@ validates first, then calls ``build_curriculum``."""
 from pathlib import Path
 
 from dojo.domain.catalog import (
+    Agent,
     Aliases,
     Capability,
     Curriculum,
@@ -71,6 +72,10 @@ def build_curriculum(manifest: Manifest, root: Path, manifest_hash: str) -> Curr
         },
         contracts=manifest.dojo.contracts,
         aliases=Aliases(topics=dict(manifest.aliases.topics), items=dict(manifest.aliases.items)),
+        agents={
+            agent_id: Agent(id=agent_id, url=section.url)
+            for agent_id, section in manifest.agents.items()
+        },
     )
 
 

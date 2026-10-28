@@ -1,9 +1,16 @@
 """Item, path and capability rules: the content half of manifest validation."""
 
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dojo.protocol.errors import Report
-from dojo.protocol.models import CapabilitySection, ItemSection, Manifest, ServerSection
+from dojo.protocol.models import (
+    AgentSection,
+    CapabilitySection,
+    ItemSection,
+    Manifest,
+    ServerSection,
+)
 from dojo.protocol.paths import PathProblem, resolve_inside
 
 
@@ -45,7 +52,8 @@ def validate_content(manifest: Manifest, root: Path, report: Report) -> None:
         _check_path(report, root, item.statement, f"{locator}.statement", is_file=True)
         _check_path(report, root, item.workspace, f"{locator}.workspace", is_file=False)
         _validate_item_evaluators(item, index, manifest.server, evaluator_ids, report)
-    _validate_capabilities(manifest.capabilities, root, report)
+    _validate_agents(manifest.agents, report)
+    _validate_capabilities(manifest.capabilities, manifest.agents, root, report)
 
 
 def _check_path(report: Report, root: Path, declared: str, locator: str, *, is_file: bool) -> None:
@@ -81,8 +89,19 @@ def _validate_item_evaluators(
             report.add(f"item[{index}].evaluators[{position}]", f"unknown evaluator {reference!r}")
 
 
+def _validate_agents(agents: dict[str, AgentSection], report: Report) -> None:
+    for agent_id, agent in agents.items():
+        locator = f"agents.{agent_id}"
+        parsed = urlparse(agent.url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            report.add(f"{locator}.url", "must be an http(s) URL")
+
+
 def _validate_capabilities(
-    capabilities: dict[str, CapabilitySection], root: Path, report: Report
+    capabilities: dict[str, CapabilitySection],
+    agents: dict[str, AgentSection],
+    root: Path,
+    report: Report,
 ) -> None:
     for name, capability in capabilities.items():
         locator = f"capabilities.{name}"
@@ -106,6 +125,12 @@ def _validate_capabilities(
             case "a2a":
                 if capability.agent is None:
                     report.add(f"{locator}.agent", "a2a capability requires an agent")
+                elif capability.agent not in agents:
+                    message = (
+                        f"unknown agent {capability.agent!r}; "
+                        f"declare it in [agents.{capability.agent}]"
+                    )
+                    report.add(f"{locator}.agent", message)
                 if capability.skill is None:
                     report.add(f"{locator}.skill", "a2a capability requires a skill")
             case "default":

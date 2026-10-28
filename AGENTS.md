@@ -10,9 +10,10 @@ evidence and hosts the terminal interface. A curriculum is a separate repository
 checkout ships only the specification, the example and the authoring kit.
 
 Phases 1-3 ([`docs/phase-1.md`](docs/phase-1.md), [`docs/phase-2.md`](docs/phase-2.md),
-[`docs/phase-3.md`](docs/phase-3.md)) are complete; phase 4, the A2A reviewer, is next.
-Read [`docs/design.md`](docs/design.md) for the boundary and
-[`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
+[`docs/phase-3.md`](docs/phase-3.md)) are complete; phase 4, the A2A reviewer, is in
+progress ([`docs/phase-4.md`](docs/phase-4.md)). Read [`docs/design.md`](docs/design.md)
+for the boundary and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the
+manifest.
 
 ## 2. Toolchain
 
@@ -25,8 +26,9 @@ Read [`docs/design.md`](docs/design.md) for the boundary and
   adapters (MCP/A2A SDKs, LLM providers, rich, prompt_toolkit). Do not use it for domain
   types, names used in `isinstance`, or inside functions/`try` blocks.
 - Approved dependencies: phase 1's `pydantic`, `rich`, `packaging`; phase 2 adds `mcp`
-  (client and the example server); phase 3 adds `httpx` (the model gateway). No other
-  dependency without the orchestrator.
+  (client and the example server); phase 3 adds `httpx` (the model gateway); phase 4 adds
+  `a2a-sdk` (the official A2A client and the reference agent). No other dependency
+  without the orchestrator.
 
 If you are in the sandboxed workspace, `uv`'s default cache is outside the writable
 workspace. Export `UV_CACHE_DIR=/Users/andywang/Projects/dojo-workspace/.uv-cache` for
@@ -67,8 +69,8 @@ tests that only pass with uncommitted files.
   are for the exceptional.
 - **No magic state.** No module-level env reads, no globals, no import side effects.
 - **No new dependency without the orchestrator's approval.** Phase 1 uses `pydantic`,
-  `rich`, `packaging`; phase 2 adds `mcp`; phase 3 adds `httpx`. Everything else is the
-  standard library.
+  `rich`, `packaging`; phase 2 adds `mcp`; phase 3 adds `httpx`; phase 4 adds `a2a-sdk`. Everything else is
+  the standard library.
 
 ## 5. File ownership (phase 1, completed)
 
@@ -95,6 +97,18 @@ genuinely required, report it to the orchestrator instead of changing it unilate
 The phase-2 shared scaffold (`domain/learning.py`, `app/ports.py`,
 `protocol/contracts.py`, `pyproject.toml`, `uv.lock`, the sqlite stubs) is
 orchestrator-owned; report a needed change instead of editing it.
+
+### Phase 4 (in progress)
+
+| package | owned files |
+|---|---|
+| P4-A engine A2A | `app/a2a.py`, `adapters/a2a.py`, `app/enroll.py`, `runtime/compose.py`, `runtime/commands/review.py`, the A2A/loader tests |
+| P4-B reviewer | `curriculum-kit/a2a-reviewer/` |
+| P4-C integration | `curriculum-kit/example/`, the phase-3 test updates, the A2A integration test/demo |
+
+The phase-4 shared scaffold (the `[agents.*]` model and `Agent` value, `ReviewRequest`/
+`ReviewEvidence`, `a2a-sdk`, `pyproject.toml`, `uv.lock`) is orchestrator-owned; report a
+needed change instead of editing it.
 
 ### Phase 3 (completed)
 

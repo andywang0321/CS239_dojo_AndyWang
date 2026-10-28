@@ -156,6 +156,9 @@ statement = "content/world/statement.md"
 workspace = "content/world/workspace"
 check = ["python", "check.py"]
 
+[agents.reviewer]
+url = "http://127.0.0.1:8765/"
+
 [capabilities.assist]
 impl = "llm"
 prompt = "prompts/tutor.md"
