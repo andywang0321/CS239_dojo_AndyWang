@@ -213,6 +213,11 @@ shell-rc block after backing the rc up, and asks only for the key when the file 
 the key does not. It leaves the file unchanged in the key-only case. `--no-setup` and
 `DOJO_NO_SETUP` skip it.
 
+An `[agents.<id>]` declaration may include a `command`; dojo probes the agent card and
+starts that command in the curriculum root when the card is missing, then stops the
+process group it started when dojo exits. A manual server is left alone. This makes `dojo`
+the only entrypoint for the reviewer as well as the engine.
+
 The NeetCode reviewer reads the same file and key read-only: `[llm]` selects the provider,
 model and host, `[curricula."neetcode-150".reviewer].model` overrides the model for the
 review prose, and no provider-specific key is read. No key, no file, `provider = "mock"`
@@ -229,6 +234,20 @@ key.
 Built-in agents are prompt-assembled, not tool-calling loops. The tutor and teacher see
 the context dojo chooses; the reviewer gets the submission and evidence. If a capability
 later needs tools, add a tool loop then, not now.
+
+### 7.3 The terminal surface
+
+Every command output is a rounded panel; the statement, check output, evidence, review,
+progress, history, curricula, enroll/settings results and errors all use the same frame.
+The `dojo>` and `learn>` prompts are bold cyan, and the available commands are one dim
+dot-separated line, not a list. Agent answers (tutor, teacher, reviewer) are Markdown
+rendered in a panel so bullets and code wrap. `progress` is a compact tree: the current
+topic expands to every item, every other topic is one collapsed line.
+
+`dojo` never opens the editor at startup. `open` opens `solution.py`; the statement is
+prepended to that file as a docstring. The visible check program is moved to `.dojo/` when
+the workspace is materialised, run from there, and excluded from the submission snapshot,
+so the student sees the exercise and not the harness.
 
 ## 8. Data
 
