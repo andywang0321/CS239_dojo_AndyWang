@@ -180,13 +180,13 @@ def make_bare_repository(tmp_path: Path, source: Path) -> Path:
     return bare
 
 
-def test_help_lists_the_six_subcommands_and_the_daily_entrypoint(capsys) -> None:
+def test_help_lists_the_subcommands_and_the_daily_entrypoint(capsys) -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(["--help"])
 
     assert exit_info.value.code == 0
     output = plain(capsys.readouterr().out)
-    for command in ("progress", "history", "curricula", "enroll", "unenroll", "settings"):
+    for command in ("progress", "history", "show", "curricula", "enroll", "unenroll", "settings"):
         assert command in output
     assert "daily entrypoint" in output
 
@@ -212,7 +212,10 @@ def test_nothing_enrolled_points_at_dojo_enroll(env: dict[str, str], capsys) -> 
     assert main(["history"]) == 0
     assert "No sessions yet." in plain(capsys.readouterr().out)
 
-    assert main(["history", "--limit", "5"]) == 0
+    assert main(["history", "20"]) == 0
+    assert "No sessions yet." in plain(capsys.readouterr().out)
+
+    assert main(["history", "all"]) == 0
     assert "No sessions yet." in plain(capsys.readouterr().out)
 
     assert main(["progress", "unknown"]) == 1

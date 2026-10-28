@@ -12,6 +12,7 @@ from dojo.app.ports import CommandResult, Snapshot
 from dojo.app.submit import SubmissionResult, submit
 from dojo.domain.ai import AiCall
 from dojo.domain.catalog import Curriculum, Display, Evaluator, Item, Topic
+from dojo.domain.history import AttemptDetail, DiscussionTurn, SnapshotRecord
 from dojo.domain.ids import (
     Assurance,
     AttemptId,
@@ -20,6 +21,8 @@ from dojo.domain.ids import (
     EvaluatorId,
     Outcome,
     Phase,
+    SessionId,
+    SessionMode,
     Status,
 )
 from dojo.domain.learning import (
@@ -85,8 +88,36 @@ class FakeRepo:
     def save_card(self, card: Card) -> None:
         raise NotImplementedError
 
-    def history(self, limit: int) -> list[SessionRecord]:
+    def history(self, limit: int | None) -> list[SessionRecord]:
         raise NotImplementedError
+
+    def attempt_count(self, session_id: SessionId) -> int:
+        return 0
+
+    def attempt_detail_at(self, ordinal: int) -> AttemptDetail | None:
+        raise NotImplementedError
+
+    def latest_attempt(self, session_id: SessionId) -> AttemptDetail | None:
+        raise NotImplementedError
+
+    def save_snapshot(
+        self,
+        session_id: SessionId,
+        mode: SessionMode,
+        reason: str,
+        files: Sequence[SubmissionFile],
+        created_at: datetime,
+    ) -> None:
+        pass
+
+    def snapshots(self, session_id: SessionId) -> list[SnapshotRecord]:
+        return []
+
+    def save_discussion_turn(self, session_id: SessionId, turn: DiscussionTurn) -> None:
+        pass
+
+    def discussion_turns(self, session_id: SessionId) -> list[DiscussionTurn]:
+        return []
 
     def save_session(self, session: Session) -> None:
         raise NotImplementedError

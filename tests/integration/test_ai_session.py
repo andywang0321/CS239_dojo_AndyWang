@@ -285,6 +285,7 @@ def test_a_tutor_answer_is_delivered_stored_and_advances_the_level(
     [(session_id, status, level)] = sessions(env)
     assert status == "abandoned"
     assert level == 1
+    assert "tutor" in [snapshot.reason for snapshot in context.repo.snapshots(session_id)]
     assert turns(env, session_id) == [
         ("student", "why does a set help here?"),
         ("tutor", "Which collection would drop the repeats?"),
@@ -369,7 +370,7 @@ def test_a_gateway_error_does_not_block_check_or_submit(
     chat = ScriptedChat(ChatError("the gateway is down"), ChatError("the gateway is down"))
     context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
-    feed(monkeypatch, "open", "any hint?", "check", "submit")
+    feed(monkeypatch, "open", "any hint?", "check", "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -442,7 +443,7 @@ def test_the_teacher_summary_reports_progress_and_no_item_material(
     chat = ScriptedChat(json_reply(REVIEW), text_reply("A primer for the next topic."))
     context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
     capsys.readouterr()
 
@@ -541,7 +542,7 @@ def test_a_valid_review_is_stored_rendered_and_advisory(
     chat = ScriptedChat(json_reply(REVIEW))
     context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -570,7 +571,7 @@ def test_an_invalid_review_stores_nothing_and_keeps_the_attempt(
     chat = ScriptedChat(text_reply("not JSON"))
     context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -590,7 +591,7 @@ def test_an_unavailable_reviewer_prints_and_stores_nothing(
     context = contexts(chat=ScriptedChat(), editor=FakeEditor(solution=CORRECT_SHOUT))
     change_capability(context, "review", Capability(impl="mcp", tool="review.make"))
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -611,7 +612,7 @@ def test_an_a2a_review_is_requested_stored_and_advisory(
     context.a2a = fake
     use_a2a_review(context)
 
-    feed(monkeypatch, "open", "submit")
+    feed(monkeypatch, "open", "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -659,7 +660,7 @@ def test_an_a2a_review_failure_keeps_the_attempt_and_stores_nothing(
     context.a2a = FakeA2A(error="the agent is down")
     use_a2a_review(context)
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -680,7 +681,7 @@ def test_an_a2a_review_without_a_declared_agent_degrades(
     context.a2a = fake
     use_a2a_review(context, agent="ghost")
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -701,7 +702,7 @@ def test_an_a2a_review_without_a_skill_degrades(
     context.a2a = fake
     use_a2a_review(context, skill=None)
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -723,7 +724,7 @@ def test_ai_provenance_covers_every_role_and_session(
     )
     context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
-    feed(monkeypatch, "question?", "learn", "teach me the topic", "practice", "submit")
+    feed(monkeypatch, "question?", "learn", "teach me the topic", "practice", "submit", "done")
     assert main([], context=context) == 0
 
     calls = ai_calls(env)
@@ -767,6 +768,7 @@ def test_the_mock_provider_runs_the_demo_end_to_end(
         "open",
         "check",
         "submit",
+        "done",
     )
     assert main([], context=context) == 0
 

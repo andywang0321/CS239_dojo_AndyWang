@@ -13,8 +13,11 @@ from rich.text import Text
 lazy from rich.table import Table
 
 from dojo.domain.catalog import Curriculum
-from dojo.domain.learning import CurriculumRecord, SessionRecord
+from dojo.domain.history import AttemptDetail, DiscussionTurn, SnapshotRecord
+from dojo.domain.learning import CurriculumRecord, SessionRecord, Turn
 from dojo.domain.progress import ItemProgress, ItemStatus, Progress, TopicProgress
+from dojo.protocol.contracts import ReviewResult
+from dojo.ui import review as review_view
 from dojo.ui.console import panel
 
 _STATUS: dict[ItemStatus, tuple[str, str]] = {
@@ -66,17 +69,25 @@ def history(records: Sequence[SessionRecord]) -> None:
         panel(Text("No sessions yet.", style="dim"), title="history")
         return
     table = Table(title=None, header_style="bold cyan")
-    for column in ("date", "curriculum", "item", "grade", "outcome"):
+    for column in ("#", "date", "curriculum", "item", "grade", "outcome"):
         table.add_column(column)
-    for record in records:
+    for number, record in enumerate(records, 1):
         table.add_row(
+            str(number),
             _date(record.submitted_at),
             record.curriculum,
             record.item_title,
             "-" if record.grade is None else str(record.grade),
             "-" if record.outcome is None else record.outcome.value,
         )
-    panel(table, title="history")
+    panel(
+        Group(
+            table,
+            Text(""),
+            Text("Use `dojo show <n>` to inspect an attempt.", style="dim"),
+        ),
+        title="history",
+    )
 
 
 def curricula(records: Sequence[CurriculumRecord], active: str | None) -> None:
@@ -190,3 +201,68 @@ def _next_line(progress: Progress) -> Text | None:
 
 def _date(when: datetime) -> str:
     return when.astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+def attempt(
+    detail: AttemptDetail,
+    ordinal: int,
+    turns: Sequence[Turn],
+    discussion: Sequence[DiscussionTurn],
+    snapshots: Sequence[SnapshotRecord],
+    item_title: str | None = None,
+) -> None:
+    attempt = detail.attempt
+    header = [
+        Text(f"attempt #{ordinal} · {item_title or attempt.item}", style="bold"),
+        Text(f"curriculum: {attempt.curriculum}"),
+        Text(f"submitted: {_date(attempt.submitted_at)}"),
+        Text(
+            "grade: "
+            + ("unjudged" if attempt.grade is None else f"{attempt.grade} ({attempt.outcome})")
+        ),
+        Text(f"revision: {attempt.revision}", style="dim"),
+    ]
+    panel(Group(*header), title="attempt")
+    for file in detail.files:
+        panel(Text(file.content), title=file.path)
+    if detail.evidence:
+        table = Table(title=None, header_style="bold cyan")
+        for column in ("evaluator", "assurance", "outcome", "summary"):
+            table.add_column(column)
+        for item in detail.evidence:
+            table.add_row(item.evaluator, item.assurance.value, item.outcome.value, item.summary)
+        panel(table, title="evidence")
+    if attempt.claims:
+        panel(
+            Group(*(Text(f"{key}: {value}") for key, value in attempt.claims.items())),
+            title="claims",
+        )
+    if detail.review is not None:
+        try:
+            review_view.review(ReviewResult.model_validate_json(detail.review.content))
+        except ValueError:
+            panel(Text(detail.review.content), title="review")
+    conversation = _conversation(turns, discussion)
+    if conversation:
+        panel(Group(*conversation), title="conversation")
+    if snapshots:
+        lines = [
+            Text(
+                f"{_date(item.created_at)} · {item.mode.value} · {item.reason} · "
+                f"{len(item.files)} file{'s' if len(item.files) != 1 else ''}",
+                style="dim",
+            )
+            for item in snapshots
+        ]
+        panel(Group(*lines), title="solution snapshots")
+
+
+def _conversation(turns: Sequence[Turn], discussion: Sequence[DiscussionTurn]) -> list[Text]:
+    lines: list[Text] = []
+    for turn in sorted(turns, key=lambda item: item.created_at):
+        lines.append(Text(f"tutor · {_date(turn.created_at)}", style="dim"))
+        lines.append(Text(f"{turn.role}: {turn.content}"))
+    for turn in sorted(discussion, key=lambda item: item.created_at):
+        lines.append(Text(f"discussion · {_date(turn.created_at)}", style="dim"))
+        lines.append(Text(f"{turn.role}: {turn.content}"))
+    return lines

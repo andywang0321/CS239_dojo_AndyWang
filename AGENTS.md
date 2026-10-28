@@ -18,7 +18,9 @@ reviewer using the same config and key. The P7 polish pass made `dojo` start dec
 agents, open the editor only on `open`, hide the visible check, prepend the statement to
 `solution.py`, render Markdown reviews and compact `progress`; P8 added curriculum
 `[[reflection]]` questions whose answers become reviewer claims, plus the final roadmap
-tree. The engine suite is 588.
+tree; P9 added the saveable attempt history (`dojo history`/`dojo show`), post-solve
+reviewer discussion and polish mode, with per-stage solution snapshots. The engine suite
+is 593.
 Phase 6, the cutover, is next. Read
 [`docs/design.md`](docs/design.md) for the boundary and
 [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
@@ -168,6 +170,6 @@ orchestrator-owned; report a needed change instead of editing it.
 
 - `uv run pytest`, `uv run ruff check src tests`, `uv run ruff format --check src tests`
   and `uv run ty check src tests` pass.
-- Domain purity, line budgets and the seven-command surface are enforced by tests.
+- Domain purity, line budgets and the eight-command surface are enforced by tests.
 - Docs describe the code that exists.
 - The branch report names the checks and any deliberate deviation.

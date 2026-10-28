@@ -55,13 +55,14 @@ read. dojo does not generate IDE-specific configuration.
 
 ## 3. The command surface
 
-Seven commands, and nothing else:
+Eight commands, and nothing else:
 
 | command | purpose |
 |---|---|
 | `dojo` | the sole daily entrypoint |
 | `dojo progress [curriculum]` | roadmap and progress |
-| `dojo history [--limit N]` | past sessions |
+| `dojo history [N|all]` | past attempts, newest first, default five |
+| `dojo show <n>` | one past attempt: solution, evidence, review, conversation |
 | `dojo curricula` | enrolled curricula |
 | `dojo enroll <github-repo-link-or-path>` | install + validate + enroll |
 | `dojo unenroll <curriculum>` | pause an enrollment; history stays |
@@ -251,6 +252,16 @@ and stores the answers as the attempt's claims. The claims travel to the assesso
 the reviewer, which may point out a wrong or unjustified complexity; the grade is still
 the evidence's.
 
+A session has three modes. It starts in **solve** with the tutor. `submit` records the
+attempt and enters **discussion**: the `discuss` capability (the reviewer in
+conversation) answers follow-ups, with no hint ladder and no leak audit. `polish` returns
+to the editor with the same reviewer agent; `submit` records a new attempt and returns to
+discussion; `done` completes the session. The discussion, every attempt, and solution
+snapshots (session start, submit, polish, and before every solve/polish question) are
+persisted. `dojo history [N|all]` lists numbered attempts (default five); `dojo show <n>`
+reads attempt n from the newest, with its solution, evidence, claims, review, conversation
+and snapshot timeline.
+
 `dojo` never opens the editor at startup. `open` opens `solution.py`; the statement is
 prepended to that file as a docstring. The visible check program is moved to `.dojo/` when
 the workspace is materialised, run from there, and excluded from the submission snapshot,
@@ -282,7 +293,7 @@ marked not present so history stays addressable.
 
 | phase | deliverable |
 |---|---|
-| 1 | bookkeeper: repo, domain, FSRS, manifest, SQLite, enrollment, seven commands |
+| 1 | bookkeeper: repo, domain, FSRS, manifest, SQLite, enrollment, the command surface |
 | 2 | scripted practice loop: workspace, check, submit, MCP evaluator, evidence, scheduling |
 | 3 | built-in agents: LLM gateway, tutor, teacher, auditor, reviewer, hint levels |
 | 4 | A2A: client/launcher, agent card, NeetCode reviewer server |

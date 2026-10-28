@@ -20,6 +20,12 @@ class Phase(StrEnum):
     LEARNING = "learning"
 
 
+class SessionMode(StrEnum):
+    SOLVE = "solve"
+    DISCUSSION = "discussion"
+    POLISH = "polish"
+
+
 class Assurance(StrEnum):
     MACHINE = "machine"
     MEASURED = "measured"

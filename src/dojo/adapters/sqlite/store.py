@@ -12,6 +12,7 @@ from dojo.adapters.sqlite import (
     reviews,
     rows,
     sessions,
+    snapshots,
     sql,
     submissions,
 )
@@ -19,7 +20,8 @@ from dojo.adapters.sqlite import curriculum as catalog_reader
 from dojo.adapters.sqlite.migrate import initialize
 from dojo.domain.ai import AiCall
 from dojo.domain.catalog import Curriculum
-from dojo.domain.ids import AttemptId, AttemptKind, CurriculumId, Outcome, SessionId
+from dojo.domain.history import AttemptDetail, DiscussionTurn, SnapshotRecord
+from dojo.domain.ids import AttemptId, AttemptKind, CurriculumId, Outcome, SessionId, SessionMode
 from dojo.domain.learning import (
     Attempt,
     Card,
@@ -97,10 +99,11 @@ class SqliteRepo:
         with self._conn:
             cards.save(self._conn, card)
 
-    def history(self, limit: int) -> list[SessionRecord]:
+    def history(self, limit: int | None) -> list[SessionRecord]:
         return [
             SessionRecord(
                 id=row["session_id"],
+                attempt_id=row["attempt_id"],
                 curriculum=row["curriculum_id"],
                 item=row["item_id"],
                 item_title=row["item_title"],
@@ -109,7 +112,7 @@ class SqliteRepo:
                 grade=rows.decode_grade(row["grade"]),
                 outcome=rows.decode_optional_enum(Outcome, row["outcome"]),
             )
-            for row in self._conn.execute(sql.SELECT_HISTORY, (limit,))
+            for row in self._conn.execute(sql.SELECT_HISTORY, (-1 if limit is None else limit,))
         ]
 
     def save_session(self, session: Session) -> None:
@@ -128,6 +131,36 @@ class SqliteRepo:
         card: Card | None,
     ) -> None:
         submissions.save(self._conn, session, attempt, files, evidence, card)
+
+    def attempt_count(self, session_id: SessionId) -> int:
+        return submissions.count_for(self._conn, session_id)
+
+    def attempt_detail_at(self, ordinal: int) -> AttemptDetail | None:
+        return submissions.detail_at(self._conn, ordinal)
+
+    def latest_attempt(self, session_id: SessionId) -> AttemptDetail | None:
+        return submissions.latest_detail(self._conn, session_id)
+
+    def save_snapshot(
+        self,
+        session_id: SessionId,
+        mode: SessionMode,
+        reason: str,
+        files: Sequence[SubmissionFile],
+        created_at: datetime,
+    ) -> None:
+        with self._conn:
+            snapshots.save(self._conn, session_id, mode, reason, tuple(files), created_at)
+
+    def snapshots(self, session_id: SessionId) -> list[SnapshotRecord]:
+        return snapshots.list_for(self._conn, session_id)
+
+    def save_discussion_turn(self, session_id: SessionId, turn: DiscussionTurn) -> None:
+        with self._conn:
+            sessions.save_discussion_turn(self._conn, session_id, turn)
+
+    def discussion_turns(self, session_id: SessionId) -> list[DiscussionTurn]:
+        return sessions.discussion_turns(self._conn, session_id)
 
     def save_turn(self, session_id: SessionId, turn: Turn) -> None:
         with self._conn:

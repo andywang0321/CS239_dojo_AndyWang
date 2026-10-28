@@ -20,7 +20,8 @@ NeetCode curriculum is `neetcode-150.dojo`).
 ```
 dojo [--no-setup]               start or resume the daily practice session
 dojo progress [curriculum]      roadmap and progress
-dojo history [--limit N]        past sessions
+dojo history [N|all]            past attempts (default: last 5)
+dojo show <n>                   one past attempt: solution, review, conversation
 dojo curricula                  enrolled curricula
 dojo enroll <source>            install, validate, probe the MCP server/agent cards and enroll
 dojo unenroll <curriculum>      pause an enrollment; history stays
@@ -79,6 +80,15 @@ snapshots the workspace, calls the curriculum's MCP evaluator tools, records the
 computes the default grade, updates the FSRS card, and writes the attempt. A failing or
 unresolved submission is recorded without creating a card; the item stays in the queue. A
 due card is served as a re-solve warm-up and reviews the card.
+
+After a submit, the session does not end: it enters the reviewer discussion. Ask the
+reviewer follow-ups about the code, evidence and complexity; `polish` returns to the
+editor with the reviewer as the agent (no hint ladder, no leak audit), and `submit` returns
+to the discussion with a new attempt. `done` completes the session. The whole conversation,
+every attempt and snapshots of the working solution (at session start, submit, polish, and
+before every solve/polish question) are saved. `dojo history` lists attempts with numbers;
+`dojo show 1` shows the most recent attempt, including its solution, review, conversation
+and snapshot timeline.
 
 ## The model gateway
 
@@ -169,7 +179,7 @@ student's history.
 
 ## Development
 
-Requires `uv >= 0.13` and Python 3.15. The engine suite is 588 offline tests.
+Requires `uv >= 0.13` and Python 3.15. The engine suite is 593 offline tests.
 
 ```bash
 uv sync
