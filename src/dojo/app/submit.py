@@ -76,7 +76,7 @@ def submit(
         revision=1,
         submitted_at=now,
         duration_seconds=max(0.0, (now - session.started_at).total_seconds()),
-        hint_count=0,
+        hint_count=sum(1 for turn in repo.turns(session.id) if turn.role == "student"),
         grade=grade,
         outcome=outcome,
         claims={},

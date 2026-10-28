@@ -62,8 +62,9 @@ class SubmissionWrite:
 class FakeRepo:
     """An in-memory `Repo`: cards are read, the one submission write is recorded."""
 
-    def __init__(self, *, cards: Sequence[Card] = ()) -> None:
+    def __init__(self, *, cards: Sequence[Card] = (), turns: Sequence[Turn] = ()) -> None:
         self.card_list = list(cards)
+        self.turn_list = list(turns)
         self.writes: list[SubmissionWrite] = []
 
     def save_curriculum(self, curriculum: Curriculum) -> None:
@@ -115,7 +116,7 @@ class FakeRepo:
         raise NotImplementedError
 
     def turns(self, session_id: str) -> list[Turn]:
-        return []
+        return self.turn_list
 
     def save_ai_call(self, call: AiCall) -> None:
         raise NotImplementedError
@@ -293,6 +294,20 @@ def _submit(
         NOW,
     )
     return result, review_repo, review_assessor, review_workspace
+
+
+def test_hint_count_counts_only_student_turns() -> None:
+    repo = FakeRepo(
+        turns=(
+            Turn("student", "why does this work?", NOW),
+            Turn("tutor", "what did you try?", NOW),
+            Turn("student", "and this case?", NOW),
+        )
+    )
+
+    result, *_ = _submit(repo=repo)
+
+    assert result.attempt.hint_count == 2
 
 
 def test_a_passing_solve_creates_a_card_and_records_one_exact_write() -> None:
