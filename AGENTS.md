@@ -102,7 +102,7 @@ orchestrator-owned; report a needed change instead of editing it.
 
 | package | owned files |
 |---|---|
-| P4-A engine A2A | `app/a2a.py`, `adapters/a2a.py`, `app/enroll.py`, `runtime/compose.py`, `runtime/commands/review.py`, the A2A/loader tests |
+| P4-A engine A2A | `app/a2a.py`, `adapters/a2a.py`, `app/enroll.py`, `runtime/compose.py`, `runtime/commands/review.py`; the catalog-agents persistence in `adapters/sqlite/` (schema v4, authorized), the A2A/loader/store tests |
 | P4-B reviewer | `curriculum-kit/a2a-reviewer/` |
 | P4-C integration | `curriculum-kit/example/`, the phase-3 test updates, the A2A integration test/demo |
 

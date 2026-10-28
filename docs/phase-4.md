@@ -69,6 +69,9 @@ skill = "review"
   phase" instead of crashing.
 - `Curriculum` gains `agents: Mapping[str, Agent]` (id + URL); `Catalog` and the loader
   map the new section. Existing manifests without `[agents]` are unchanged.
+- The declarations are part of the persisted catalog: `curricula.agents_json`, schema
+  v4 with an additive v3->v4 migration, so `repo.curriculum()` returns the agents after a
+  real enrollment. Without this the review command would lose the declaration.
 
 ## 4. `review.v1`
 
@@ -192,8 +195,9 @@ skill = "review"
 ### P4-A — engine A2A core (branch `p4/a2a`)
 
 Owns `protocol/models.py` (agent section), `protocol/catalog.py`, `domain/catalog.py`
-(the Agent value), `protocol/validate_items.py` (a2a/agent validation), `app/ports.py`
-or a small `app/a2a.py` port, `adapters/a2a.py`, `app/enroll.py`, `runtime/compose.py`,
+(the Agent value), `protocol/validate_items.py` (a2a/agent validation), `app/a2a.py`, the
+minimal `adapters/sqlite/` catalog-agents persistence (schema v4, authorized), the store
+tests, `adapters/a2a.py`, `app/enroll.py`, `runtime/compose.py`,
 `runtime/commands/review.py`, and their tests. Implements the manifest/loader, the A2A
 client adapter, the enrollment probe, the review routing and provenance. Tests use a
 fake HTTP transport or a fake A2A port; no network. Acceptance: missing agent/skill
