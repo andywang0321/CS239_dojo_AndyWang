@@ -508,7 +508,7 @@ def test_cards_round_trip_and_preserve_timezone(repo: Repo, tmp_path: Path) -> N
     assert stored.created_at == card.created_at
 
 
-def test_fresh_database_is_version_five_with_the_reflection_schema(tmp_path: Path) -> None:
+def test_fresh_database_is_version_six_with_the_session_schema(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "dojo.db")) as conn:
         initialize(conn)
         version = conn.execute("PRAGMA user_version").fetchone()[0]
@@ -520,10 +520,12 @@ def test_fresh_database_is_version_five_with_the_reflection_schema(tmp_path: Pat
             for table in ("sessions", "session_turns", "ai_calls", "reviews", "curricula")
         }
 
-    assert SCHEMA_VERSION == 5
-    assert version == 5
+    assert SCHEMA_VERSION == 6
+    assert version == 6
     assert tables >= TABLES
     assert {"agents_json", "reflection_json"} <= columns["curricula"]
+    assert {"mode"} <= columns["sessions"]
+    assert {"session_turns", "session_discussion", "session_snapshots"} <= tables
     assert {
         "session_id",
         "curriculum_id",
@@ -590,12 +592,12 @@ def test_version_one_database_upgrades_and_preserves_sessions(tmp_path: Path) ->
         assert row is not None
         preserved = tuple(row)
 
-    assert version == 5
-    assert {"workspace", "check_output", "hint_level"} <= columns
+    assert version == 6
+    assert {"workspace", "check_output", "hint_level", "mode"} <= columns
     assert preserved == ("legacy", None, None, 0)
 
 
-def test_version_two_database_upgrades_to_v5_and_preserves_rows(tmp_path: Path) -> None:
+def test_version_two_database_upgrades_to_v6_and_preserves_rows(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "v2.db")) as conn:
         for statement in V2_SCHEMA_DDL:
             conn.execute(statement)
@@ -669,8 +671,8 @@ def test_version_two_database_upgrades_to_v5_and_preserves_rows(tmp_path: Path) 
             "FROM pragma_foreign_key_list('session_turns')"
         ).fetchone()
 
-    assert version == 5
-    assert {"session_turns", "ai_calls"} <= tables
+    assert version == 6
+    assert {"session_turns", "session_discussion", "session_snapshots", "ai_calls"} <= tables
     assert "hint_level" in columns
     assert tuple(session) == ("legacy", "/work/example", "3 passed", 0)
     assert tuple(attempt) == ("legacy-attempt", "legacy", 1, "pass")
@@ -683,8 +685,10 @@ def test_version_two_database_upgrades_to_v5_and_preserves_rows(tmp_path: Path) 
     assert tuple(turn_fk) == ("sessions", "session_id", "session_id", "CASCADE")
 
 
-def test_version_three_database_upgrades_to_v5_and_keeps_curricula(tmp_path: Path) -> None:
+def test_version_three_database_upgrades_to_v6_and_keeps_curricula(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "v3.db")) as conn:
+        for statement in V2_SCHEMA_DDL:
+            conn.execute(statement)
         conn.execute(V3_CURRICULA_DDL)
         conn.execute(
             "INSERT INTO curricula VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -715,7 +719,7 @@ def test_version_three_database_upgrades_to_v5_and_keeps_curricula(tmp_path: Pat
         columns = {row[1] for row in conn.execute("PRAGMA table_info(curricula)")}
         row = conn.execute("SELECT curriculum_id, title, agents_json FROM curricula").fetchone()
 
-    assert version == SCHEMA_VERSION == 5
+    assert version == SCHEMA_VERSION == 6
     assert {"agents_json", "reflection_json"} <= columns
     assert tuple(row) == ("legacy", "Legacy", "{}")
 
@@ -932,6 +936,7 @@ def test_save_submission_records_session_attempt_files_evidence_and_card(
     [record] = repo.history(10)
     assert record == SessionRecord(
         id="session-1",
+        attempt_id="attempt-1",
         curriculum="example",
         item="shout",
         item_title="Shout",

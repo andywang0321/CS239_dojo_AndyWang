@@ -11,7 +11,7 @@ from datetime import datetime
 
 from dojo.app.ports import CommandResult, Repo, Workspace
 from dojo.domain.catalog import Curriculum, Item
-from dojo.domain.ids import Phase, Status
+from dojo.domain.ids import Phase, SessionMode, Status
 from dojo.domain.learning import Session
 from dojo.domain.task import TaskChoice, choose_task
 
@@ -38,8 +38,7 @@ def start_or_resume(
     choice = choose_task(curriculum, repo.cards(curriculum.id), now)
     if choice is None:
         return None
-    session = _start(workspace, curriculum, choice, now)
-    repo.save_session(session)
+    session = _start(workspace, curriculum, choice, repo, now)
     return StartedSession(session=session, item=choice.item, created=True)
 
 
@@ -68,11 +67,15 @@ def _resumable(curriculum: Curriculum, session: Session) -> Item | None:
 
 
 def _start(
-    workspace: Workspace, curriculum: Curriculum, choice: TaskChoice, now: datetime
+    workspace: Workspace,
+    curriculum: Curriculum,
+    choice: TaskChoice,
+    repo: Repo,
+    now: datetime,
 ) -> Session:
     session_id = uuid.uuid4().hex
     root = workspace.create(curriculum, choice.item, session_id)
-    return Session(
+    session = Session(
         id=session_id,
         curriculum=curriculum.id,
         item=choice.item.id,
@@ -82,7 +85,17 @@ def _start(
         ended_at=None,
         status=Status.ACTIVE,
         workspace=root,
+        mode=SessionMode.SOLVE,
     )
+    repo.save_session(session)
+    repo.save_snapshot(
+        session.id,
+        SessionMode.SOLVE,
+        "start",
+        workspace.snapshot(root).files,
+        now,
+    )
+    return session
 
 
 def _check_output(result: CommandResult) -> str:

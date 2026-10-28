@@ -190,7 +190,7 @@ def test_the_example_is_reviewed_over_a2a(
         assert "Enrolled dojo example" in plain(capsys.readouterr().out)
         assert (source / ".venv").is_dir()
 
-        feed(monkeypatch, "open", "check", "submit")
+        feed(monkeypatch, "open", "check", "submit", "done")
         assert main([], context=context) == 0
 
         output = plain(capsys.readouterr().out)
@@ -284,7 +284,7 @@ def test_a_stopped_agent_keeps_the_attempt_and_reports_review_unavailable(
         capsys.readouterr()
         reference_agent.stop()
 
-        feed(monkeypatch, "open", "check", "submit")
+        feed(monkeypatch, "open", "check", "submit", "done")
         assert main([], context=context) == 0
 
         output = plain(capsys.readouterr().out)

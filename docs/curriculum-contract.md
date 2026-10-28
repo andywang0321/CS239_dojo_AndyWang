@@ -176,10 +176,17 @@ model = "reviewer"
 impl = "llm"
 prompt = "prompts/leak.md"
 model = "auditor"
+
+[capabilities.discuss]
+impl = "llm"
+prompt = "prompts/discussion.md"
+model = "reviewer"
 ```
 
-The four names are fixed: `assist` (in-solve tutor), `instruct` (teacher), `review`
-(post-solve reviewer), `audit` (leak auditor). `impl = "llm"` runs the prompt on dojo's
+The five names are fixed: `assist` (in-solve tutor), `instruct` (teacher), `review`
+(post-solve reviewer), `audit` (leak auditor), `discuss` (post-solve reviewer discussion).
+`discuss` is optional; without it dojo uses its generic discussion prompt. `impl = "llm"`
+runs the prompt on dojo's
 model gateway; `"default"` uses dojo's generic prompt; a missing capability uses the
 default. `a2a` is implemented for `review` in phase 4 (see below); the other A2A kinds and
 `mcp` are accepted by the loader but reported unavailable rather than crashing. `model` is

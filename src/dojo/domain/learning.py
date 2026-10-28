@@ -22,6 +22,7 @@ from dojo.domain.ids import (
     Outcome,
     Phase,
     SessionId,
+    SessionMode,
     Status,
 )
 
@@ -52,6 +53,7 @@ class Session:
     workspace: Path | None = None
     check_output: str | None = None
     hint_level: int = 0
+    mode: SessionMode = SessionMode.SOLVE
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +119,7 @@ class CurriculumRecord:
 @dataclass(frozen=True, slots=True)
 class SessionRecord:
     id: SessionId
+    attempt_id: AttemptId
     curriculum: CurriculumId
     item: ItemId
     item_title: str

@@ -15,15 +15,24 @@ from dojo import __version__
 from dojo.adapters.llm.providers import API_KEY_ENV
 from dojo.adapters.toml_settings import SettingsFileError
 from dojo.runtime import setup
-from dojo.runtime.commands import curricula, daily, enroll, history, progress, settings, unenroll
+from dojo.runtime.commands import (
+    curricula,
+    daily,
+    enroll,
+    history,
+    progress,
+    settings,
+    show,
+    unenroll,
+)
 from dojo.runtime.compose import Context, build_context
 from dojo.runtime.config import Paths, paths_from_env
 
-COMMANDS = ("progress", "history", "curricula", "enroll", "unenroll", "settings")
+COMMANDS = ("progress", "history", "show", "curricula", "enroll", "unenroll", "settings")
 
 HELP_EPILOG = (
     "Run `dojo` with no command to start or resume today's practice session: that is the "
-    "daily entrypoint. The six subcommands above are the rest of the surface."
+    "daily entrypoint. The seven subcommands above are the rest of the surface."
 )
 
 
@@ -40,8 +49,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     progress_parser = subcommands.add_parser("progress", help="roadmap and progress")
     progress_parser.add_argument("curriculum", nargs="?", metavar="CURRICULUM")
-    history_parser = subcommands.add_parser("history", help="past sessions")
-    history_parser.add_argument("--limit", type=int, default=20, metavar="N")
+    history_parser = subcommands.add_parser("history", help="past attempts")
+    history_parser.add_argument("limit", nargs="?", default="5", metavar="N|all")
+    show_parser = subcommands.add_parser("show", help="show one past attempt")
+    show_parser.add_argument("attempt", type=int, metavar="N")
     curricula_parser = subcommands.add_parser("curricula", help="enrolled curricula")
     enroll_parser = subcommands.add_parser("enroll", help="install and enroll a curriculum")
     enroll_parser.add_argument("source", metavar="SOURCE")
@@ -51,6 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     for command_parser in (
         progress_parser,
         history_parser,
+        show_parser,
         curricula_parser,
         enroll_parser,
         unenroll_parser,
@@ -137,6 +149,8 @@ def _dispatch(args: argparse.Namespace, context: Context) -> int:
             return progress.run(context, args.curriculum)
         case "history":
             return history.run(context, args.limit)
+        case "show":
+            return show.run(context, args.attempt)
         case "curricula":
             return curricula.run(context)
         case "enroll":

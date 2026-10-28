@@ -49,14 +49,13 @@ def submit(
     if session.workspace is None:
         raise ValueError("cannot submit a session without a workspace")
     snapshot = workspace.snapshot(session.workspace)
-    claimed = dict(claims or {})
     by_id = {evaluator.id: evaluator for evaluator in curriculum.evaluators}
     evaluators = tuple(by_id[eid] for eid in item.evaluators if eid in by_id)
     request = AssessmentRequest(
         curriculum=curriculum.id,
         item=item.id,
         files=tuple(ContractFile(path=file.path, content=file.content) for file in snapshot.files),
-        claims=claimed,
+        claims=dict(claims or {}),
     )
     results = _assess(assessor, curriculum, request, evaluators)
     evidence = tuple(
@@ -67,19 +66,20 @@ def submit(
     grade = grade_from_evidence(evidence, required)
     outcome = _OUTCOME_BY_GRADE[grade]
     card = _card(repo, curriculum, item, session.kind, grade, now)
+    revision = repo.attempt_count(session.id) + 1
     attempt = Attempt(
         id=uuid.uuid4().hex,
         session=session.id,
         curriculum=curriculum.id,
         item=item.id,
         kind=session.kind,
-        revision=1,
+        revision=revision,
         submitted_at=now,
         duration_seconds=max(0.0, (now - session.started_at).total_seconds()),
         hint_count=sum(1 for turn in repo.turns(session.id) if turn.role == "student"),
         grade=grade,
         outcome=outcome,
-        claims=claimed,
+        claims=dict(claims or {}),
     )
     completed = replace(session, phase=Phase.POST_SOLVE, status=Status.COMPLETED, ended_at=now)
     repo.save_submission(completed, attempt, snapshot.files, evidence, card)

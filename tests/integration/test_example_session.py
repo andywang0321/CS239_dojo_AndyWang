@@ -81,7 +81,7 @@ def test_the_example_demo_enrolls_and_a_session_passes(
         assert "Enrolled dojo example" in plain(capsys.readouterr().out)
         assert (source / ".venv").is_dir()
 
-        feed(monkeypatch, "open", "check", "submit")
+        feed(monkeypatch, "open", "check", "submit", "done")
         assert main([], context=context) == 0
 
         output = plain(capsys.readouterr().out)

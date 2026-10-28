@@ -17,6 +17,7 @@ import pytest
 
 from dojo.adapters.editor import SystemEditor
 from dojo.adapters.sqlite import connect
+from dojo.app.llm import Chat, ChatReply, ChatRequest
 from dojo.app.ports import Editor
 from dojo.domain.catalog import Curriculum, Evaluator
 from dojo.domain.ids import Outcome
@@ -83,6 +84,24 @@ class FakeAgentHost:
         self.stopped = True
 
 
+class FakeChat:
+    def __init__(self, *answers: str) -> None:
+        self.answers = list(answers)
+        self.requests: list[ChatRequest] = []
+
+    def complete(self, request: ChatRequest) -> ChatReply:
+        self.requests.append(request)
+        text = self.answers.pop(0) if self.answers else "A discussion answer."
+        return ChatReply(
+            text=text,
+            provider="fake",
+            model="fake",
+            latency_ms=1,
+            prompt_tokens=1,
+            completion_tokens=1,
+        )
+
+
 @dataclass
 class FakeEditor:
     solution: str | None = None
@@ -107,11 +126,14 @@ def contexts(env: dict[str, str], tmp_path: Path) -> Iterator[Callable[..., Cont
         assessor: FakeAssessor | None = None,
         editor: Editor | None = None,
         reflection: bool = False,
+        chat: Chat | None = None,
     ) -> Context:
         context = build_context()
         context.probe = FakeProbe()
         context.assessor = assessor or FakeAssessor()
         context.editor = editor or FakeEditor()
+        if chat is not None:
+            context.chat = chat
         created.append(context)
         source = copy_example(tmp_path, llm_review=True, name=f"example-llm-{len(created)}")
         if reflection:
@@ -235,7 +257,7 @@ def test_a_passing_submit_records_the_attempt_evidence_card_history_and_progress
     editor = FakeEditor(solution=CORRECT_SHOUT)
     context = contexts(assessor=assessor, editor=editor)
 
-    feed(monkeypatch, "open", "check", "submit")
+    feed(monkeypatch, "open", "check", "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -260,8 +282,17 @@ def test_a_passing_submit_records_the_attempt_evidence_card_history_and_progress
 
     assert main(["history"], context=context) == 0
     history = plain(capsys.readouterr().out)
+    assert "#" in history
     assert "Shout" in history
     assert "pass" in history
+    assert "dojo show <n>" in history
+    assert main(["show", "1"], context=context) == 0
+    shown = plain(capsys.readouterr().out)
+    assert "attempt #1" in shown
+    assert "return text.upper()" in shown
+    assert "solution.py" in shown
+    assert "evidence" in shown
+    assert "solution snapshots" in shown
     assert main(["progress"], context=context) == 0
     assert "1/3 done" in plain(capsys.readouterr().out)
 
@@ -279,7 +310,7 @@ def test_submit_asks_the_curriculum_complexity_questions_and_records_claims(
         reflection=True,
     )
 
-    feed(monkeypatch, "open", "submit", "O(n), one pass", "O(n), the set")
+    feed(monkeypatch, "open", "submit", "O(n), one pass", "O(n), the set", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -301,12 +332,86 @@ def test_submit_asks_the_curriculum_complexity_questions_and_records_claims(
     assert json.loads(row["claims_json"]) == request.claims
 
 
+def test_discuss_polish_resubmit_done_saves_the_whole_session(
+    env: dict[str, str],
+    contexts: Callable[..., Context],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+) -> None:
+    chat = FakeChat(
+        "not JSON",
+        "First discussion answer.",
+        "Polish answer.",
+        "not JSON",
+        "Second discussion answer.",
+    )
+    context = contexts(editor=FakeEditor(solution=CORRECT_SHOUT), chat=chat)
+
+    feed(
+        monkeypatch,
+        "open",
+        "check",
+        "submit",
+        "why a set?",
+        "polish",
+        "open",
+        "does this still hold?",
+        "check",
+        "submit",
+        "what about space?",
+        "done",
+    )
+    assert main([], context=context) == 0
+
+    output = plain(capsys.readouterr().out)
+    assert "First discussion answer." in output
+    assert "Polish answer." in output
+    assert "Second discussion answer." in output
+    assert "Session complete." in output
+
+    history = context.repo.history(None)
+    assert len(history) == 2
+    assert [record.grade for record in history] == [3, 3]
+    assert len({record.attempt_id for record in history}) == 2
+
+    detail = context.repo.latest_attempt(history[0].id)
+    assert detail is not None
+    assert detail.attempt.revision == 2
+    snapshots = context.repo.snapshots(history[0].id)
+    reasons = [snapshot.reason for snapshot in snapshots]
+    assert "start" in reasons
+    assert "discussion" in reasons
+    assert "polish" in reasons
+    assert reasons.count("submit") == 2
+    assert len(context.repo.discussion_turns(history[0].id)) == 6
+
+    assert main(["history"], context=context) == 0
+    table = plain(capsys.readouterr().out)
+    assert "dojo show <n>" in table
+    assert main(["history", "1"], context=context) == 0
+    assert "dojo show <n>" in plain(capsys.readouterr().out)
+    assert main(["history", "all"], context=context) == 0
+    assert "dojo show <n>" in plain(capsys.readouterr().out)
+
+    assert main(["show", "1"], context=context) == 0
+    latest = plain(capsys.readouterr().out)
+    assert "attempt #1" in latest
+    assert "return text.upper()" in latest
+    assert "review · advisory" not in latest  # no key: no review was stored
+    assert main(["show", "2"], context=context) == 0
+    first = plain(capsys.readouterr().out)
+    assert "attempt #2" in first
+    assert "First discussion answer." in first
+    assert "Second discussion answer." in first
+    assert context.repo.active_session("example") is None
+
+
 def test_skipped_non_utf8_files_are_warned_about(
     contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     context = contexts(editor=FakeEditor(solution=CORRECT_SHOUT, binary=b"\xff\xfe\x00"))
 
-    feed(monkeypatch, "open", "submit")
+    feed(monkeypatch, "open", "submit", "done")
     assert main([], context=context) == 0
 
     assert "warning: not assessed (not UTF-8): data.bin" in plain(capsys.readouterr().out)
@@ -317,7 +422,7 @@ def test_a_failing_submit_records_an_attempt_without_a_card(
 ) -> None:
     context = contexts(assessor=FakeAssessor(result=FAIL))
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -335,7 +440,7 @@ def test_an_unjudged_submit_records_no_card_and_says_so(
 ) -> None:
     context = contexts(assessor=FakeAssessor(error=RuntimeError("the server died")))
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)
@@ -446,7 +551,7 @@ def test_without_a_key_check_and_submit_still_work(
 ) -> None:
     context = contexts(editor=FakeEditor(solution=CORRECT_SHOUT))
 
-    feed(monkeypatch, "open", "any hint?", "check", "submit")
+    feed(monkeypatch, "open", "any hint?", "check", "submit", "done")
     assert main([], context=context) == 0
 
     output = plain(capsys.readouterr().out)

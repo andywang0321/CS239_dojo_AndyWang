@@ -100,8 +100,8 @@ ON CONFLICT (curriculum_id, item_id) DO UPDATE SET
 """
 
 SELECT_HISTORY = """
-SELECT s.session_id, a.curriculum_id, a.item_id, i.title AS item_title, a.kind,
-       a.submitted_at, a.grade, a.outcome
+SELECT s.session_id, a.attempt_id, a.curriculum_id, a.item_id, i.title AS item_title,
+       a.kind, a.submitted_at, a.grade, a.outcome
 FROM attempts AS a
 JOIN sessions AS s ON s.session_id = a.session_id
 JOIN items AS i ON i.curriculum_id = a.curriculum_id AND i.item_id = a.item_id

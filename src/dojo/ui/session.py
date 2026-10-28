@@ -20,11 +20,13 @@ from dojo.domain.progress import Progress
 from dojo.ui.console import hint, panel
 
 COMMANDS = "open · check · submit · learn · quit · statement · help"
+DISCUSSION_COMMANDS = "polish · done · statement · help"
+POLISH_COMMANDS = "open · check · submit · done · statement · help"
 
 
-def statement(curriculum: Curriculum, item: Item, text: str) -> None:
+def statement(curriculum: Curriculum, item: Item, text: str, commands: str = COMMANDS) -> None:
     panel(Markdown(text), title=f"{curriculum.title} · {item.title}")
-    hint(COMMANDS)
+    hint(commands)
 
 
 def check(result: CommandResult) -> None:
@@ -122,6 +124,14 @@ def abandoned() -> None:
 
 def help_commands() -> None:
     hint(COMMANDS)
+
+
+def discussion_help() -> None:
+    hint(DISCUSSION_COMMANDS)
+
+
+def polish_help() -> None:
+    hint(POLISH_COMMANDS)
 
 
 def _next_review(card: Card) -> str:

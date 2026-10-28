@@ -44,6 +44,50 @@ def ai_unavailable(reason: str) -> None:
     )
 
 
+def discussion_intro() -> None:
+    panel(
+        Text(
+            "The submission is graded. Ask the reviewer about the approach, the evidence "
+            "or the trade-offs; use `polish` to revise and submit again, or `done` to finish.",
+            style="dim",
+        ),
+        title="discussion · reviewer",
+        border_style="magenta",
+    )
+    hint("polish · done · help")
+
+
+def discussion_answer(text: str) -> None:
+    panel(Markdown(text), title="reviewer · discussion", border_style="magenta")
+
+
+def discussion_failed(reason: str) -> None:
+    panel(
+        Group(
+            Text(f"reviewer unavailable: {reason}", style="yellow"),
+            Text("`polish` and `done` still work.", style="dim"),
+        ),
+        title="discussion",
+        border_style="yellow",
+    )
+
+
+def polishing() -> None:
+    panel(
+        Text(
+            "Polish mode: edit solution.py, `check`, then `submit` to return to the "
+            "reviewer. The reviewer is your agent here; there is no hint ladder.",
+            style="dim",
+        ),
+        title="polishing",
+        border_style="magenta",
+    )
+
+
+def finished() -> None:
+    panel(Text("Session complete.", style="green"), title="done", border_style="green")
+
+
 def learn_intro(curriculum: Curriculum, topic: Topic, learner_summary: str) -> None:
     body: list[RenderableType] = []
     if topic.summary:

@@ -177,7 +177,7 @@ credentials gap:
 
 Facts at the pre-cutover tip:
 
-- Engine: **588 tests** (the phase-5 landing recorded 493); `pytest`, `ruff check`,
+- Engine: **593 tests** (the phase-5 landing recorded 493); `pytest`, `ruff check`,
   `ruff format --check` and `ty` are clean.
 - Curriculum: 223 evaluator/content tests plus **150 reviewer tests** after P6-C (the
   phase-5 landing recorded 123 reviewer tests).
@@ -195,4 +195,6 @@ into `solution.py` and hid the visible check, rendered reviews as Markdown, comp
 `progress`, and made the tutor's current solution explicit. A P8 pass added curriculum
 `[[reflection]]` questions after submit (answers stored as claims and sent to the reviewer),
 a deterministic claim-vs-measured complexity check, and the final compact roadmap tree.
-The engine suite is now 588; the curriculum is 375.
+The engine suite is now 593; the curriculum is 375. A P9 pass then added saved attempt
+history (`dojo history`/`dojo show`), post-solve reviewer discussion and polish mode, with
+per-stage solution snapshots and multiple attempts per session.

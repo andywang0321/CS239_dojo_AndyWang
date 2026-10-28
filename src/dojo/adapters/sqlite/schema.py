@@ -9,10 +9,11 @@ on re-enrollment: `present` says whether the latest manifest still declares the 
 Version 2 adds the session's workspace path and the output of its last `check`. Version 3
 adds the session's hint level, its tutor transcript and the provenance of model calls.
 Version 4 adds the curriculum's A2A agent declarations. Version 5 adds the curriculum's
-post-solve reflection questions.
+post-solve reflection questions. Version 6 adds the session mode, the discussion
+transcript and the solution snapshots.
 """
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 DDL: tuple[str, ...] = (
     """
@@ -84,6 +85,7 @@ DDL: tuple[str, ...] = (
         status TEXT NOT NULL CHECK (status IN ('active', 'completed', 'abandoned')),
         workspace TEXT, check_output TEXT,
         hint_level INTEGER NOT NULL DEFAULT 0,
+        mode TEXT NOT NULL DEFAULT 'solve' CHECK (mode IN ('solve', 'discussion', 'polish')),
         FOREIGN KEY (curriculum_id) REFERENCES curricula (curriculum_id),
         FOREIGN KEY (curriculum_id, item_id) REFERENCES items (curriculum_id, item_id)
     )
@@ -96,6 +98,26 @@ DDL: tuple[str, ...] = (
         content TEXT NOT NULL,
         created_at TEXT NOT NULL,
         PRIMARY KEY (session_id, turn_id)
+    )
+    """,
+    """
+    CREATE TABLE session_discussion (
+        session_id TEXT NOT NULL REFERENCES sessions (session_id) ON DELETE CASCADE,
+        turn_id INTEGER NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('student', 'reviewer')),
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (session_id, turn_id)
+    )
+    """,
+    """
+    CREATE TABLE session_snapshots (
+        snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL REFERENCES sessions (session_id) ON DELETE CASCADE,
+        mode TEXT NOT NULL CHECK (mode IN ('solve', 'discussion', 'polish')),
+        reason TEXT NOT NULL,
+        files_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
     )
     """,
     """
