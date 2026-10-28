@@ -26,7 +26,8 @@ manifest.
   adapters (MCP/A2A SDKs, LLM providers, rich, prompt_toolkit). Do not use it for domain
   types, names used in `isinstance`, or inside functions/`try` blocks.
 - Approved dependencies: phase 1's `pydantic`, `rich`, `packaging`; phase 2 adds `mcp`
-  (client and the example server). No other dependency without the orchestrator.
+  (client and the example server); phase 3 adds `httpx` (the model gateway). No other
+  dependency without the orchestrator.
 
 If you are in the sandboxed workspace, `uv`'s default cache is outside the writable
 workspace. Export `UV_CACHE_DIR=/Users/andywang/Projects/dojo-workspace/.uv-cache` for
@@ -67,7 +68,8 @@ tests that only pass with uncommitted files.
   are for the exceptional.
 - **No magic state.** No module-level env reads, no globals, no import side effects.
 - **No new dependency without the orchestrator's approval.** Phase 1 uses `pydantic`,
-  `rich`, `packaging`; phase 2 adds `mcp`. Everything else is the standard library.
+  `rich`, `packaging`; phase 2 adds `mcp`; phase 3 adds `httpx`. Everything else is the
+  standard library.
 
 ## 5. File ownership (phase 1, completed)
 
