@@ -1,6 +1,7 @@
 # Phase 3 — the LLM agents
 
-Status: in progress 2026-10-27. This is the work plan for the third slice of the rebuild.
+Status: complete 2026-10-27. This is the work plan and record for the third slice of the
+rebuild.
 
 ## 1. Goal
 
@@ -343,3 +344,43 @@ demo end to end; all checks.
   calls remain. A later phase can persist it if it earns its keep.
 - **Test isolation.** The agent tests use a scripted Chat; the session tests use the mock;
   no API key or network is required.
+
+## 15. Landing
+
+Phase 3 landed 2026-10-27 with `main` at 458 passing tests, clean `ruff`, `ruff format`
+and `ty`. The real example server was driven with the mock provider and a real sqlite
+store:
+
+```text
+dojo> why does a set help here?
+tutor · level 0 (articulate)          # audited mock answer, level 0 -> 1
+dojo> learn
+learn · dojo example · Basics         # topic/learner only; no item statement
+learn> what is a hash table?
+teacher · Basics
+learn> practice
+Starting a fresh practice session.    # abandoned attempt, new session
+dojo> why is upper() okay on empty?
+tutor · level 0 (articulate)
+dojo> check
+check exited 0
+dojo> submit
+tests · machine · pass · 5/5 private cases passed
+Grade: 3 (pass) · Next review: in 2 days
+review · advisory, the grade stands  # summary/strengths/improvements/next steps/quality
+```
+
+The run recorded six `ai_calls` (tutor, auditor, teacher, tutor, auditor, reviewer; all
+provider/model `mock` with 64-character prompt hashes), two sessions (`abandoned` with
+`hint_level=1`, then `completed` with `hint_level=1`), student+tutor turns on both, an
+attempt with `hint_count=1`, and one `reviews` row with `agent="reviewer"`.
+
+With a real MCP evaluator but **no API key**, the same session showed
+`tutor · withheld / the tutor is unavailable: DEEPSEEK_API_KEY is not set`, still ran
+`check` and `submit`, recorded the grade/card, and printed `review unavailable`. The
+practice loop never depends on a provider.
+
+The one shared fix from integration: `app/submit.py` now counts the student's tutor turns
+as `attempts.hint_count` instead of hardcoding zero. Deliberate remainders: the teacher
+transcript is in memory; a failed reviewer parse stores no `AiCall`; JSON parsing is strict;
+the hint policy's reset markers are a convention, not semantic understanding.

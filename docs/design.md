@@ -1,7 +1,7 @@
 # dojo — design
 
-Status: approved 2026-10-27. Phases 1 and 2 are complete; phase 3 (the LLM agents) is in
-progress. This document is the reference the phase plans and subagent briefs build on.
+Status: approved 2026-10-27. Phases 1-3 are complete; phase 4 (the A2A reviewer) is next.
+This document is the reference the phase plans and subagent briefs build on.
 
 ## 1. What dojo is
 

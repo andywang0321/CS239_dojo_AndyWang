@@ -9,11 +9,10 @@ dojo is the engine: it enrolls curricula, schedules practice, runs the agents, r
 evidence and hosts the terminal interface. A curriculum is a separate repository; this
 checkout ships only the specification, the example and the authoring kit.
 
-Phases 1 and 2 ([`docs/phase-1.md`](docs/phase-1.md),
-[`docs/phase-2.md`](docs/phase-2.md)) are complete; phase 3, the LLM agents, is in
-progress ([`docs/phase-3.md`](docs/phase-3.md)). Read [`docs/design.md`](docs/design.md)
-for the boundary and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the
-manifest.
+Phases 1-3 ([`docs/phase-1.md`](docs/phase-1.md), [`docs/phase-2.md`](docs/phase-2.md),
+[`docs/phase-3.md`](docs/phase-3.md)) are complete; phase 4, the A2A reviewer, is next.
+Read [`docs/design.md`](docs/design.md) for the boundary and
+[`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
 
 ## 2. Toolchain
 
@@ -38,7 +37,7 @@ your commands. Do not commit the cache.
 `main` is the integration branch. Never commit to it directly.
 
 1. Work in your own git worktree and branch, created by the orchestrator:
-   `git worktree add -b p3/<name> .worktrees/<name> main`.
+   `git worktree add -b p4/<name> .worktrees/<name> main`.
 2. Stay in your worktree. Do not switch branches, rebase, merge, push, or touch another
    worktree.
 3. Commit your work on your branch with a conventional message
@@ -97,7 +96,7 @@ The phase-2 shared scaffold (`domain/learning.py`, `app/ports.py`,
 `protocol/contracts.py`, `pyproject.toml`, `uv.lock`, the sqlite stubs) is
 orchestrator-owned; report a needed change instead of editing it.
 
-### Phase 3 (in progress)
+### Phase 3 (completed)
 
 | package | owned files |
 |---|---|

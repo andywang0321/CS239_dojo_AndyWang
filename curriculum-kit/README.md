@@ -9,8 +9,8 @@ The authoring interface for dojo curricula.
 
 Phase 1 covers the manifest, outline, workspace and visible check. Phase 2 adds the
 `assessment.v1` evaluator contract, the example's real MCP server and its private cases.
-An A2A agent arrives with phase 4; the example will grow with it rather than being
-replaced.
+Phase 3 adds the four LLM capabilities, their prompts and the ordered hint policy. An A2A
+agent arrives with phase 4; the example will grow with it rather than being replaced.
 
 ## Starting a curriculum
 
