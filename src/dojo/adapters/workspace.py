@@ -124,6 +124,15 @@ def _hide_check(root: Path, argv: Sequence[str] | None) -> None:
         target = hidden / token
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(candidate), str(target))
+        _link_solution(root, hidden)
+
+
+def _link_solution(root: Path, hidden: Path) -> None:
+    """A check that loads its sibling solution.py by path still finds the student's file."""
+    solution = root / "solution.py"
+    link = hidden / "solution.py"
+    if solution.is_file() and not link.exists():
+        link.symlink_to(Path("..") / "solution.py")
 
 
 def _prepend_statement(root: Path, statement: Path) -> None:
