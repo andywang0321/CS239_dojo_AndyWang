@@ -14,6 +14,7 @@ from dojo.adapters.sqlite.schema import SCHEMA_VERSION
 from dojo.app.ports import Repo
 from dojo.domain.ai import AiCall, Purpose
 from dojo.domain.catalog import (
+    Agent,
     Aliases,
     Capability,
     Curriculum,
@@ -93,6 +94,18 @@ V2_SCHEMA_DDL = (
     )
     """,
 )
+
+
+V3_CURRICULA_DDL = """
+CREATE TABLE curricula (
+    curriculum_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL, version TEXT NOT NULL, source TEXT NOT NULL,
+    license TEXT NOT NULL, root TEXT NOT NULL, manifest_hash TEXT NOT NULL,
+    installed_at TEXT NOT NULL, enrolled_at TEXT,
+    display_json TEXT NOT NULL, server_json TEXT, capabilities_json TEXT NOT NULL,
+    contracts_json TEXT NOT NULL, aliases_json TEXT NOT NULL
+)
+"""
 
 
 def build_curriculum(root: Path, *, full: bool = True) -> Curriculum:
@@ -360,6 +373,30 @@ def test_curriculum_round_trips(repo: Repo, tmp_path: Path) -> None:
     assert repo.curriculum("missing") is None
 
 
+def test_curriculum_agent_declarations_round_trip(repo: Repo, tmp_path: Path) -> None:
+    original = build_curriculum(tmp_path / "curricula" / "example")
+    with_agents = replace(
+        original,
+        agents={"reviewer": Agent(id="reviewer", url="http://127.0.0.1:8765/")},
+    )
+
+    repo.save_curriculum(with_agents)
+
+    loaded = repo.curriculum("example")
+    assert loaded is not None
+    assert loaded == with_agents
+    assert loaded.agents == {"reviewer": Agent(id="reviewer", url="http://127.0.0.1:8765/")}
+
+
+def test_a_curriculum_without_agents_loads_an_empty_mapping(repo: Repo, tmp_path: Path) -> None:
+    repo.save_curriculum(build_curriculum(tmp_path / "curricula" / "example"))
+
+    loaded = repo.curriculum("example")
+
+    assert loaded is not None
+    assert dict(loaded.agents) == {}
+
+
 def test_items_are_ordered_by_topic_then_position(repo: Repo, tmp_path: Path) -> None:
     original = build_curriculum(tmp_path / "curricula" / "example")
     shout, sum_evens, dedupe = original.items
@@ -471,7 +508,7 @@ def test_cards_round_trip_and_preserve_timezone(repo: Repo, tmp_path: Path) -> N
     assert stored.created_at == card.created_at
 
 
-def test_fresh_database_is_version_three_with_the_phase_three_schema(tmp_path: Path) -> None:
+def test_fresh_database_is_version_four_with_the_phase_four_schema(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "dojo.db")) as conn:
         initialize(conn)
         version = conn.execute("PRAGMA user_version").fetchone()[0]
@@ -480,12 +517,13 @@ def test_fresh_database_is_version_three_with_the_phase_three_schema(tmp_path: P
         }
         columns = {
             table: {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
-            for table in ("sessions", "session_turns", "ai_calls", "reviews")
+            for table in ("sessions", "session_turns", "ai_calls", "reviews", "curricula")
         }
 
-    assert SCHEMA_VERSION == 3
-    assert version == 3
+    assert SCHEMA_VERSION == 4
+    assert version == 4
     assert tables >= TABLES
+    assert "agents_json" in columns["curricula"]
     assert {
         "session_id",
         "curriculum_id",
@@ -524,6 +562,7 @@ def test_fresh_database_is_version_three_with_the_phase_three_schema(tmp_path: P
 def test_version_one_database_upgrades_and_preserves_sessions(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "old.db")) as conn:
         conn.execute(V1_SESSIONS_DDL)
+        conn.execute(V3_CURRICULA_DDL)
         conn.execute(
             "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -551,15 +590,16 @@ def test_version_one_database_upgrades_and_preserves_sessions(tmp_path: Path) ->
         assert row is not None
         preserved = tuple(row)
 
-    assert version == 3
+    assert version == 4
     assert {"workspace", "check_output", "hint_level"} <= columns
     assert preserved == ("legacy", None, None, 0)
 
 
-def test_version_two_database_upgrades_to_v3_and_preserves_rows(tmp_path: Path) -> None:
+def test_version_two_database_upgrades_to_v4_and_preserves_rows(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "v2.db")) as conn:
         for statement in V2_SCHEMA_DDL:
             conn.execute(statement)
+        conn.execute(V3_CURRICULA_DDL)
         conn.execute(
             "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -629,7 +669,7 @@ def test_version_two_database_upgrades_to_v3_and_preserves_rows(tmp_path: Path) 
             "FROM pragma_foreign_key_list('session_turns')"
         ).fetchone()
 
-    assert version == 3
+    assert version == 4
     assert {"session_turns", "ai_calls"} <= tables
     assert "hint_level" in columns
     assert tuple(session) == ("legacy", "/work/example", "3 passed", 0)
@@ -641,6 +681,43 @@ def test_version_two_database_upgrades_to_v3_and_preserves_rows(tmp_path: Path) 
         datetime(2026, 10, 30, 9, 0, tzinfo=UTC).isoformat(),
     )
     assert tuple(turn_fk) == ("sessions", "session_id", "session_id", "CASCADE")
+
+
+def test_version_three_database_upgrades_to_v4_and_keeps_curricula(tmp_path: Path) -> None:
+    with closing(sqlite3.connect(tmp_path / "v3.db")) as conn:
+        conn.execute(V3_CURRICULA_DDL)
+        conn.execute(
+            "INSERT INTO curricula VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy",
+                "Legacy",
+                "0.1.0",
+                "local",
+                "CC0-1.0",
+                "/curricula/legacy",
+                "sha256:legacy",
+                STARTED_AT.isoformat(),
+                None,
+                '{"topic":"Module","item":"Exercise","outline":"Path","difficulty":[]}',
+                None,
+                "{}",
+                "[]",
+                "{}",
+            ),
+        )
+        conn.execute("PRAGMA user_version = 3")
+        conn.commit()
+
+        initialize(conn)
+        initialize(conn)
+
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(curricula)")}
+        row = conn.execute("SELECT curriculum_id, title, agents_json FROM curricula").fetchone()
+
+    assert version == SCHEMA_VERSION == 4
+    assert "agents_json" in columns
+    assert tuple(row) == ("legacy", "Legacy", "{}")
 
 
 def test_session_round_trips_workspace_check_output_and_timezone(

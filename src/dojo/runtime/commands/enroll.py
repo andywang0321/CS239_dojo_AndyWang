@@ -13,6 +13,7 @@ def run(context: Context, source: str) -> int:
         settings_store=context.settings_store,
         settings=context.settings,
         probe=context.probe,
+        agent_probe=context.agent_probe,
     )
     match result:
         case Enrolled(curriculum=curriculum, active=active):

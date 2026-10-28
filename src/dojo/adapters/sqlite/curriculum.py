@@ -7,6 +7,7 @@ from pathlib import Path
 from dojo.adapters.sqlite import sql
 from dojo.adapters.sqlite.rows import decode_json
 from dojo.domain.catalog import (
+    Agent,
     Aliases,
     Capability,
     Curriculum,
@@ -39,6 +40,7 @@ def load(conn: sqlite3.Connection, curriculum_id: CurriculumId) -> Curriculum | 
         capabilities=_capabilities(row["capabilities_json"]),
         contracts=tuple(decode_json(row["contracts_json"])),
         aliases=_aliases(row["aliases_json"]),
+        agents=_agents(row["agents_json"]),
     )
 
 
@@ -113,3 +115,8 @@ def _capabilities(value: str) -> Mapping[str, Capability]:
 def _aliases(value: str) -> Aliases:
     data = decode_json(value)
     return Aliases(topics=dict(data["topics"]), items=dict(data["items"]))
+
+
+def _agents(value: str) -> Mapping[str, Agent]:
+    data = decode_json(value)
+    return {agent_id: Agent(id=agent_id, url=spec["url"]) for agent_id, spec in data.items()}
