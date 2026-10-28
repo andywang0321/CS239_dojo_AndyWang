@@ -192,4 +192,7 @@ nor the P6 pre-cutover work ran the cutover.
 After the first manual pass, a P7 polish package made the reviewer start with `dojo` via
 the curriculum's `[agents.*].command`, stopped auto-opening the editor, moved the statement
 into `solution.py` and hid the visible check, rendered reviews as Markdown, compacted
-`progress`, and made the tutor's current solution explicit. The engine suite is now 588.
+`progress`, and made the tutor's current solution explicit. A P8 pass added curriculum
+`[[reflection]]` questions after submit (answers stored as claims and sent to the reviewer),
+a deterministic claim-vs-measured complexity check, and the final compact roadmap tree.
+The engine suite is now 588; the curriculum is 375.
