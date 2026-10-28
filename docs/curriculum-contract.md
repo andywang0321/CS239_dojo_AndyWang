@@ -149,7 +149,7 @@ its own evidence. `required` feeds the default grade policy. A tool that times o
 or returns an invalid result becomes an `error` evidence row for that evaluator; a required
 error leaves the submission ungraded.
 
-### `[capabilities.*]` (phase 3)
+### `[capabilities.*]` (phase 3-4)
 
 ```toml
 [capabilities.assist]
@@ -177,8 +177,8 @@ model = "auditor"
 The four names are fixed: `assist` (in-solve tutor), `instruct` (teacher), `review`
 (post-solve reviewer), `audit` (leak auditor). `impl = "llm"` runs the prompt on dojo's
 model gateway; `"default"` uses dojo's generic prompt; a missing capability uses the
-default. `mcp`/`a2a` are the phase-4 kinds — the loader accepts and validates their
-fields, but the phase-3 engine reports them unavailable rather than crashing. `model` is
+default. `a2a` is implemented for `review` in phase 4 (see below); the other A2A kinds and
+`mcp` are accepted by the loader but reported unavailable rather than crashing. `model` is
 a key into the user's `[models]`, never a vendor model name; the engine owns the provider
 and key.
 
@@ -199,6 +199,55 @@ the tutor answer: the never-solve boundary fails closed; one JSON retry is allow
 `next_steps` and optional `quality`. It is advisory and never changes a grade. The
 executable shapes are in `dojo/protocol/contracts.py`; prompts may be overridden, the
 shapes may not.
+
+### `[agents.*]` (phase 4)
+
+```toml
+[agents.reviewer]
+url = "http://127.0.0.1:8765/"
+```
+
+An `a2a` capability's `agent` names one of these declarations; `skill` names a skill the
+agent card must expose. `url` is the base URL; it must be `http` or `https`, and the card
+is discovered at the well-known path `/.well-known/agent-card.json`. The engine never
+starts, stops or authenticates the agent; the curriculum or user runs it. Enrollment
+probes every declared `a2a` capability's card and skill; a missing card or skill fails
+enrollment and keeps the installed files. The remote agent is trusted with the review
+view only: statement, submitted files, evidence, grade and claims — never hidden tests, a
+reference solution or student history.
+
+The only remote capability phase 4 implements is `review`:
+
+```toml
+[capabilities.review]
+impl = "a2a"
+agent = "reviewer"
+skill = "review"
+```
+
+The engine sends one `review.v1` JSON message and expects one `ReviewResult` JSON message.
+The review is advisory, stored in `reviews`, rendered like the LLM review, and recorded as
+`provider = "a2a"` provenance; it never changes a grade or card. A missing, failed or
+malformed agent leaves the attempt intact and reports `review unavailable`.
+
+```json
+{
+  "contract": "review.v1",
+  "curriculum": "example",
+  "item": "shout",
+  "statement": "...",
+  "files": [{"path": "solution.py", "content": "..."}],
+  "evidence": [
+    {"evaluator": "tests", "assurance": "machine", "outcome": "pass", "summary": "5/5"}
+  ],
+  "grade": 3,
+  "claims": {}
+}
+```
+
+The agent returns `ReviewResult`: `summary`, `strengths`, `improvements`, `next_steps`
+and optional `quality`. The A2A SDK version is 1.3.x (protocol v1.0); the engine uses its
+JSON-RPC transport. The agent card must declare the `review` skill with JSON/text modes.
 
 `[capabilities.assist].hint_policy` points to a TOML file:
 
@@ -297,12 +346,13 @@ The loader refuses, and reports every problem it finds:
 - a path that escapes the curriculum root or does not exist;
 - a missing `check` command when evaluators are declared;
 - an evaluator reference with no definition;
-- a capability whose declared prompt, hint policy, tool or agent is missing or malformed;
+- a capability whose declared prompt, hint policy, tool or agent is missing or malformed,
+  an agent URL that is not http(s), or an a2a capability naming an undeclared agent;
 - a `contracts` entry this dojo does not know.
 
-The loader is static: it does not start a server. Enrollment is where the server is
-started and every declared evaluator tool is verified. The A2A agent-card check arrives
-with phase 4.
+The loader is static: it does not start a server or fetch a card. Enrollment starts the
+MCP server and verifies every declared evaluator tool, and fetches every declared A2A
+agent card and verifies the referenced skill. These are the only live checks.
 
 ## 6. Versioning
 
