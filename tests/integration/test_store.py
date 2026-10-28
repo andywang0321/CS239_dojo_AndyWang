@@ -5,12 +5,14 @@ from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
 from dojo.adapters.sqlite import SchemaVersionError, SqliteRepo, connect, initialize
 from dojo.adapters.sqlite.schema import SCHEMA_VERSION
 from dojo.app.ports import Repo
+from dojo.domain.ai import AiCall, Purpose
 from dojo.domain.catalog import (
     Aliases,
     Capability,
@@ -26,12 +28,15 @@ from dojo.domain.learning import (
     Attempt,
     Card,
     Evidence,
+    Review,
     Session,
     SessionRecord,
     SubmissionFile,
+    Turn,
 )
 
 TABLES = {
+    "ai_calls",
     "attempt_files",
     "attempts",
     "cards",
@@ -40,6 +45,7 @@ TABLES = {
     "evidence",
     "items",
     "reviews",
+    "session_turns",
     "sessions",
     "topics",
 }
@@ -56,6 +62,37 @@ CREATE TABLE sessions (
     status TEXT NOT NULL CHECK (status IN ('active', 'completed', 'abandoned'))
 )
 """
+
+V2_SCHEMA_DDL = (
+    """
+    CREATE TABLE sessions (
+        session_id TEXT PRIMARY KEY, curriculum_id TEXT NOT NULL, item_id TEXT,
+        kind TEXT NOT NULL CHECK (kind IN ('solve', 'warmup', 'learn')),
+        phase TEXT NOT NULL CHECK (phase IN ('solving', 'post_solve', 'learning')),
+        started_at TEXT NOT NULL, ended_at TEXT,
+        status TEXT NOT NULL CHECK (status IN ('active', 'completed', 'abandoned')),
+        workspace TEXT, check_output TEXT
+    )
+    """,
+    """
+    CREATE TABLE attempts (
+        attempt_id TEXT PRIMARY KEY, session_id TEXT NOT NULL,
+        curriculum_id TEXT NOT NULL, item_id TEXT NOT NULL,
+        kind TEXT NOT NULL, revision INTEGER NOT NULL, submitted_at TEXT NOT NULL,
+        duration_seconds REAL, hint_count INTEGER NOT NULL,
+        grade INTEGER, outcome TEXT, claims_json TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE cards (
+        curriculum_id TEXT NOT NULL, item_id TEXT NOT NULL,
+        stability REAL NOT NULL, difficulty REAL NOT NULL, reps INTEGER NOT NULL,
+        lapses INTEGER NOT NULL, due_at TEXT NOT NULL, last_review_at TEXT,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (curriculum_id, item_id)
+    )
+    """,
+)
 
 
 def build_curriculum(root: Path, *, full: bool = True) -> Curriculum:
@@ -191,6 +228,7 @@ def build_session(
     ended_at: datetime | None = None,
     workspace: Path | None = None,
     check_output: str | None = None,
+    hint_level: int = 0,
 ) -> Session:
     return Session(
         id=session_id,
@@ -203,6 +241,36 @@ def build_session(
         status=status,
         workspace=workspace,
         check_output=check_output,
+        hint_level=hint_level,
+    )
+
+
+def build_turn(
+    role: Literal["student", "tutor"] = "student",
+    content: str = "How do I start?",
+    created_at: datetime = STARTED_AT,
+) -> Turn:
+    return Turn(role=role, content=content, created_at=created_at)
+
+
+def build_ai_call(
+    *,
+    purpose: Purpose = "tutor",
+    session_id: str | None = "session-1",
+    prompt_tokens: int | None = 120,
+    completion_tokens: int | None = 40,
+    created_at: datetime = SUBMITTED_AT,
+) -> AiCall:
+    return AiCall(
+        purpose=purpose,
+        provider="deepseek",
+        model="deepseek-chat",
+        prompt_sha256="a" * 64,
+        latency_ms=850,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        created_at=created_at,
+        session_id=session_id,
     )
 
 
@@ -403,15 +471,21 @@ def test_cards_round_trip_and_preserve_timezone(repo: Repo, tmp_path: Path) -> N
     assert stored.created_at == card.created_at
 
 
-def test_fresh_database_is_version_two_with_session_columns(tmp_path: Path) -> None:
+def test_fresh_database_is_version_three_with_the_phase_three_schema(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "dojo.db")) as conn:
         initialize(conn)
         version = conn.execute("PRAGMA user_version").fetchone()[0]
-        columns = {row[1] for row in conn.execute("PRAGMA table_info(sessions)")}
+        tables = {
+            row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        }
+        columns = {
+            table: {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+            for table in ("sessions", "session_turns", "ai_calls", "reviews")
+        }
 
-    assert SCHEMA_VERSION == 2
-    assert version == 2
-    assert {"workspace", "check_output"} <= columns
+    assert SCHEMA_VERSION == 3
+    assert version == 3
+    assert tables >= TABLES
     assert {
         "session_id",
         "curriculum_id",
@@ -421,7 +495,30 @@ def test_fresh_database_is_version_two_with_session_columns(tmp_path: Path) -> N
         "started_at",
         "ended_at",
         "status",
-    } <= columns
+        "workspace",
+        "check_output",
+        "hint_level",
+    } <= columns["sessions"]
+    assert columns["session_turns"] == {
+        "session_id",
+        "turn_id",
+        "role",
+        "content",
+        "created_at",
+    }
+    assert columns["ai_calls"] == {
+        "call_id",
+        "session_id",
+        "purpose",
+        "provider",
+        "model",
+        "prompt_sha256",
+        "latency_ms",
+        "prompt_tokens",
+        "completion_tokens",
+        "created_at",
+    }
+    assert columns["reviews"] == {"attempt_id", "agent", "content", "created_at"}
 
 
 def test_version_one_database_upgrades_and_preserves_sessions(tmp_path: Path) -> None:
@@ -448,13 +545,102 @@ def test_version_one_database_upgrades_and_preserves_sessions(tmp_path: Path) ->
 
         version = conn.execute("PRAGMA user_version").fetchone()[0]
         columns = {row[1] for row in conn.execute("PRAGMA table_info(sessions)")}
-        row = conn.execute("SELECT session_id, workspace, check_output FROM sessions").fetchone()
+        row = conn.execute(
+            "SELECT session_id, workspace, check_output, hint_level FROM sessions"
+        ).fetchone()
         assert row is not None
         preserved = tuple(row)
 
-    assert version == 2
-    assert {"workspace", "check_output"} <= columns
-    assert preserved == ("legacy", None, None)
+    assert version == 3
+    assert {"workspace", "check_output", "hint_level"} <= columns
+    assert preserved == ("legacy", None, None, 0)
+
+
+def test_version_two_database_upgrades_to_v3_and_preserves_rows(tmp_path: Path) -> None:
+    with closing(sqlite3.connect(tmp_path / "v2.db")) as conn:
+        for statement in V2_SCHEMA_DDL:
+            conn.execute(statement)
+        conn.execute(
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy",
+                "example",
+                "shout",
+                "solve",
+                "solving",
+                STARTED_AT.isoformat(),
+                None,
+                "active",
+                "/work/example",
+                "3 passed",
+            ),
+        )
+        conn.execute(
+            "INSERT INTO attempts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy-attempt",
+                "legacy",
+                "example",
+                "shout",
+                "solve",
+                1,
+                SUBMITTED_AT.isoformat(),
+                1800.0,
+                1,
+                3,
+                "pass",
+                '{"approach":"iterative"}',
+            ),
+        )
+        conn.execute(
+            "INSERT INTO cards VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "example",
+                "shout",
+                2.5,
+                4.0,
+                3,
+                1,
+                datetime(2026, 10, 30, 9, 0, tzinfo=UTC).isoformat(),
+                STARTED_AT.isoformat(),
+                STARTED_AT.isoformat(),
+            ),
+        )
+        conn.execute("PRAGMA user_version = 2")
+        conn.commit()
+
+        initialize(conn)
+        initialize(conn)
+
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        tables = {
+            row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        }
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(sessions)")}
+        session = conn.execute(
+            "SELECT session_id, workspace, check_output, hint_level FROM sessions"
+        ).fetchone()
+        attempt = conn.execute(
+            "SELECT attempt_id, session_id, hint_count, outcome FROM attempts"
+        ).fetchone()
+        card = conn.execute("SELECT curriculum_id, item_id, reps, due_at FROM cards").fetchone()
+        turn_fk = conn.execute(
+            'SELECT "table", "from", "to", on_delete '
+            "FROM pragma_foreign_key_list('session_turns')"
+        ).fetchone()
+
+    assert version == 3
+    assert {"session_turns", "ai_calls"} <= tables
+    assert "hint_level" in columns
+    assert tuple(session) == ("legacy", "/work/example", "3 passed", 0)
+    assert tuple(attempt) == ("legacy-attempt", "legacy", 1, "pass")
+    assert tuple(card) == (
+        "example",
+        "shout",
+        3,
+        datetime(2026, 10, 30, 9, 0, tzinfo=UTC).isoformat(),
+    )
+    assert tuple(turn_fk) == ("sessions", "session_id", "session_id", "CASCADE")
 
 
 def test_session_round_trips_workspace_check_output_and_timezone(
@@ -776,3 +962,192 @@ def test_duplicate_attempt_id_is_rejected_and_rolled_back(repo: Repo, tmp_path: 
     [record] = repo.history(10)
     assert record.id == "first"
     assert repo.active_session("example") == second
+
+
+def test_session_hint_level_round_trips_through_save_and_active(repo: Repo, tmp_path: Path) -> None:
+    seed_curriculum(repo, tmp_path)
+    session = build_session(hint_level=2)
+
+    repo.save_session(session)
+
+    stored = repo.active_session("example")
+    assert stored is not None
+    assert stored.hint_level == 2
+    assert stored == session
+
+    repo.save_session(replace(session, hint_level=3))
+
+    updated = repo.active_session("example")
+    assert updated is not None
+    assert updated.hint_level == 3
+
+
+def test_save_submission_keeps_the_session_hint_level(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    active = build_session(hint_level=2)
+    repo.save_session(active)
+    completed = replace(
+        active,
+        status=Status.COMPLETED,
+        phase=Phase.POST_SOLVE,
+        ended_at=SUBMITTED_AT,
+    )
+
+    repo.save_submission(completed, build_attempt(), (), (), None)
+
+    row = connection.execute("SELECT status, hint_level FROM sessions").fetchone()
+    assert row is not None
+    assert tuple(row) == ("completed", 2)
+
+
+def test_turns_append_in_insertion_order(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    repo.save_session(build_session())
+    first = build_turn("student", "How do I start?", STARTED_AT)
+    third = build_turn("student", "What next?", STARTED_AT + timedelta(minutes=2))
+    second = build_turn("tutor", "Try a loop.", STARTED_AT + timedelta(minutes=1))
+
+    for turn in (first, third, second):
+        repo.save_turn("session-1", turn)
+
+    assert repo.turns("session-1") == [first, third, second]
+    turn_ids = [
+        row["turn_id"]
+        for row in connection.execute("SELECT turn_id FROM session_turns ORDER BY turn_id")
+    ]
+    assert turn_ids == [1, 2, 3]
+
+    fourth = build_turn("tutor", "Then return.", STARTED_AT + timedelta(minutes=3))
+    repo.save_turn("session-1", fourth)
+
+    assert repo.turns("session-1")[-1] == fourth
+    assert repo.turns("missing") == []
+
+
+def test_turns_cascade_when_the_session_is_deleted(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    repo.save_session(build_session())
+    repo.save_turn("session-1", build_turn())
+
+    with connection:
+        connection.execute("DELETE FROM sessions WHERE session_id = ?", ("session-1",))
+
+    assert repo.turns("session-1") == []
+    assert connection.execute("SELECT COUNT(*) FROM session_turns").fetchone()[0] == 0
+
+
+def test_a_turn_with_an_unknown_role_is_rejected(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    repo.save_session(build_session())
+
+    with pytest.raises(sqlite3.IntegrityError):
+        connection.execute(
+            "INSERT INTO session_turns "
+            "(session_id, turn_id, role, content, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            ("session-1", 1, "system", "ignored", STARTED_AT.isoformat()),
+        )
+    connection.rollback()
+
+    assert repo.turns("session-1") == []
+
+
+def test_ai_calls_round_trip_including_null_session_and_null_tokens(
+    repo: Repo, connection: sqlite3.Connection
+) -> None:
+    linked = build_ai_call()
+    anonymous = build_ai_call(
+        purpose="auditor",
+        session_id=None,
+        prompt_tokens=None,
+        completion_tokens=None,
+        created_at=STARTED_AT,
+    )
+
+    repo.save_ai_call(linked)
+    repo.save_ai_call(anonymous)
+
+    rows = connection.execute("SELECT * FROM ai_calls ORDER BY call_id").fetchall()
+    assert [tuple(row) for row in rows] == [
+        (
+            1,
+            "session-1",
+            "tutor",
+            "deepseek",
+            "deepseek-chat",
+            "a" * 64,
+            850,
+            120,
+            40,
+            SUBMITTED_AT.isoformat(),
+        ),
+        (
+            2,
+            None,
+            "auditor",
+            "deepseek",
+            "deepseek-chat",
+            "a" * 64,
+            850,
+            None,
+            None,
+            STARTED_AT.isoformat(),
+        ),
+    ]
+
+
+def test_reviews_round_trip_and_a_second_save_replaces_the_first(
+    repo: Repo, connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    seed_curriculum(repo, tmp_path)
+    session = build_session()
+    repo.save_session(session)
+    repo.save_submission(
+        replace(
+            session,
+            status=Status.COMPLETED,
+            phase=Phase.POST_SOLVE,
+            ended_at=SUBMITTED_AT,
+        ),
+        build_attempt(),
+        (),
+        (),
+        None,
+    )
+    first = Review(agent="reviewer", content="Solid solution.", created_at=SUBMITTED_AT)
+
+    assert repo.save_review("attempt-1", first) is None
+    [stored] = connection.execute("SELECT * FROM reviews").fetchall()
+    assert tuple(stored) == (
+        "attempt-1",
+        "reviewer",
+        "Solid solution.",
+        SUBMITTED_AT.isoformat(),
+    )
+
+    second = Review(
+        agent="reviewer",
+        content="Revised review.",
+        created_at=SUBMITTED_AT + timedelta(minutes=1),
+    )
+    repo.save_review("attempt-1", second)
+
+    rows = connection.execute(
+        "SELECT attempt_id, agent, content, created_at FROM reviews"
+    ).fetchall()
+    assert [tuple(row) for row in rows] == [
+        (
+            "attempt-1",
+            "reviewer",
+            "Revised review.",
+            (SUBMITTED_AT + timedelta(minutes=1)).isoformat(),
+        )
+    ]
