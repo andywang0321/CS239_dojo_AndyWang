@@ -1,17 +1,23 @@
 """The command-line boundary.
 
 This module parses arguments, dispatches to a use case and returns an exit code. It owns
-no SQL, no manifest parsing and no domain rules. A context it builds is closed on the way
-out; an injected context belongs to the caller.
+no SQL, no manifest parsing and no domain rules. The first run is special: before a
+context is built, an interactive setup may write the config and the shell rc and then
+exit, so the user's next command runs in a shell that has ``DOJO_API_KEY``. A context it
+builds is closed on the way out; an injected context belongs to the caller.
 """
 
 import argparse
+import os
 from collections.abc import Sequence
 
 from dojo import __version__
+from dojo.adapters.llm.providers import API_KEY_ENV
 from dojo.adapters.toml_settings import SettingsFileError
+from dojo.runtime import setup
 from dojo.runtime.commands import curricula, daily, enroll, history, progress, settings, unenroll
 from dojo.runtime.compose import Context, build_context
+from dojo.runtime.config import Paths, paths_from_env
 
 COMMANDS = ("progress", "history", "curricula", "enroll", "unenroll", "settings")
 
@@ -29,29 +35,53 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"dojo {__version__}")
+    _add_no_setup(parser)
     subcommands = parser.add_subparsers(dest="command", metavar="COMMAND")
 
     progress_parser = subcommands.add_parser("progress", help="roadmap and progress")
     progress_parser.add_argument("curriculum", nargs="?", metavar="CURRICULUM")
-    subcommands.add_parser("history", help="past sessions").add_argument(
-        "--limit", type=int, default=20, metavar="N"
-    )
-    subcommands.add_parser("curricula", help="enrolled curricula")
-    subcommands.add_parser("enroll", help="install and enroll a curriculum").add_argument(
-        "source", metavar="SOURCE"
-    )
-    subcommands.add_parser("unenroll", help="pause an enrollment; history stays").add_argument(
-        "curriculum", metavar="CURRICULUM"
-    )
-    subcommands.add_parser("settings", help="open the config file in your editor")
+    history_parser = subcommands.add_parser("history", help="past sessions")
+    history_parser.add_argument("--limit", type=int, default=20, metavar="N")
+    curricula_parser = subcommands.add_parser("curricula", help="enrolled curricula")
+    enroll_parser = subcommands.add_parser("enroll", help="install and enroll a curriculum")
+    enroll_parser.add_argument("source", metavar="SOURCE")
+    unenroll_parser = subcommands.add_parser("unenroll", help="pause an enrollment; history stays")
+    unenroll_parser.add_argument("curriculum", metavar="CURRICULUM")
+    settings_parser = subcommands.add_parser("settings", help="open the config file in your editor")
+    for command_parser in (
+        progress_parser,
+        history_parser,
+        curricula_parser,
+        enroll_parser,
+        unenroll_parser,
+        settings_parser,
+    ):
+        _add_no_setup(command_parser, default=argparse.SUPPRESS)
     return parser
 
 
-def main(argv: Sequence[str] | None = None, context: Context | None = None) -> int:
+def _add_no_setup(parser: argparse.ArgumentParser, *, default: object = False) -> None:
+    parser.add_argument(
+        "--no-setup",
+        action="store_true",
+        default=default,
+        help="skip the interactive first-run setup and use the current config",
+    )
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    context: Context | None = None,
+    *,
+    setup_session: setup.SetupSession | None = None,
+) -> int:
     args = build_parser().parse_args(argv)
     built = context
     try:
         if built is None:
+            setup_code = _setup_if_needed(args, setup_session)
+            if setup_code is not None:
+                return setup_code
             built = build_context(tolerate_settings_error=args.command == "settings")
         return _dispatch(args, built)
     except KeyboardInterrupt:
@@ -65,6 +95,38 @@ def main(argv: Sequence[str] | None = None, context: Context | None = None) -> i
     finally:
         if context is None and built is not None:
             built.close()
+
+
+def _setup_if_needed(args: argparse.Namespace, session: setup.SetupSession | None) -> int | None:
+    """Return an exit code when setup ran or was required, otherwise `None`."""
+    paths = paths_from_env()
+    kind = setup.needs_setup(paths, os.environ)
+    if kind == "none":
+        return None
+    if args.no_setup or _no_setup_env():
+        return _setup_skipped(kind, paths)
+    if session is None:
+        session = setup.SetupSession(io=setup.ConsoleSetupIO(), is_tty=setup.stdin_is_tty())
+    if not session.is_tty:
+        return _setup_skipped(kind, paths)
+    return setup.run_setup(paths, os.environ, session)
+
+
+def _no_setup_env() -> bool:
+    value = os.environ.get("DOJO_NO_SETUP", "").strip().lower()
+    return value not in {"", "0", "false", "no", "off"}
+
+
+def _setup_skipped(kind: setup.SetupKind, paths: Paths) -> int:
+    settings_path = paths.config_dir / "settings.toml"
+    if kind == "full":
+        print(f"dojo setup is not complete: no settings file at {settings_path}.")
+        print("Run `dojo` in an interactive terminal to finish setup.")
+    else:
+        print(f"{API_KEY_ENV} is not set.")
+        print("Run `dojo` in an interactive terminal to finish setup, or export")
+        print(f'{API_KEY_ENV}. Set [llm] provider = "mock" in {settings_path} to run offline.')
+    return 1
 
 
 def _dispatch(args: argparse.Namespace, context: Context) -> int:

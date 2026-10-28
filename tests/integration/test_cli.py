@@ -26,6 +26,11 @@ EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
 
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """A configured environment: the mock provider needs no key and no setup.
+
+    The first-run tests live in `test_setup.py`; these tests exercise the commands after
+    setup. A test that needs the missing-config path deletes the seeded file.
+    """
     values = {
         "DOJO_DATA_DIR": str(tmp_path / "data"),
         "DOJO_CONFIG_DIR": str(tmp_path / "config"),
@@ -37,6 +42,10 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     for key, value in values.items():
         monkeypatch.setenv(key, value)
     monkeypatch.delenv("DOJO_API_KEY", raising=False)
+    monkeypatch.delenv("DOJO_NO_SETUP", raising=False)
+    TomlSettingsStore(Path(values["DOJO_CONFIG_DIR"]) / "settings.toml").save(
+        replace(DEFAULT_SETTINGS, provider="mock", model="mock")
+    )
     return values
 
 
@@ -350,6 +359,8 @@ def test_build_context_creates_the_workbench_directory(env: dict[str, str]) -> N
 def test_build_context_without_a_key_installs_an_unavailable_gateway(
     env: dict[str, str],
 ) -> None:
+    settings_file(env).unlink()
+
     context = build_context()
     try:
         with pytest.raises(ChatError, match="DOJO_API_KEY is not set"):
@@ -463,6 +474,7 @@ def test_enrollment_reports_an_agent_probe_error_without_enrolling(
 
 
 def test_settings_creates_the_file_and_opens_the_editor(env: dict[str, str], capsys) -> None:
+    settings_file(env).unlink()
     context: Context = build_context()
     editor = RecordingEditor()
     context.editor = editor
@@ -483,7 +495,7 @@ def test_settings_without_an_editor_prints_the_path_and_hint(env: dict[str, str]
     output = capsys.readouterr().out
     assert str(settings_file(env)) in output
     assert "[editor].command" in output
-    assert "$VISUAL" in output
+    assert "DOJO_EDITOR" in output
     assert settings_file(env).is_file()
 
 
@@ -491,7 +503,7 @@ def test_settings_opens_a_malformed_file_with_the_environment_editor(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     path = settings_file(env)
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     original = b"not toml [[["
     path.write_bytes(original)
     monkeypatch.setenv("DOJO_EDITOR", "true")
@@ -504,7 +516,7 @@ def test_settings_opens_a_malformed_file_with_the_environment_editor(
 
 def test_settings_reports_a_malformed_file_without_an_editor(env: dict[str, str], capsys) -> None:
     path = settings_file(env)
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     original = b"not toml [[["
     path.write_bytes(original)
 
@@ -513,13 +525,13 @@ def test_settings_reports_a_malformed_file_without_an_editor(env: dict[str, str]
     output = capsys.readouterr().out
     assert str(path) in output
     assert "[editor].command" in output
-    assert "$VISUAL" in output
+    assert "DOJO_EDITOR" in output
     assert path.read_bytes() == original
 
 
 def test_a_malformed_settings_file_is_reported(env: dict[str, str], capsys) -> None:
     path = settings_file(env)
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("not toml [[[", encoding="utf-8")
 
     assert main(["curricula"]) == 1
@@ -529,7 +541,9 @@ def test_a_malformed_settings_file_is_reported(env: dict[str, str], capsys) -> N
     assert "invalid TOML" in output
 
 
-def test_keyboard_interrupt_returns_130(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_keyboard_interrupt_returns_130(
+    env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     def interrupt(*, tolerate_settings_error: bool = False) -> Context:
         raise KeyboardInterrupt
 
@@ -538,7 +552,7 @@ def test_keyboard_interrupt_returns_130(monkeypatch: pytest.MonkeyPatch) -> None
     assert main([]) == 130
 
 
-def test_eof_returns_one(monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+def test_eof_returns_one(env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     def eof(*, tolerate_settings_error: bool = False) -> Context:
         raise EOFError
 

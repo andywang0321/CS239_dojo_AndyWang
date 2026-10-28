@@ -11,7 +11,7 @@ def run(context: Context) -> int:
     except EditorUnavailable as exc:
         print(f"No editor opened: {exc}")
         print(f"Settings file: {context.settings_store.path()}")
-        print("Set [editor].command in settings.toml, or export $VISUAL or $EDITOR.")
+        print("Set [editor].command in settings.toml, or export DOJO_EDITOR for one shell.")
         return 0
     print(f"Settings file: {file.path}")
     return 0

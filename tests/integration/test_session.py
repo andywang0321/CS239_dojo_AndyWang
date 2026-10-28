@@ -343,7 +343,7 @@ def test_no_editor_prints_the_workspace_and_hint_then_continues(
     assert "No editor opened:" in output
     assert "Workspace:" in output
     assert "[editor].command" in output
-    assert "$VISUAL" in output
+    assert "DOJO_EDITOR" in output
     assert "Nothing recorded." in output
 
 
