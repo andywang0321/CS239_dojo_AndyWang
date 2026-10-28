@@ -38,13 +38,11 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
         "DOJO_CURRICULA_DIR": str(tmp_path / "data" / "curricula"),
         "DOJO_DB_PATH": str(tmp_path / "data" / "dojo.db"),
         "HOME": str(tmp_path / "home"),
-        "VISUAL": "",
-        "EDITOR": "",
+        "DOJO_EDITOR": "",
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
-    for key in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
-        monkeypatch.delenv(key, raising=False)
+    monkeypatch.delenv("DOJO_API_KEY", raising=False)
     return values
 
 
@@ -380,7 +378,7 @@ def test_empty_and_help_print_the_help_and_other_text_asks_the_tutor(
     assert output.count("Commands:") >= 3
     assert "Any other text asks the tutor" in output
     assert "tutor · withheld" in output
-    assert "DEEPSEEK_API_KEY is not set" in output
+    assert "DOJO_API_KEY is not set" in output
 
 
 def test_without_a_key_check_and_submit_still_work(
@@ -393,7 +391,7 @@ def test_without_a_key_check_and_submit_still_work(
 
     output = capsys.readouterr().out
     assert "tutor · withheld" in output
-    assert "DEEPSEEK_API_KEY is not set" in output
+    assert "DOJO_API_KEY is not set" in output
     assert "check exited 0" in output
     assert "Grade: 3 (pass)" in output
     assert "review unavailable" in output

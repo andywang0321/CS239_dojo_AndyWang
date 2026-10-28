@@ -1,8 +1,9 @@
 """The model gateway adapter: provider selection over the typed `Chat` port.
 
-`build_chat` is the only constructor the composition root needs. The provider chooses the
-wire, `settings.base_url` overrides the default host, and every request carries its own
-model and timeout. `httpx` stays lazy until a live request is actually sent.
+`build_chat` is the only constructor the composition root needs. The selected provider
+chooses the wire, `settings.base_url` overrides the default host, and every request
+carries its own model and timeout. `DOJO_API_KEY` is the sole key; the mock needs none.
+`httpx` stays lazy until a live request is actually sent.
 """
 
 import os
@@ -30,7 +31,7 @@ def build_chat(
     if name == MOCK_PROVIDER:
         return MockChat()
     provider = provider_for(name)
-    key = resolve_key(provider, os.environ if env is None else env)
+    key = resolve_key(os.environ if env is None else env)
     base_url = (settings.base_url or provider.base_url).strip().rstrip("/")
     if provider.wire == "anthropic":
         return AnthropicChat(

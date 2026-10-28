@@ -1,8 +1,10 @@
 """Launch the user's editor on a file, in argv form (never through a shell).
 
-``$VISUAL`` wins over ``$EDITOR``; `[editor].command` in settings.toml wins over both.
-A missing or unlaunchable editor raises `EditorUnavailable` so the caller can print the
-settings path instead of a traceback.
+`DOJO_EDITOR` overrides `[editor].command` in settings.toml for one shell; the settings
+command is the configured default. `$EDITOR` and `$VISUAL` are deliberately not read so
+the command is dojo's own, predictable across shells and sessions. A missing or
+unlaunchable editor raises `EditorUnavailable` so the caller can print the settings path
+instead of a traceback.
 """
 
 import os
@@ -10,6 +12,8 @@ import shlex
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
+
+DOJO_EDITOR_ENV = "DOJO_EDITOR"
 
 
 class EditorUnavailable(Exception):
@@ -22,7 +26,7 @@ class SystemEditor:
         self._env = env
 
     def open(self, path: Path) -> None:
-        argv = _argv(self._command or _environment_command(self._env))
+        argv = _argv(_override(self._env) or self._command)
         try:
             subprocess.run([*argv, str(path)], check=False)
         except FileNotFoundError:
@@ -31,15 +35,15 @@ class SystemEditor:
             raise EditorUnavailable(f"cannot launch editor {argv[0]!r}: {exc}") from None
 
 
-def _environment_command(env: Mapping[str, str] | None) -> str | None:
+def _override(env: Mapping[str, str] | None) -> str | None:
     values = os.environ if env is None else env
-    return values.get("VISUAL") or values.get("EDITOR") or None
+    return values.get(DOJO_EDITOR_ENV, "").strip() or None
 
 
 def _argv(command: str | None) -> list[str]:
     if not command:
         raise EditorUnavailable(
-            "no editor configured; set [editor].command or export $VISUAL or $EDITOR"
+            "no editor configured; set [editor].command in settings.toml or export DOJO_EDITOR"
         )
     try:
         argv = shlex.split(command)

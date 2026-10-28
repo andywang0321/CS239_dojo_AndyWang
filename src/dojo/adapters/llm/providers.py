@@ -1,8 +1,9 @@
 """The providers dojo can talk to, as data.
 
-A provider is a name, a wire shape, a default base URL and the environment variable that
-holds its key. The key itself is read where the gateway is built; it never lives in the
-settings file or in this table.
+A provider is a name, a wire shape, a default base URL and the model a fresh setup starts
+with. There is one key for the whole engine, `DOJO_API_KEY`: whose key it is depends on
+the global provider setting, never on a per-curriculum or per-provider variable. The key
+is read where the gateway is built; it never lives in the settings file or in this table.
 """
 
 from collections.abc import Mapping
@@ -12,6 +13,7 @@ from typing import Literal
 from dojo.app.llm import ChatError
 
 type Wire = Literal["openai", "anthropic"]
+API_KEY_ENV = "DOJO_API_KEY"
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,7 +21,7 @@ class Provider:
     name: str
     wire: Wire
     base_url: str
-    key_env: str
+    default_model: str
 
 
 PROVIDERS: Mapping[str, Provider] = {
@@ -27,23 +29,24 @@ PROVIDERS: Mapping[str, Provider] = {
         name="deepseek",
         wire="openai",
         base_url="https://api.deepseek.com",
-        key_env="DEEPSEEK_API_KEY",
+        default_model="deepseek-chat",
     ),
     "openai": Provider(
         name="openai",
         wire="openai",
         base_url="https://api.openai.com/v1",
-        key_env="OPENAI_API_KEY",
+        default_model="gpt-4.1-mini",
     ),
     "anthropic": Provider(
         name="anthropic",
         wire="anthropic",
         base_url="https://api.anthropic.com",
-        key_env="ANTHROPIC_API_KEY",
+        default_model="claude-sonnet-4-5",
     ),
 }
 
 MOCK_PROVIDER = "mock"
+MOCK_DEFAULT_MODEL = "mock"
 
 
 def provider_for(name: str) -> Provider:
@@ -55,12 +58,21 @@ def provider_for(name: str) -> Provider:
     return provider
 
 
-def resolve_key(provider: Provider, env: Mapping[str, str]) -> str:
-    """The provider's key from ``env``; a missing key is a typed gateway failure."""
-    key = env.get(provider.key_env, "").strip()
+def default_model_for(name: str) -> str | None:
+    """The model a fresh setup starts with, mock included; `None` for an unknown name."""
+    normalized = name.strip().lower()
+    if normalized == MOCK_PROVIDER:
+        return MOCK_DEFAULT_MODEL
+    provider = PROVIDERS.get(normalized)
+    return provider.default_model if provider is not None else None
+
+
+def resolve_key(env: Mapping[str, str]) -> str:
+    """The one API key from ``env``; a missing key is a typed gateway failure."""
+    key = env.get(API_KEY_ENV, "").strip()
     if not key:
         raise ChatError(
-            f"{provider.key_env} is not set; export it or set [llm] provider = "
+            f"{API_KEY_ENV} is not set; export it or set [llm] provider = "
             f"{MOCK_PROVIDER!r} to run offline"
         )
     return key
