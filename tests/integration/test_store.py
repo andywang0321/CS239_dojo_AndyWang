@@ -508,7 +508,7 @@ def test_cards_round_trip_and_preserve_timezone(repo: Repo, tmp_path: Path) -> N
     assert stored.created_at == card.created_at
 
 
-def test_fresh_database_is_version_four_with_the_phase_four_schema(tmp_path: Path) -> None:
+def test_fresh_database_is_version_five_with_the_reflection_schema(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "dojo.db")) as conn:
         initialize(conn)
         version = conn.execute("PRAGMA user_version").fetchone()[0]
@@ -520,10 +520,10 @@ def test_fresh_database_is_version_four_with_the_phase_four_schema(tmp_path: Pat
             for table in ("sessions", "session_turns", "ai_calls", "reviews", "curricula")
         }
 
-    assert SCHEMA_VERSION == 4
-    assert version == 4
+    assert SCHEMA_VERSION == 5
+    assert version == 5
     assert tables >= TABLES
-    assert "agents_json" in columns["curricula"]
+    assert {"agents_json", "reflection_json"} <= columns["curricula"]
     assert {
         "session_id",
         "curriculum_id",
@@ -590,12 +590,12 @@ def test_version_one_database_upgrades_and_preserves_sessions(tmp_path: Path) ->
         assert row is not None
         preserved = tuple(row)
 
-    assert version == 4
+    assert version == 5
     assert {"workspace", "check_output", "hint_level"} <= columns
     assert preserved == ("legacy", None, None, 0)
 
 
-def test_version_two_database_upgrades_to_v4_and_preserves_rows(tmp_path: Path) -> None:
+def test_version_two_database_upgrades_to_v5_and_preserves_rows(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "v2.db")) as conn:
         for statement in V2_SCHEMA_DDL:
             conn.execute(statement)
@@ -669,7 +669,7 @@ def test_version_two_database_upgrades_to_v4_and_preserves_rows(tmp_path: Path) 
             "FROM pragma_foreign_key_list('session_turns')"
         ).fetchone()
 
-    assert version == 4
+    assert version == 5
     assert {"session_turns", "ai_calls"} <= tables
     assert "hint_level" in columns
     assert tuple(session) == ("legacy", "/work/example", "3 passed", 0)
@@ -683,7 +683,7 @@ def test_version_two_database_upgrades_to_v4_and_preserves_rows(tmp_path: Path) 
     assert tuple(turn_fk) == ("sessions", "session_id", "session_id", "CASCADE")
 
 
-def test_version_three_database_upgrades_to_v4_and_keeps_curricula(tmp_path: Path) -> None:
+def test_version_three_database_upgrades_to_v5_and_keeps_curricula(tmp_path: Path) -> None:
     with closing(sqlite3.connect(tmp_path / "v3.db")) as conn:
         conn.execute(V3_CURRICULA_DDL)
         conn.execute(
@@ -715,8 +715,8 @@ def test_version_three_database_upgrades_to_v4_and_keeps_curricula(tmp_path: Pat
         columns = {row[1] for row in conn.execute("PRAGMA table_info(curricula)")}
         row = conn.execute("SELECT curriculum_id, title, agents_json FROM curricula").fetchone()
 
-    assert version == SCHEMA_VERSION == 4
-    assert "agents_json" in columns
+    assert version == SCHEMA_VERSION == 5
+    assert {"agents_json", "reflection_json"} <= columns
     assert tuple(row) == ("legacy", "Legacy", "{}")
 
 
@@ -1228,3 +1228,23 @@ def test_reviews_round_trip_and_a_second_save_replaces_the_first(
             (SUBMITTED_AT + timedelta(minutes=1)).isoformat(),
         )
     ]
+
+
+def test_reflection_questions_round_trip(repo: Repo, tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    from dojo.domain.catalog import ReflectionQuestion
+
+    original = replace(
+        build_curriculum(tmp_path / "curricula" / "example"),
+        reflection=(
+            ReflectionQuestion(id="time_complexity", prompt="Time?"),
+            ReflectionQuestion(id="space_complexity", prompt="Space?"),
+        ),
+    )
+
+    repo.save_curriculum(original)
+    stored = repo.curriculum("example")
+
+    assert stored is not None
+    assert stored.reflection == original.reflection

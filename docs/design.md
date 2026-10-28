@@ -241,8 +241,15 @@ Every command output is a rounded panel; the statement, check output, evidence, 
 progress, history, curricula, enroll/settings results and errors all use the same frame.
 The `dojo>` and `learn>` prompts are bold cyan, and the available commands are one dim
 dot-separated line, not a list. Agent answers (tutor, teacher, reviewer) are Markdown
-rendered in a panel so bullets and code wrap. `progress` is a compact tree: the current
-topic expands to every item, every other topic is one collapsed line.
+rendered in a panel so bullets and code wrap. `progress` is a compact tree: every topic
+has one line with a done/total count and a lock reason, the current topic expands to its
+items, and a final `Next up` line names the item and pattern.
+
+The inverse Q&A (dojo asks, the student answers) is the curriculum's `[[reflection]]`
+block. After `submit` and before assessment, dojo asks each declared question in a panel
+and stores the answers as the attempt's claims. The claims travel to the assessors and
+the reviewer, which may point out a wrong or unjustified complexity; the grade is still
+the evidence's.
 
 `dojo` never opens the editor at startup. `open` opens `solution.py`; the statement is
 prepended to that file as a docstring. The visible check program is moved to `.dojo/` when

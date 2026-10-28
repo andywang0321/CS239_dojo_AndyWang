@@ -14,6 +14,7 @@ from dojo.domain.catalog import (
     Display,
     Evaluator,
     Item,
+    ReflectionQuestion,
     ServerSpec,
     Topic,
 )
@@ -41,6 +42,7 @@ def load(conn: sqlite3.Connection, curriculum_id: CurriculumId) -> Curriculum | 
         contracts=tuple(decode_json(row["contracts_json"])),
         aliases=_aliases(row["aliases_json"]),
         agents=_agents(row["agents_json"]),
+        reflection=_reflection(row["reflection_json"]),
     )
 
 
@@ -115,6 +117,12 @@ def _capabilities(value: str) -> Mapping[str, Capability]:
 def _aliases(value: str) -> Aliases:
     data = decode_json(value)
     return Aliases(topics=dict(data["topics"]), items=dict(data["items"]))
+
+
+def _reflection(value: str) -> tuple[ReflectionQuestion, ...]:
+    return tuple(
+        ReflectionQuestion(id=item["id"], prompt=item["prompt"]) for item in decode_json(value)
+    )
 
 
 def _agents(value: str) -> Mapping[str, Agent]:

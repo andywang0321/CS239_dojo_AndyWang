@@ -1,10 +1,7 @@
-"""Submit a session: assess, evidence, grade, card, attempt and one repository write.
-
-A broken evaluator becomes error evidence, never a crash; the submission stays ungraded.
-"""
+"""Submit a session; a broken evaluator becomes error evidence, never a crash."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 
@@ -45,18 +42,21 @@ def submit(
     assessor: Assessor,
     repo: Repo,
     now: datetime,
+    *,
+    claims: Mapping[str, str] | None = None,
 ) -> SubmissionResult:
     """Assess the current workspace and commit the attempt in one repository write."""
     if session.workspace is None:
         raise ValueError("cannot submit a session without a workspace")
     snapshot = workspace.snapshot(session.workspace)
+    claimed = dict(claims or {})
     by_id = {evaluator.id: evaluator for evaluator in curriculum.evaluators}
     evaluators = tuple(by_id[eid] for eid in item.evaluators if eid in by_id)
     request = AssessmentRequest(
         curriculum=curriculum.id,
         item=item.id,
         files=tuple(ContractFile(path=file.path, content=file.content) for file in snapshot.files),
-        claims={},
+        claims=claimed,
     )
     results = _assess(assessor, curriculum, request, evaluators)
     evidence = tuple(
@@ -79,7 +79,7 @@ def submit(
         hint_count=sum(1 for turn in repo.turns(session.id) if turn.role == "student"),
         grade=grade,
         outcome=outcome,
-        claims={},
+        claims=claimed,
     )
     completed = replace(session, phase=Phase.POST_SOLVE, status=Status.COMPLETED, ended_at=now)
     repo.save_submission(completed, attempt, snapshot.files, evidence, card)

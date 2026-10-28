@@ -87,6 +87,12 @@ class Agent:
 
 
 @dataclass(frozen=True, slots=True)
+class ReflectionQuestion:
+    id: str
+    prompt: str
+
+
+@dataclass(frozen=True, slots=True)
 class Curriculum:
     id: CurriculumId
     title: str
@@ -104,3 +110,4 @@ class Curriculum:
     contracts: tuple[str, ...]
     aliases: Aliases = field(default_factory=Aliases)
     agents: Mapping[str, Agent] = field(default_factory=dict)
+    reflection: tuple[ReflectionQuestion, ...] = ()

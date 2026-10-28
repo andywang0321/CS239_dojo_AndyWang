@@ -10,6 +10,7 @@ from pathlib import Path
 
 from dojo.adapters.editor import EditorUnavailable
 from dojo.app.active import active_curriculum
+from dojo.app.reflection import ask_questions
 from dojo.app.study import StartedSession, abandon, record_check, start_or_resume
 from dojo.app.submit import submit
 from dojo.domain.catalog import Curriculum, Item, Topic
@@ -124,6 +125,11 @@ def _check(context: Context, session: Session, item: Item) -> Session:
 def _submit(
     context: Context, curriculum: Curriculum, session: Session, item: Item, statement: str
 ) -> None:
+    claims = ask_questions(
+        curriculum,
+        show=view.reflection_question,
+        read=lambda: read("dojo> "),
+    )
     result = submit(
         session,
         curriculum,
@@ -132,6 +138,7 @@ def _submit(
         context.assessor,
         context.repo,
         datetime.now(UTC),
+        claims=claims,
     )
     view.submission(result)
     review_command.run(context, curriculum, statement, result)

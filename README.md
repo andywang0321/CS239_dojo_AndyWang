@@ -71,10 +71,14 @@ where it was. `learn` opens the topic teacher, which never sees the item stateme
 reviewer's advisory critique is stored; it comes from the engine's LLM or a declared A2A
 agent and never changes the grade.
 
-`submit` snapshots the workspace, calls the curriculum's MCP evaluator tools, records the
-evidence, computes the default grade, updates the FSRS card, and writes the attempt. A
-failing or unresolved submission is recorded without creating a card; the item stays in
-the queue. A due card is served as a re-solve warm-up and reviews the card.
+After `submit`, and before assessment, dojo asks the curriculum's `[[reflection]]`
+questions (for NeetCode: time and space complexity with a justification) and stores the
+answers as the attempt's claims. The reviewer receives those claims and may point out a
+wrong or unjustified bound; the grade still comes from the evidence. Then `submit`
+snapshots the workspace, calls the curriculum's MCP evaluator tools, records the evidence,
+computes the default grade, updates the FSRS card, and writes the attempt. A failing or
+unresolved submission is recorded without creating a card; the item stays in the queue. A
+due card is served as a re-solve warm-up and reviews the card.
 
 ## The model gateway
 
@@ -165,7 +169,7 @@ student's history.
 
 ## Development
 
-Requires `uv >= 0.13` and Python 3.15. The engine suite is 580 offline tests.
+Requires `uv >= 0.13` and Python 3.15. The engine suite is 588 offline tests.
 
 ```bash
 uv sync

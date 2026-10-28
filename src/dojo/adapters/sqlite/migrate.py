@@ -2,9 +2,10 @@
 
 Version 1 is the phase-1 schema; version 2 adds the session's workspace and check
 output; version 3 adds the hint level, the turn transcript and model-call provenance;
-version 4 adds the curriculum's A2A agent declarations.
-Additive migrations are `version -> statements` steps here; `initialize` is idempotent at
-the current version and refuses a database written by a newer dojo.
+version 4 adds the curriculum's A2A agent declarations; version 5 adds the curriculum's
+post-solve reflection questions. Additive migrations are `version -> statements` steps
+here; `initialize` is idempotent at the current version and refuses a database written by
+a newer dojo.
 """
 
 import sqlite3
@@ -41,6 +42,7 @@ MIGRATIONS: dict[int, tuple[str, ...]] = {
         """,
     ),
     3: ("ALTER TABLE curricula ADD COLUMN agents_json TEXT NOT NULL DEFAULT '{}'",),
+    4: ("ALTER TABLE curricula ADD COLUMN reflection_json TEXT NOT NULL DEFAULT '[]'",),
 }
 
 

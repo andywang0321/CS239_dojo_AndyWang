@@ -3,7 +3,7 @@
 from dataclasses import replace
 from pathlib import Path
 
-from dojo.domain.catalog import Curriculum, Display, Item, Topic
+from dojo.domain.catalog import Curriculum, Display, Item, ReflectionQuestion, Topic
 from dojo.domain.progress import ItemProgress, ItemStatus, Progress, TopicProgress
 from dojo.protocol.contracts import ReviewResult
 from dojo.ui import render, review, session
@@ -81,11 +81,13 @@ def test_the_roadmap_expands_only_the_current_topic(capsys) -> None:
     render.roadmap(_progress())
 
     output = capsys.readouterr().out
-    assert "Basics" in output
+    assert "basics" in output
     assert "Shout" in output
     assert "Sum" in output
-    assert "More" in output
-    assert "locked" in output
+    assert "more" in output
+    assert "🔒" in output
+    assert "finish basics" in output
+    assert "Next up: Shout (basics)" in output
     assert "Dedupe" not in output
     assert "╭" in output
 
@@ -144,3 +146,17 @@ def test_the_prompt_is_styled_and_read_from_stdin(monkeypatch, capsys) -> None:
     monkeypatch.setattr("builtins.input", lambda: "check")
     assert console.read("dojo> ") == "check"
     assert "dojo>" in capsys.readouterr().out
+
+
+def test_a_reflection_question_is_a_panel(capsys) -> None:
+    session.reflection_question(
+        ReflectionQuestion(id="time_complexity", prompt="What is the Big-O time?"),
+        1,
+        2,
+    )
+
+    output = capsys.readouterr().out
+    assert "before the review · 1/2" in output
+    assert "Time Complexity" in output
+    assert "What is the Big-O time?" in output
+    assert "╭" in output
