@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from dojo.domain.catalog import Curriculum
+from dojo.domain.catalog import Agent, Curriculum
 from dojo.domain.hints import parse_policy
 from dojo.domain.ids import Assurance
 from dojo.protocol.errors import ManifestError, ManifestErrors
@@ -305,6 +305,7 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
     assert curriculum.display.item == "Exercise"
     assert curriculum.display.outline == "Path"
     assert curriculum.display.difficulty == ("intro", "core")
+    assert dict(curriculum.agents) == {}
 
     assert len(curriculum.topics) == 2
     assert [topic.id for topic in curriculum.topics] == ["basics", "collections"]
@@ -404,6 +405,7 @@ def test_full_manifest_maps_every_domain_field(tmp_path: Path) -> None:
     assert curriculum.capabilities["review"].agent == "reviewer"
     assert curriculum.capabilities["review"].skill == "review"
     assert curriculum.capabilities["grade"].impl == "default"
+    assert curriculum.agents == {"reviewer": Agent(id="reviewer", url="http://127.0.0.1:8765/")}
     assert curriculum.contracts == (
         "assessment.v1",
         "assist.v1",
@@ -992,6 +994,34 @@ def test_a2a_capability_requires_agent_and_skill(tmp_path: Path) -> None:
     assert _error_at(errors, "capabilities.review.skill").message == (
         "a2a capability requires a skill"
     )
+
+
+def test_a2a_capability_must_name_a_declared_agent(tmp_path: Path) -> None:
+    manifest = BASE + '\n[capabilities.review]\nimpl = "a2a"\nagent = "ghost"\nskill = "review"\n'
+
+    _invalid(
+        _make(tmp_path, manifest),
+        "capabilities.review.agent",
+        "unknown agent 'ghost'",
+        "declare it in [agents.ghost]",
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["ftp://example.invalid/agent", "127.0.0.1:8765/", "http://"],
+    ids=["scheme", "no-scheme", "no-host"],
+)
+def test_an_agent_url_must_be_http(tmp_path: Path, url: str) -> None:
+    manifest = BASE + f'\n[agents.reviewer]\nurl = "{url}"\n'
+
+    _invalid(_make(tmp_path, manifest), "agents.reviewer.url", "http")
+
+
+def test_an_agent_section_rejects_unknown_keys(tmp_path: Path) -> None:
+    manifest = BASE + '\n[agents.reviewer]\nurl = "http://127.0.0.1:8765/"\nname = "Reviewer"\n'
+
+    _invalid(_make(tmp_path, manifest), "agents.reviewer.name", "unknown key")
 
 
 def test_capability_impl_must_be_known(tmp_path: Path) -> None:

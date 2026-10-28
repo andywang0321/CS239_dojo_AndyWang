@@ -3,14 +3,15 @@
 UPSERT_CURRICULUM = """
 INSERT INTO curricula (
     curriculum_id, title, version, source, license, root, manifest_hash, installed_at,
-    display_json, server_json, capabilities_json, contracts_json, aliases_json
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    display_json, server_json, capabilities_json, agents_json, contracts_json, aliases_json
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (curriculum_id) DO UPDATE SET
     title = excluded.title, version = excluded.version, source = excluded.source,
     license = excluded.license, root = excluded.root,
     manifest_hash = excluded.manifest_hash, display_json = excluded.display_json,
     server_json = excluded.server_json,
     capabilities_json = excluded.capabilities_json,
+    agents_json = excluded.agents_json,
     contracts_json = excluded.contracts_json, aliases_json = excluded.aliases_json
 """
 

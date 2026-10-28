@@ -1,15 +1,14 @@
 """Enroll a curriculum, pause an enrollment, and resolve the active one.
 
-The use case owns the order that keeps installs consistent: prepare, validate the
-prepared root, commit, validate *again* from the installed root (so absolute item paths
-are final), then write the catalog and enrollment. Failures are values; the caller
-renders them and chooses the exit code.
+Install, validate, commit and re-validate from the installed root, verify the curriculum
+server and A2A agent cards, then write the catalog and enrollment. Failures are values.
 """
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from dojo.app.a2a import AgentProbe, verify_capabilities
 from dojo.app.ports import Installer, Repo, SettingsStore, ToolProbe
 from dojo.domain.catalog import Curriculum
 from dojo.domain.ids import CurriculumId
@@ -69,6 +68,7 @@ def enroll(
     settings_store: SettingsStore,
     settings: Settings,
     probe: ToolProbe,
+    agent_probe: AgentProbe,
     load: ManifestLoader = load_manifest,
 ) -> EnrollResult:
     try:
@@ -96,6 +96,9 @@ def enroll(
                 f"{', '.join(missing)}; not enrolled, the installed files are kept",
             )
         )
+    problem = verify_capabilities(curriculum, agent_probe)
+    if problem is not None:
+        return EnrollmentFailure((f"{problem}; not enrolled, the installed files are kept",))
     repo.save_curriculum(curriculum)
     repo.set_enrolled(curriculum.id, True)
     return Enrolled(

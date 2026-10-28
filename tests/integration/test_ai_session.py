@@ -4,6 +4,7 @@ No network and no key: the double answers in order and records every request, so
 tests can assert what each role saw as well as what the session stored.
 """
 
+import hashlib
 import json
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
@@ -14,12 +15,18 @@ import pytest
 from dojo.adapters.llm.mock import TEACHER_ANSWER, TUTOR_ANSWER
 from dojo.adapters.sqlite import connect
 from dojo.adapters.toml_settings import TomlSettingsStore
+from dojo.app.a2a import A2AReviewOutcome
 from dojo.app.ai.request import prompt_sha256
 from dojo.app.llm import ChatError, ChatReply, ChatRequest
 from dojo.app.ports import Editor
-from dojo.domain.catalog import Capability, Curriculum, Evaluator
+from dojo.domain.catalog import Agent, Capability, Curriculum, Evaluator
 from dojo.domain.settings import DEFAULT_SETTINGS, Settings
-from dojo.protocol.contracts import AssessmentRequest, AssessmentResult, ReviewResult
+from dojo.protocol.contracts import (
+    AssessmentRequest,
+    AssessmentResult,
+    ReviewRequest,
+    ReviewResult,
+)
 from dojo.runtime.cli import main
 from dojo.runtime.compose import Context, build_context
 
@@ -121,6 +128,37 @@ def contents(chat: ScriptedChat) -> str:
     return "\n".join(message.content for request in chat.requests for message in request.messages)
 
 
+@dataclass
+class FakeA2A:
+    """An `A2AReviewer` double; no agent server is started in the offline suite."""
+
+    error: str | None = None
+    calls: list[tuple[Agent, str, ReviewRequest]] = field(default_factory=list)
+
+    def skills(self, agent: Agent) -> frozenset[str]:
+        return frozenset({"review"})
+
+    def review(self, agent: Agent, skill: str, request: ReviewRequest) -> A2AReviewOutcome:
+        self.calls.append((agent, skill, request))
+        if self.error is not None:
+            return A2AReviewOutcome(
+                result=None,
+                error=self.error,
+                latency_ms=12,
+                prompt_sha256="0" * 64,
+                agent=agent.id,
+                skill=skill,
+            )
+        return A2AReviewOutcome(
+            result=ReviewResult.model_validate(REVIEW),
+            error=None,
+            latency_ms=42,
+            prompt_sha256=hashlib.sha256(request.model_dump_json().encode("utf-8")).hexdigest(),
+            agent=agent.id,
+            skill=skill,
+        )
+
+
 @pytest.fixture
 def contexts(env: dict[str, str]) -> Iterator[Callable[..., Context]]:
     created: list[Context] = []
@@ -198,6 +236,23 @@ def change_capability(context: Context, name: str, capability: Capability) -> No
     assert curriculum is not None
     context.repo.save_curriculum(
         replace(curriculum, capabilities={**curriculum.capabilities, name: capability})
+    )
+
+
+def use_a2a_review(
+    context: Context, *, agent: str = "reviewer", skill: str | None = "review"
+) -> None:
+    curriculum = context.repo.curriculum("example")
+    assert curriculum is not None
+    context.repo.save_curriculum(
+        replace(
+            curriculum,
+            capabilities={
+                **curriculum.capabilities,
+                "review": Capability(impl="a2a", agent=agent, skill=skill),
+            },
+            agents={"reviewer": Agent(id="reviewer", url="http://127.0.0.1:8765/")},
+        )
     )
 
 
@@ -522,6 +577,115 @@ def test_an_unavailable_reviewer_prints_and_stores_nothing(
     assert ai_calls(env) == []
     [(grade,)] = rows(env, "SELECT grade FROM attempts")
     assert grade == 3
+
+
+def test_an_a2a_review_is_requested_stored_and_advisory(
+    contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(chat=ScriptedChat(), editor=FakeEditor(solution=CORRECT_SHOUT))
+    fake = FakeA2A()
+    context.a2a = fake
+    use_a2a_review(context)
+
+    feed(monkeypatch, "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "Grade: 3 (pass)" in output
+    assert "review · advisory, the grade stands" in output
+    assert "A clear solution." in output
+
+    [call] = fake.calls
+    agent, skill, request = call
+    assert (agent.id, agent.url, skill) == ("reviewer", "http://127.0.0.1:8765/", "review")
+    assert request.contract == "review.v1"
+    assert request.curriculum == "example"
+    assert request.item == "shout"
+    assert "upper case" in request.statement
+    files = {file.path: file.content for file in request.files}
+    assert files["solution.py"] == CORRECT_SHOUT
+    assert "check.py" in files
+    assert [(item.evaluator, item.assurance, item.outcome) for item in request.evidence] == [
+        ("tests", "machine", "pass")
+    ]
+    assert request.grade == 3
+    assert dict(request.claims) == {}
+
+    [(attempt_id,)] = rows(env, "SELECT attempt_id FROM reviews")
+    [(stored_attempt_id,)] = rows(env, "SELECT attempt_id FROM attempts")
+    assert attempt_id == stored_attempt_id
+    [(_, agent_name, content)] = rows(env, "SELECT attempt_id, agent, content FROM reviews")
+    assert agent_name == "reviewer/review"
+    assert ReviewResult.model_validate_json(content).summary == "A clear solution."
+    assert context.repo.history(20)[0].grade == 3
+    assert len(context.repo.cards("example")) == 1
+
+    [call] = ai_calls(env)
+    assert call[0:3] == ("reviewer", "a2a", "reviewer/review")
+    assert call[3] == hashlib.sha256(request.model_dump_json().encode("utf-8")).hexdigest()
+    assert call[4:7] == (42, None, None)
+    assert call[7] is not None
+    assert call[8]
+
+
+def test_an_a2a_review_failure_keeps_the_attempt_and_stores_nothing(
+    contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(chat=ScriptedChat(), editor=FakeEditor(solution=CORRECT_SHOUT))
+    context.a2a = FakeA2A(error="the agent is down")
+    use_a2a_review(context)
+
+    feed(monkeypatch, "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "Grade: 3 (pass)" in output
+    assert "review unavailable: the agent is down" in output
+    assert rows(env, "SELECT attempt_id FROM reviews") == []
+    assert ai_calls(env) == []
+    [(grade,)] = rows(env, "SELECT grade FROM attempts")
+    assert grade == 3
+    assert len(context.repo.cards("example")) == 1
+
+
+def test_an_a2a_review_without_a_declared_agent_degrades(
+    contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(chat=ScriptedChat(), editor=FakeEditor(solution=CORRECT_SHOUT))
+    fake = FakeA2A()
+    context.a2a = fake
+    use_a2a_review(context, agent="ghost")
+
+    feed(monkeypatch, "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "review unavailable" in output
+    assert "unknown agent 'ghost'" in output
+    assert fake.calls == []
+    assert rows(env, "SELECT attempt_id FROM reviews") == []
+    assert ai_calls(env) == []
+    [(grade,)] = rows(env, "SELECT grade FROM attempts")
+    assert grade == 3
+
+
+def test_an_a2a_review_without_a_skill_degrades(
+    contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(chat=ScriptedChat(), editor=FakeEditor(solution=CORRECT_SHOUT))
+    fake = FakeA2A()
+    context.a2a = fake
+    use_a2a_review(context, skill=None)
+
+    feed(monkeypatch, "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "review unavailable" in output
+    assert "declares no skill" in output
+    assert fake.calls == []
+    assert rows(env, "SELECT attempt_id FROM reviews") == []
+    assert ai_calls(env) == []
 
 
 def test_ai_provenance_covers_every_role_and_session(

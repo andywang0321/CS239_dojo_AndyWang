@@ -8,9 +8,10 @@ on re-enrollment: `present` says whether the latest manifest still declares the 
 
 Version 2 adds the session's workspace path and the output of its last `check`. Version 3
 adds the session's hint level, its tutor transcript and the provenance of model calls.
+Version 4 adds the curriculum's A2A agent declarations.
 """
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 DDL: tuple[str, ...] = (
     """
@@ -20,6 +21,7 @@ DDL: tuple[str, ...] = (
         license TEXT NOT NULL, root TEXT NOT NULL, manifest_hash TEXT NOT NULL,
         installed_at TEXT NOT NULL, enrolled_at TEXT,
         display_json TEXT NOT NULL, server_json TEXT, capabilities_json TEXT NOT NULL,
+        agents_json TEXT NOT NULL DEFAULT '{}',
         contracts_json TEXT NOT NULL, aliases_json TEXT NOT NULL
     )
     """,

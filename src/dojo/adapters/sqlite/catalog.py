@@ -23,6 +23,9 @@ def save(conn: sqlite3.Connection, curriculum: Curriculum, installed_at: str) ->
     capabilities_json = encode_json(
         {name: asdict(capability) for name, capability in curriculum.capabilities.items()}
     )
+    agents_json = encode_json(
+        {agent_id: {"url": agent.url} for agent_id, agent in curriculum.agents.items()}
+    )
     conn.execute(
         sql.UPSERT_CURRICULUM,
         (
@@ -37,6 +40,7 @@ def save(conn: sqlite3.Connection, curriculum: Curriculum, installed_at: str) ->
             encode_json(asdict(curriculum.display)),
             server_json,
             capabilities_json,
+            agents_json,
             encode_json(list(curriculum.contracts)),
             encode_json(
                 {

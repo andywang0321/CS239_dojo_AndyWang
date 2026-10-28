@@ -3,6 +3,7 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
+from dojo.adapters.a2a import A2AClientAdapter
 from dojo.adapters.editor import SystemEditor
 from dojo.adapters.installer import CurriculumInstaller
 from dojo.adapters.llm import build_chat
@@ -10,6 +11,7 @@ from dojo.adapters.mcp import McpAssessor
 from dojo.adapters.sqlite import SqliteRepo, connect
 from dojo.adapters.toml_settings import SettingsFileError, TomlSettingsStore
 from dojo.adapters.workspace import WorkbenchWorkspace
+from dojo.app.a2a import A2AReviewer, AgentProbe
 from dojo.app.llm import Chat, ChatError, ChatReply, ChatRequest
 from dojo.app.ports import (
     Assessor,
@@ -34,6 +36,8 @@ class Context:
     workspace: Workspace
     assessor: Assessor
     probe: ToolProbe
+    agent_probe: AgentProbe
+    a2a: A2AReviewer
     chat: Chat
     close: Callable[[], None]
 
@@ -76,6 +80,7 @@ def build_context(
         connection.close()
         raise
     mcp = McpAssessor()
+    a2a = A2AClientAdapter()
     return Context(
         repo=SqliteRepo(connection),
         settings_store=settings_store,
@@ -85,6 +90,8 @@ def build_context(
         workspace=WorkbenchWorkspace(paths.workbench_dir),
         assessor=mcp,
         probe=mcp,
+        agent_probe=a2a,
+        a2a=a2a,
         chat=_chat(settings),
         close=connection.close,
     )
