@@ -1,7 +1,8 @@
 # dojo — design
 
-Status: approved 2026-10-27. Phases 1-5 are complete; phase 6 (the cutover) is next. This
-document is the reference the phase plans and subagent briefs build on.
+Status: approved 2026-10-27. Phases 1-5 are complete; the P6 pre-cutover setup and
+credentials work is complete. Phase 6 (the cutover) is next. This document is the reference
+the phase plans and subagent briefs build on.
 
 ## 1. What dojo is
 
@@ -69,14 +70,16 @@ Seven commands, and nothing else:
 `dojo progress` uses the active curriculum (set by `enroll`, stored in settings) unless
 one is named. Enrolling a curriculum makes it active when no other is active.
 
-The first `dojo` in a terminal runs a setup wizard before any command, then exits so the
-next command starts in a shell that has the key. It asks for the provider, an optional
-base URL, the provider's default model, an optional editor command and the single
+The first `dojo` command in a terminal runs a setup wizard before any command, then exits
+so the next command starts in a shell that has the key. It asks for the provider, an
+optional base URL, the provider's default model, an optional editor command and the single
 `DOJO_API_KEY` (not for mock). It validates the key with one tiny model call, writes
-`settings.toml` atomically and adds the key to the shell rc in a marked block after a
-backup. `--no-setup` and `DOJO_NO_SETUP` skip it; without a usable config or key the
-command fails instead of guessing. `--help` and `--version` never run setup, and a
-malformed config is left to `dojo settings` rather than overwritten.
+`settings.toml` atomically and adds the key to the shell rc in a marked block after backing
+an existing file up once. When the settings file exists with a live provider but the key
+is missing, setup asks for the key alone and leaves the file unchanged. Setup is TTY-only
+and never prompts outside a terminal. `--no-setup` and `DOJO_NO_SETUP` skip it; without a
+usable config or key the command fails instead of guessing. `--help` and `--version` never
+run setup, and a malformed config is left to `dojo settings` rather than overwritten.
 
 ## 4. Domain model
 
@@ -195,12 +198,33 @@ runtime         config, composition root, CLI, process lifecycle
 
 ## 7. Agent runtime
 
+### 7.1 One config and one key
+
+dojo has one provider, one `DOJO_API_KEY` and one `settings.toml` under `DOJO_CONFIG_DIR`
+for the whole engine and every curriculum. The file holds `[llm]` (`provider`, `model`,
+optional `base_url`), `[models]` (optional per-role overrides), `[editor]` (`command`,
+overridden for one shell by `DOJO_EDITOR`) and `[curricula.<id>]` tables that dojo
+preserves without interpreting; the curriculum's own A2A reviewer reads its table. The key
+comes from the environment and never from the file. There is no username and no
+per-provider key.
+
+The first-run setup (section 3) writes the file atomically, exports the key in a marked
+shell-rc block after backing the rc up, and asks only for the key when the file exists but
+the key does not. It leaves the file unchanged in the key-only case. `--no-setup` and
+`DOJO_NO_SETUP` skip it.
+
+The NeetCode reviewer reads the same file and key read-only: `[llm]` selects the provider,
+model and host, `[curricula."neetcode-150".reviewer].model` overrides the model for the
+review prose, and no provider-specific key is read. No key, no file, `provider = "mock"`
+or an unparseable file keeps the deterministic review. A remote A2A agent may still have
+its own configuration; dojo reports what it sent and the agent reports its own provenance.
+
+### 7.2 The gateway and built-in agents
+
 dojo owns the model gateway: one global provider selection, the single `DOJO_API_KEY`
 from the environment, optional per-role model overrides over the provider's default model,
-timeouts, one retry, token/latency provenance, and a mock backend. The first-run setup
-writes that provider/model/editor selection and exports the key in the user's shell rc;
-there is no username and no per-provider key. Curricula never see a key. A2A agents use
-their own provider configuration and report their own provenance.
+timeouts, one retry, token/latency provenance, and a mock backend. Curricula never see a
+key.
 
 Built-in agents are prompt-assembled, not tool-calling loops. The tutor and teacher see
 the context dojo chooses; the reviewer gets the submission and evidence. If a capability
@@ -237,4 +261,5 @@ marked not present so history stays addressable.
 | 3 | built-in agents: LLM gateway, tutor, teacher, auditor, reviewer, hint levels |
 | 4 | A2A: client/launcher, agent card, NeetCode reviewer server |
 | 5 | NeetCode-150 port: content, judge, measure, lint, prompts, hints |
+| P6 pre-cutover | one provider/key/settings, `[curricula.<id>]`, `DOJO_EDITOR`, first-run setup; the reviewer reads the same config |
 | 6 | cutover: docs, parity checks, rename, force push, rollback window |
