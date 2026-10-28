@@ -1,0 +1,27 @@
+# The tutor's hint ladder for this curriculum, ordered least to most revealing.
+# The engine appends the current level's name and `may` text to the tutor prompt and
+# shows both to the leak auditor. A delivered answer advances one level (capped); a
+# withheld answer does not advance; a reset marker in the student's message answers at
+# the first level.
+
+reset_markers = ["stuck", "no idea", "i don't know", "lost", "give up"]
+
+[[level]]
+name = "articulate"
+may = "Ask what they have already tried and where exactly the code or the reasoning stops; do not name a technique and do not write code."
+
+[[level]]
+name = "clarify"
+may = "Restate the goal in your own words, or point at the specific example or output that fails; do not name a technique and do not write code."
+
+[[level]]
+name = "concept"
+may = "Name one Python concept or property that matters, such as what a loop visits or what membership means for a collection; do not outline the whole approach and do not write code."
+
+[[level]]
+name = "strategy"
+may = "Describe the shape of a possible approach in plain words, one small step at a time, including which collection or built-in might help; write no more than a fragment of code."
+
+[[level]]
+name = "pseudocode"
+may = "Show short pseudocode or an incomplete code fragment for the next step, leaving the final step to the student; never a complete function or the answer."

@@ -1,8 +1,8 @@
-"""Bare ``dojo``: start or resume the active curriculum's practice session.
+"""Bare ``dojo``: the practice loop with the tutor and the learn handoff.
 
-The command is the session loop: it shows the task, opens the editor once and then reads
-in-session commands until the student submits, quits or the input closes. A crash leaves
-the session active so the next `dojo` resumes it.
+`run` is a small loop so `learn` can abandon a session and `practice` can start a fresh
+one. Inside a session, the known commands act as in phase 2; any other non-empty text is
+a tutor question. A crash leaves the session active so the next `dojo` resumes it.
 """
 
 from datetime import UTC, datetime
@@ -12,9 +12,12 @@ from dojo.adapters.editor import EditorUnavailable
 from dojo.app.enroll import active_curriculum
 from dojo.app.study import StartedSession, abandon, record_check, start_or_resume
 from dojo.app.submit import submit
-from dojo.domain.catalog import Curriculum, Item
+from dojo.domain.catalog import Curriculum, Item, Topic
 from dojo.domain.learning import Session
 from dojo.domain.progress import build_progress
+from dojo.runtime.commands import learn as learn_command
+from dojo.runtime.commands import review as review_command
+from dojo.runtime.commands import tutor as tutor_command
 from dojo.runtime.compose import Context
 from dojo.ui import session as view
 
@@ -26,16 +29,19 @@ def run(context: Context) -> int:
     if curriculum is None:
         print(NO_CURRICULUM)
         return 0
-    now = datetime.now(UTC)
-    started = start_or_resume(context.repo, context.workspace, curriculum, now)
-    if started is None:
-        cards = context.repo.cards(curriculum.id)
-        view.nothing_to_practise(curriculum, build_progress(curriculum, cards, now))
-        return 0
-    return _session(context, curriculum, started)
+    while True:
+        now = datetime.now(UTC)
+        started = start_or_resume(context.repo, context.workspace, curriculum, now)
+        if started is None:
+            cards = context.repo.cards(curriculum.id)
+            view.nothing_to_practise(curriculum, build_progress(curriculum, cards, now))
+            return 0
+        if not _practice(context, curriculum, started):
+            return 0
 
 
-def _session(context: Context, curriculum: Curriculum, started: StartedSession) -> int:
+def _practice(context: Context, curriculum: Curriculum, started: StartedSession) -> bool:
+    """One practice session; `True` means learn asked for a fresh practice session."""
     session = started.session
     item = started.item
     workspace = session.workspace
@@ -48,39 +54,49 @@ def _session(context: Context, curriculum: Curriculum, started: StartedSession) 
     _open(context, workspace)
     while True:
         try:
-            command = input("dojo> ").strip().lower()
+            text = input("dojo> ").strip()
         except EOFError:
             _abandon(context, session)
             view.abandoned()
-            return 0
+            return False
         except KeyboardInterrupt:
             _abandon(context, session)
             raise
-        match command:
+        match text.lower():
             case "open":
                 _open(context, workspace)
             case "check":
                 session = _check(context, session, item)
             case "submit":
-                return _submit(context, curriculum, session, item)
+                _submit(context, curriculum, session, item, statement)
+                return False
             case "quit":
                 _abandon(context, session)
                 view.abandoned()
-                return 0
+                return False
             case "statement":
                 view.statement(curriculum, item, statement, workspace)
-            case "help":
+            case "help" | "":
                 view.help_commands()
-            case "":
-                view.help_commands()
+            case "learn":
+                spec = learn_command.resolve(context, curriculum)
+                if spec is None:
+                    continue
+                topic = _topic(curriculum, item)
+                abandoned = _abandon(context, session)
+                return learn_command.run(context, curriculum, topic, abandoned, spec)
             case _:
-                view.unknown_command(command)
+                session = tutor_command.ask(context, curriculum, session, statement, text)
 
 
 def _active(context: Context) -> Curriculum | None:
     enrolled = [record for record in context.repo.curricula() if record.enrolled]
     curriculum_id = active_curriculum(enrolled, context.settings)
     return None if curriculum_id is None else context.repo.curriculum(curriculum_id)
+
+
+def _topic(curriculum: Curriculum, item: Item) -> Topic:
+    return next(topic for topic in curriculum.topics if topic.id == item.topic)
 
 
 def _open(context: Context, workspace: Path) -> None:
@@ -99,7 +115,9 @@ def _check(context: Context, session: Session, item: Item) -> Session:
     return checked
 
 
-def _submit(context: Context, curriculum: Curriculum, session: Session, item: Item) -> int:
+def _submit(
+    context: Context, curriculum: Curriculum, session: Session, item: Item, statement: str
+) -> None:
     result = submit(
         session,
         curriculum,
@@ -110,8 +128,8 @@ def _submit(context: Context, curriculum: Curriculum, session: Session, item: It
         datetime.now(UTC),
     )
     view.submission(result)
-    return 0
+    review_command.run(context, curriculum, statement, result)
 
 
-def _abandon(context: Context, session: Session) -> None:
-    abandon(session, context.repo, datetime.now(UTC))
+def _abandon(context: Context, session: Session) -> Session:
+    return abandon(session, context.repo, datetime.now(UTC))

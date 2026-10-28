@@ -30,6 +30,37 @@ hand from this directory with:
 uv run python server.py
 ```
 
+## The agents
+
+The manifest declares all four phase-3 capabilities, each `impl = "llm"`:
+
+| capability | file | role |
+|---|---|---|
+| `assist` | `prompts/tutor.md` | in-solve tutor, constrained by `policies/hints.toml` |
+| `audit` | `prompts/leak.md` | leak auditor; a malformed verdict withholds the answer |
+| `instruct` | `prompts/teacher.md` | topic teacher in the `learn>` loop; never sees the exercise |
+| `review` | `prompts/reviewer.md` | post-solve JSON review, stored and advisory |
+
+The prompts are subject-specific (Python, strings, loops and collections) and deliberately
+say nothing about these exercises' private cases or solutions. The hint ladder in
+`policies/hints.toml` runs from `articulate` to `pseudocode`; the engine appends the
+current level to the tutor prompt and sends the same level text to the auditor. The
+teacher gets the curriculum title, the topic and a compact learner summary, never the item
+statement, id, files or evidence. The reviewer sees the submitted files, evidence, grade
+and claims only after the attempt is recorded; its review never changes the grade.
+
+With no provider key, `dojo` still starts, checks and submits; only an agent call reports
+the missing key. To see the whole loop offline, set the mock provider in
+`~/.config/dojo/settings.toml` (or your `$DOJO_CONFIG_DIR`):
+
+```toml
+[llm]
+provider = "mock"
+```
+
+Then `dojo`, ask a question, run `learn`, answer the teacher, type `practice`, `check` and
+`submit`. The mock answers deterministically and records real `ai_calls` rows.
+
 ## Using it
 
 ```bash

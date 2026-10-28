@@ -5,10 +5,12 @@ from dataclasses import dataclass
 
 from dojo.adapters.editor import SystemEditor
 from dojo.adapters.installer import CurriculumInstaller
+from dojo.adapters.llm import build_chat
 from dojo.adapters.mcp import McpAssessor
 from dojo.adapters.sqlite import SqliteRepo, connect
 from dojo.adapters.toml_settings import SettingsFileError, TomlSettingsStore
 from dojo.adapters.workspace import WorkbenchWorkspace
+from dojo.app.llm import Chat, ChatError, ChatReply, ChatRequest
 from dojo.app.ports import (
     Assessor,
     Editor,
@@ -32,7 +34,22 @@ class Context:
     workspace: Workspace
     assessor: Assessor
     probe: ToolProbe
+    chat: Chat
     close: Callable[[], None]
+
+
+class _UnavailableChat:
+    """The gateway a session gets when no provider could be built.
+
+    dojo still starts, checks and submits without a key; only an agent call reports the
+    saved gateway failure, as the `ChatError` the use cases already handle.
+    """
+
+    def __init__(self, error: ChatError) -> None:
+        self._error = error
+
+    def complete(self, request: ChatRequest) -> ChatReply:
+        raise self._error
 
 
 def build_context(
@@ -68,8 +85,16 @@ def build_context(
         workspace=WorkbenchWorkspace(paths.workbench_dir),
         assessor=mcp,
         probe=mcp,
+        chat=_chat(settings),
         close=connection.close,
     )
+
+
+def _chat(settings: Settings) -> Chat:
+    try:
+        return build_chat(settings)
+    except ChatError as exc:
+        return _UnavailableChat(exc)
 
 
 def _create_directories(paths: Paths) -> None:

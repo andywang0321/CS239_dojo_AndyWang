@@ -66,3 +66,24 @@ statement = "content/dedupe/statement.md"
 workspace = "content/dedupe/workspace"
 check = ["python", "check.py"]
 evaluators = ["tests"]
+
+[capabilities.assist]
+impl = "llm"
+prompt = "prompts/tutor.md"
+model = "tutor"
+hint_policy = "policies/hints.toml"
+
+[capabilities.instruct]
+impl = "llm"
+prompt = "prompts/teacher.md"
+model = "teacher"
+
+[capabilities.review]
+impl = "llm"
+prompt = "prompts/reviewer.md"
+model = "reviewer"
+
+[capabilities.audit]
+impl = "llm"
+prompt = "prompts/leak.md"
+model = "auditor"

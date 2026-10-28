@@ -42,6 +42,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
+    for key in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
     return values
 
 
@@ -160,6 +162,7 @@ def test_start_shows_the_statement_and_opens_the_editor_once(
     assert "Return text in upper case." in output
     assert "check" in output
     assert "submit" in output
+    assert "learn" in output
     assert "Nothing recorded." in output
     assert context.repo.active_session("example") is None
     assert context.repo.history(20) == []
@@ -363,15 +366,34 @@ def test_nothing_to_practise_reports_progress(
     assert editor.opened == []
 
 
-def test_empty_and_unknown_commands_show_the_help(
+def test_empty_and_help_print_the_help_and_other_text_asks_the_tutor(
     contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     context = contexts()
 
-    feed(monkeypatch, "", "help", "bogus", "quit")
+    feed(monkeypatch, "", "help", "why is my answer wrong?", "quit")
     assert main([], context=context) == 0
 
     output = capsys.readouterr().out
-    assert "Unknown command 'bogus'." in output
-    assert "Unknown command 'help'." not in output
-    assert output.count("Commands:") >= 4
+    assert output.count("Commands:") >= 3
+    assert "Any other text asks the tutor" in output
+    assert "tutor · withheld" in output
+    assert "DEEPSEEK_API_KEY is not set" in output
+
+
+def test_without_a_key_check_and_submit_still_work(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    context = contexts(editor=FakeEditor(solution=CORRECT_SHOUT))
+
+    feed(monkeypatch, "any hint?", "check", "submit")
+    assert main([], context=context) == 0
+
+    output = capsys.readouterr().out
+    assert "tutor · withheld" in output
+    assert "DEEPSEEK_API_KEY is not set" in output
+    assert "check exited 0" in output
+    assert "Grade: 3 (pass)" in output
+    assert "review unavailable" in output
+    assert context.repo.active_session("example") is None
+    assert context.repo.history(20)[0].grade == 3
