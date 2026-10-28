@@ -56,6 +56,7 @@ def _settings_from(document: Mapping[str, Any]) -> Settings:
         editor=_string(editor, "command", "editor.command"),
         provider=_string(llm, "provider", "llm.provider") or DEFAULT_SETTINGS.provider,
         model=_string(llm, "model", "llm.model") or DEFAULT_SETTINGS.model,
+        base_url=_string(llm, "base_url", "llm.base_url"),
         models={**DEFAULT_SETTINGS.models, **_string_map(document, "models")},
         active_curriculum=_string(study, "curriculum", "study.curriculum"),
         warmup_budget=_integer(study, "warmup_budget", "study.warmup_budget"),
@@ -100,6 +101,8 @@ def _integer(table: Mapping[str, Any], key: str, locator: str) -> int:
 def _render(settings: Settings) -> str:
     lines = [
         "# dojo settings. API keys stay in the environment, never in this file.",
+        "# providers: deepseek (DEEPSEEK_API_KEY), openai (OPENAI_API_KEY),",
+        "# anthropic (ANTHROPIC_API_KEY), mock (offline, no key).",
         "",
         "[editor]",
     ]
@@ -112,6 +115,14 @@ def _render(settings: Settings) -> str:
         "[llm]",
         f"provider = {_string_literal(settings.provider)}",
         f"model = {_string_literal(settings.model)}",
+    ]
+    if settings.base_url is not None:
+        lines.append(f"base_url = {_string_literal(settings.base_url)}")
+    else:
+        lines.append(
+            '# base_url = "http://localhost:8080/v1"   # optional; override for a local server'
+        )
+    lines += [
         "",
         "[models]",
     ]
