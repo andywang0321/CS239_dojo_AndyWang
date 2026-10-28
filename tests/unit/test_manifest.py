@@ -1123,3 +1123,28 @@ def test_a_curriculum_can_declare_how_to_start_an_agent(tmp_path: Path) -> None:
         "-m",
         "reviewer.server",
     )
+
+
+def test_a_curriculum_can_declare_reflection_questions(tmp_path: Path) -> None:
+    manifest = FULL + (
+        "\n[[reflection]]\n"
+        'id = "time_complexity"\n'
+        'prompt = "What is the time complexity?"\n'
+        "\n[[reflection]]\n"
+        'id = "space_complexity"\n'
+        'prompt = "What is the space complexity?"\n'
+    )
+    root = _make(
+        tmp_path,
+        manifest,
+        content_items=("hello", "world"),
+        files={"prompts/tutor.md": "Tutor.\n", "policies/hints.toml": HINTS},
+    )
+
+    curriculum = load_manifest(root)
+
+    assert [question.id for question in curriculum.reflection] == [
+        "time_complexity",
+        "space_complexity",
+    ]
+    assert curriculum.reflection[0].prompt == "What is the time complexity?"

@@ -27,5 +27,5 @@ def run(context: Context, curriculum_id: str | None) -> int:
         )
         return 1
     cards = context.repo.cards(curriculum.id)
-    render.roadmap(build_progress(curriculum, cards, datetime.now(UTC)))
+    render.roadmap(build_progress(curriculum, cards, datetime.now(UTC)), curriculum.title)
     return 0

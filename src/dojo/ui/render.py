@@ -27,28 +27,38 @@ _STATUS: dict[ItemStatus, tuple[str, str]] = {
 }
 
 
-def roadmap(progress: Progress) -> None:
+def roadmap(progress: Progress, title: str | None = None) -> None:
     current = _current_topic(progress)
+    width = max((len(topic.topic.id) for topic in progress.topics), default=0)
     lines: list[RenderableType] = []
-    for topic in progress.topics:
-        if topic is current:
-            done = sum(1 for entry in topic.items if entry.status is ItemStatus.DONE)
-            lines.append(
-                Text(f"{topic.topic.title}  ·  {done}/{len(topic.items)}", style="bold cyan")
+    for index, topic in enumerate(progress.topics):
+        last = index == len(progress.topics) - 1
+        branch = "└── " if last else "├── "
+        active = [entry for entry in topic.items if entry.status is not ItemStatus.RETIRED]
+        done = sum(1 for entry in active if entry.status in {ItemStatus.DONE, ItemStatus.DUE})
+        icon, style, suffix = _topic_state(topic, done, len(active), current, progress)
+        lines.append(
+            Text.assemble(
+                (branch, "dim"),
+                (topic.topic.id.ljust(width), style),
+                ("  ", ""),
+                (icon + " ", style),
+                (f"{done}/{len(active)}", style),
+                (suffix, "dim"),
             )
-            lines.extend(_item_line(entry) for entry in topic.items)
-        else:
-            state = "complete" if topic.complete else ("locked" if not topic.unlocked else "open")
-            lines.append(
-                Text(
-                    f"{topic.topic.title}  ·  {len(topic.items)} items  ·  {state}",
-                    style="dim" if not topic.unlocked else "white",
-                )
-            )
-    panel(
-        Group(*lines),
-        title=f"{progress.curriculum} · {progress.done}/{progress.total} done",
-    )
+        )
+        if topic is not current:
+            continue
+        child_prefix = "    " if last else "│   "
+        for position, entry in enumerate(active):
+            child_last = position == len(active) - 1
+            child_branch = "└── " if child_last else "├── "
+            lines.append(_item_line(entry, child_prefix + child_branch))
+    next_line = _next_line(progress)
+    if next_line is not None:
+        lines.extend((Text(""), next_line))
+    name = title or progress.curriculum
+    panel(Group(*lines), title=f"{name} — your progress · {progress.done}/{progress.total} done")
 
 
 def history(records: Sequence[SessionRecord]) -> None:
@@ -125,9 +135,57 @@ def _current_topic(progress: Progress) -> TopicProgress | None:
     return next((topic for topic in progress.topics if not topic.complete), None)
 
 
-def _item_line(entry: ItemProgress) -> Text:
-    symbol, style = _STATUS[entry.status]
-    return Text(f"  {symbol} {entry.item.title}  {entry.status.value}", style=style)
+def _topic_state(
+    topic: TopicProgress,
+    done: int,
+    total: int,
+    current: TopicProgress | None,
+    progress: Progress,
+) -> tuple[str, str, str]:
+    if topic.complete:
+        return "✓", "green", ""
+    if topic is current:
+        return "→", "bold cyan", "  ← next up"
+    if not topic.unlocked:
+        prereq = _unfinished_prereq(topic, progress)
+        return "🔒", "yellow", f"  (finish {prereq})"
+    return "○", "white", ""
+
+
+def _unfinished_prereq(topic: TopicProgress, progress: Progress) -> str:
+    complete = {item.topic.id: item.complete for item in progress.topics}
+    return next(
+        (prereq for prereq in topic.topic.prereqs if not complete.get(prereq, False)),
+        topic.topic.prereqs[0] if topic.topic.prereqs else "the previous pattern",
+    )
+
+
+def _item_line(entry: ItemProgress, prefix: str) -> Text:
+    icon, style = _STATUS[entry.status]
+    number = f"{entry.item.external_id} " if entry.item.external_id else ""
+    return Text.assemble(
+        (prefix, "dim"),
+        (icon + " ", style),
+        (number, "dim"),
+        (entry.item.title, style),
+    )
+
+
+def _next_line(progress: Progress) -> Text | None:
+    for topic in progress.topics:
+        entry = next(
+            (item for item in topic.items if item.status is ItemStatus.NEXT),
+            None,
+        )
+        if entry is None:
+            continue
+        number = f"{entry.item.external_id} " if entry.item.external_id else ""
+        return Text.assemble(
+            ("Next up: ", "bold"),
+            (number + entry.item.title, "bold cyan"),
+            (f" ({topic.topic.id}) — run `dojo` to start it.", "dim"),
+        )
+    return None
 
 
 def _date(when: datetime) -> str:

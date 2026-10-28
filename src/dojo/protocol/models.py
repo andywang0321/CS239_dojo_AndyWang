@@ -97,6 +97,11 @@ class AgentSection(ManifestModel):
     command: Argv | None = None
 
 
+class ReflectionSection(ManifestModel):
+    id: NonEmptyStr
+    prompt: NonEmptyStr
+
+
 class Manifest(ManifestModel):
     dojo: DojoSection
     display: DisplaySection
@@ -105,5 +110,6 @@ class Manifest(ManifestModel):
     item: tuple[ItemSection, ...] = ()
     evaluator: tuple[EvaluatorSection, ...] = ()
     agents: dict[str, AgentSection] = Field(default_factory=dict)
+    reflection: tuple[ReflectionSection, ...] = ()
     capabilities: dict[str, CapabilitySection] = Field(default_factory=dict)
     aliases: AliasesSection = Field(default_factory=AliasesSection)

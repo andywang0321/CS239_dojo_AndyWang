@@ -279,6 +279,7 @@ def _submit(
     curriculum: Curriculum | None = None,
     assessor: FakeAssessor | None = None,
     workspace: FakeWorkspace | None = None,
+    claims: dict[str, str] | None = None,
 ) -> tuple[SubmissionResult, FakeRepo, FakeAssessor, FakeWorkspace]:
     review_curriculum = curriculum or _curriculum()
     review_repo = repo or FakeRepo()
@@ -292,6 +293,7 @@ def _submit(
         review_assessor,
         review_repo,
         NOW,
+        claims=claims,
     )
     return result, review_repo, review_assessor, review_workspace
 
@@ -514,3 +516,12 @@ def test_a_session_without_a_workspace_cannot_be_submitted() -> None:
     assert assessor.calls == []
     assert repo.writes == []
     assert workspace.snapshotted == []
+
+
+def test_claims_reach_the_assessor_and_the_recorded_attempt() -> None:
+    claims = {"time_complexity": "O(n)", "space_complexity": "O(1)"}
+
+    result, _, assessor, _ = _submit(claims=claims)
+
+    assert result.attempt.claims == claims
+    assert assessor.calls[0][1].claims == claims

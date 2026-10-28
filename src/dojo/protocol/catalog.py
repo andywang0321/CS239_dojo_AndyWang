@@ -11,6 +11,7 @@ from dojo.domain.catalog import (
     Display,
     Evaluator,
     Item,
+    ReflectionQuestion,
     ServerSpec,
     Topic,
 )
@@ -76,6 +77,10 @@ def build_curriculum(manifest: Manifest, root: Path, manifest_hash: str) -> Curr
             agent_id: Agent(id=agent_id, url=section.url, command=section.command)
             for agent_id, section in manifest.agents.items()
         },
+        reflection=tuple(
+            ReflectionQuestion(id=section.id, prompt=section.prompt)
+            for section in manifest.reflection
+        ),
     )
 
 

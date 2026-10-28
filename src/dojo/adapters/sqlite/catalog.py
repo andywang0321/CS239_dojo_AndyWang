@@ -32,6 +32,9 @@ def save(conn: sqlite3.Connection, curriculum: Curriculum, installed_at: str) ->
             for agent_id, agent in curriculum.agents.items()
         }
     )
+    reflection_json = encode_json(
+        [{"id": question.id, "prompt": question.prompt} for question in curriculum.reflection]
+    )
     conn.execute(
         sql.UPSERT_CURRICULUM,
         (
@@ -47,6 +50,7 @@ def save(conn: sqlite3.Connection, curriculum: Curriculum, installed_at: str) ->
             server_json,
             capabilities_json,
             agents_json,
+            reflection_json,
             encode_json(list(curriculum.contracts)),
             encode_json(
                 {

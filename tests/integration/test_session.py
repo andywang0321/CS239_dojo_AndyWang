@@ -7,6 +7,7 @@ selects the LLM reviewer, so no A2A agent is needed and the phase-3 review path 
 offline.
 """
 
+import json
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -101,13 +102,27 @@ class FakeEditor:
 def contexts(env: dict[str, str], tmp_path: Path) -> Iterator[Callable[..., Context]]:
     created: list[Context] = []
 
-    def make(*, assessor: FakeAssessor | None = None, editor: Editor | None = None) -> Context:
+    def make(
+        *,
+        assessor: FakeAssessor | None = None,
+        editor: Editor | None = None,
+        reflection: bool = False,
+    ) -> Context:
         context = build_context()
         context.probe = FakeProbe()
         context.assessor = assessor or FakeAssessor()
         context.editor = editor or FakeEditor()
         created.append(context)
         source = copy_example(tmp_path, llm_review=True, name=f"example-llm-{len(created)}")
+        if reflection:
+            manifest = source / "curriculum.toml"
+            manifest.write_text(
+                manifest.read_text(encoding="utf-8") + '\n[[reflection]]\nid = "time_complexity"\n'
+                'prompt = "What is the time complexity?"\n'
+                '\n[[reflection]]\nid = "space_complexity"\n'
+                'prompt = "What is the space complexity?"\n',
+                encoding="utf-8",
+            )
         assert main(["enroll", str(source)], context=context) == 0
         context.settings = context.settings_store.load()
         return context
@@ -249,6 +264,41 @@ def test_a_passing_submit_records_the_attempt_evidence_card_history_and_progress
     assert "pass" in history
     assert main(["progress"], context=context) == 0
     assert "1/3 done" in plain(capsys.readouterr().out)
+
+
+def test_submit_asks_the_curriculum_complexity_questions_and_records_claims(
+    env: dict[str, str],
+    contexts: Callable[..., Context],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+) -> None:
+    assessor = FakeAssessor()
+    context = contexts(
+        assessor=assessor,
+        editor=FakeEditor(solution=CORRECT_SHOUT),
+        reflection=True,
+    )
+
+    feed(monkeypatch, "open", "submit", "O(n), one pass", "O(n), the set")
+    assert main([], context=context) == 0
+
+    output = plain(capsys.readouterr().out)
+    assert "before the review · 1/2" in output
+    assert "What is the time complexity?" in output
+    assert "before the review · 2/2" in output
+    assert "What is the space complexity?" in output
+
+    [request] = assessor.requests
+    assert request.claims == {
+        "time_complexity": "O(n), one pass",
+        "space_complexity": "O(n), the set",
+    }
+    connection = connect(Path(env["DOJO_DB_PATH"]))
+    try:
+        [row] = connection.execute("SELECT claims_json FROM attempts")
+    finally:
+        connection.close()
+    assert json.loads(row["claims_json"]) == request.claims
 
 
 def test_skipped_non_utf8_files_are_warned_about(

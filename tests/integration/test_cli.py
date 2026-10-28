@@ -249,15 +249,15 @@ def test_enroll_then_the_read_commands_then_unenroll(
 
     assert main(["progress"]) == 0
     output = plain(capsys.readouterr().out)
-    assert "Basics" in output
-    assert "Collections" in output
+    assert "basics" in output
+    assert "collections" in output
     assert "Shout" in output
-    assert "next" in output
-    assert "locked" in output
-    assert "0/3" in output
+    assert "← next up" in output
+    assert "🔒" in output
+    assert "0/3 done" in output
 
     assert main(["progress", "example"]) == 0
-    assert "Collections" in plain(capsys.readouterr().out)
+    assert "collections" in plain(capsys.readouterr().out)
 
     monkeypatch.setattr("builtins.input", lambda prompt="": "quit")
     assert main([]) == 0

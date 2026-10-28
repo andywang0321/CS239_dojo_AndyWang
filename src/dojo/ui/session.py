@@ -14,7 +14,7 @@ lazy from rich.table import Table
 
 from dojo.app.ports import CommandResult
 from dojo.app.submit import SubmissionResult
-from dojo.domain.catalog import Curriculum, Item
+from dojo.domain.catalog import Curriculum, Item, ReflectionQuestion
 from dojo.domain.learning import Card
 from dojo.domain.progress import Progress
 from dojo.ui.console import hint, panel
@@ -78,6 +78,14 @@ def nothing_to_practise(curriculum: Curriculum, progress: Progress) -> None:
             style="dim",
         ),
         title="done",
+    )
+
+
+def reflection_question(question: ReflectionQuestion, index: int, total: int) -> None:
+    prompt = question.id.replace("_", " ").title()
+    panel(
+        Group(Text(prompt, style="bold"), Text(""), Markdown(question.prompt)),
+        title=f"before the review · {index}/{total}",
     )
 
 

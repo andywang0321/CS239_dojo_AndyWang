@@ -204,6 +204,27 @@ the tutor answer: the never-solve boundary fails closed; one JSON retry is allow
 executable shapes are in `dojo/protocol/contracts.py`; prompts may be overridden, the
 shapes may not.
 
+### `[[reflection]]` (post-solve questions)
+
+```toml
+[[reflection]]
+id = "time_complexity"
+prompt = "What is the time complexity of your solution? State the Big-O bound and justify it."
+
+[[reflection]]
+id = "space_complexity"
+prompt = "What is the space complexity of your solution? State the Big-O bound and justify it."
+```
+
+These are the engine's structured Q&A: immediately after the student types `submit` and
+before assessment, dojo asks each prompt in order, in a small panel, and reads one line
+per answer. The answers are stored as the attempt's `claims` (`id -> answer`), sent to the
+assessors and the reviewer, and kept in the database with the attempt. A curriculum with
+no `[[reflection]]` asks nothing. An empty answer is recorded as an empty claim; the
+reviewer can therefore say the claim is missing. The answer never changes the grade by
+itself; a reviewer may point out a wrong or unjustified complexity, which is advisory.
+The NeetCode 150 curriculum declares the two complexity questions above.
+
 ### `[agents.*]` (phase 4; optional command added for automatic start)
 
 ```toml
