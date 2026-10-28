@@ -55,13 +55,11 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
         "DOJO_CURRICULA_DIR": str(tmp_path / "data" / "curricula"),
         "DOJO_DB_PATH": str(tmp_path / "data" / "dojo.db"),
         "HOME": str(tmp_path / "home"),
-        "VISUAL": "",
-        "EDITOR": "",
+        "DOJO_EDITOR": "",
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
-    for key in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
-        monkeypatch.delenv(key, raising=False)
+    monkeypatch.delenv("DOJO_API_KEY", raising=False)
     return values
 
 

@@ -11,9 +11,8 @@ from dojo.adapters.llm import build_chat
 from dojo.app.llm import Chat, ChatError, ChatMessage, ChatRequest
 from dojo.domain.settings import Settings
 
-DEEPSEEK_KEY = "deepseek-secret"
-OPENAI_KEY = "openai-secret"
-ENV = {"DEEPSEEK_API_KEY": DEEPSEEK_KEY, "OPENAI_API_KEY": OPENAI_KEY}
+KEY = "dojo-secret"
+ENV = {"DOJO_API_KEY": KEY}
 REQUEST = ChatRequest(
     purpose="reviewer",
     model="test-model",
@@ -55,7 +54,7 @@ def test_the_json_request_shape() -> None:
 
     assert request.method == "POST"
     assert str(request.url) == "https://api.deepseek.com/chat/completions"
-    assert request.headers["authorization"] == f"Bearer {DEEPSEEK_KEY}"
+    assert request.headers["authorization"] == f"Bearer {KEY}"
     assert request.headers["content-type"] == "application/json"
     assert request.extensions["timeout"]["read"] == 5.0
     assert json.loads(request.content) == {
@@ -68,7 +67,7 @@ def test_the_json_request_shape() -> None:
         "max_tokens": 512,
         "response_format": {"type": "json_object"},
     }
-    assert DEEPSEEK_KEY.encode() not in request.content
+    assert KEY.encode() not in request.content
     assert reply.text == '{"summary":"ok"}'
     assert reply.provider == "deepseek"
     assert reply.model == "deepseek-2026"
@@ -91,7 +90,7 @@ def test_text_mode_omits_the_json_response_format() -> None:
     assert "response_format" not in body
 
 
-def test_the_openai_provider_uses_its_own_url_and_key() -> None:
+def test_the_openai_provider_uses_its_own_url_and_the_one_key() -> None:
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -101,7 +100,7 @@ def test_the_openai_provider_uses_its_own_url_and_key() -> None:
     _chat(handler, provider="openai").complete(REQUEST)
 
     assert str(seen[0].url) == "https://api.openai.com/v1/chat/completions"
-    assert seen[0].headers["authorization"] == f"Bearer {OPENAI_KEY}"
+    assert seen[0].headers["authorization"] == f"Bearer {KEY}"
 
 
 def test_missing_usage_and_model_fall_back_cleanly() -> None:
@@ -135,13 +134,13 @@ def test_a_4xx_answer_is_not_retried(status: int) -> None:
 
 def test_an_error_body_is_truncated_and_the_key_is_redacted() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(401, text=f"{DEEPSEEK_KEY} {'x' * 800}")
+        return httpx.Response(401, text=f"{KEY} {'x' * 800}")
 
     with pytest.raises(ChatError) as caught:
         _chat(handler).complete(REQUEST)
 
     message = str(caught.value)
-    assert DEEPSEEK_KEY not in message
+    assert KEY not in message
     assert "[redacted]" in message
     assert len(message) < 400
 

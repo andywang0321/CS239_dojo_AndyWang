@@ -103,6 +103,15 @@ def test_an_unknown_model_key_falls_back_to_the_settings_model(tmp_path: Path) -
     assert spec.model == "fallback-model"
 
 
+def test_an_empty_models_table_uses_the_global_model(tmp_path: Path) -> None:
+    settings = Settings(model="provider-default-model")
+
+    spec = resolve_spec(_curriculum(tmp_path), "assist", settings)
+
+    assert settings.models == {}
+    assert spec.model == "provider-default-model"
+
+
 def test_a_default_implementation_uses_the_generic_prompt(tmp_path: Path) -> None:
     capabilities = {"instruct": Capability(impl="default")}
 

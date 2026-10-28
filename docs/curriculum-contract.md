@@ -116,8 +116,8 @@ declared tool, refuses enrollment.
 
 The child inherits the MCP SDK's safe default environment (`PATH`, `HOME`, `SHELL`, `TERM`,
 `USER`, `LOGNAME`) plus the package-manager cache settings `UV_CACHE_DIR`,
-`UV_PYTHON_INSTALL_DIR`, `XDG_CACHE_HOME` and `UV_OFFLINE` when set. **dojo's provider keys
-are never forwarded.** A curriculum that needs its own secrets reads them from its own
+`UV_PYTHON_INSTALL_DIR`, `XDG_CACHE_HOME` and `UV_OFFLINE` when set. **dojo's `DOJO_API_KEY`
+is never forwarded.** A curriculum that needs its own secrets reads them from its own
 environment or a local `.env`; a per-curriculum environment declaration is a later
 contract addition.
 

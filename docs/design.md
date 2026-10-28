@@ -48,8 +48,9 @@ import-graph promise.
 | terminal, editor invocation, history | owns | display words |
 | SQLite schema, migrations | owns | no access |
 
-The editor stays in dojo: `dojo` opens the workspace with the user's `$EDITOR` (or the
-editor configured in settings). dojo does not generate IDE-specific configuration.
+The editor stays in dojo: `dojo` opens the workspace with `[editor].command` from
+settings, and `DOJO_EDITOR` overrides it for one shell. `$EDITOR` and `$VISUAL` are not
+read. dojo does not generate IDE-specific configuration.
 
 ## 3. The command surface
 
@@ -185,10 +186,10 @@ runtime         config, composition root, CLI, process lifecycle
 
 ## 7. Agent runtime
 
-dojo owns the model gateway: provider selection, API keys from the environment, model
-role mapping, timeouts, one retry, token/latency provenance, and a mock backend. Curricula
-never see a key. A2A agents use their own provider configuration and report their own
-provenance.
+dojo owns the model gateway: one global provider selection, the single `DOJO_API_KEY`
+from the environment, optional per-role model overrides over the provider's default model,
+timeouts, one retry, token/latency provenance, and a mock backend. Curricula never see a
+key. A2A agents use their own provider configuration and report their own provenance.
 
 Built-in agents are prompt-assembled, not tool-calling loops. The tutor and teacher see
 the context dojo chooses; the reviewer gets the submission and evidence. If a capability

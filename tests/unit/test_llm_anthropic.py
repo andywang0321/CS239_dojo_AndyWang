@@ -12,7 +12,7 @@ from dojo.app.llm import Chat, ChatError, ChatMessage, ChatRequest
 from dojo.domain.settings import Settings
 
 KEY = "anthropic-secret"
-ENV = {"ANTHROPIC_API_KEY": KEY}
+ENV = {"DOJO_API_KEY": KEY}
 REQUEST = ChatRequest(
     purpose="reviewer",
     model="claude-test",

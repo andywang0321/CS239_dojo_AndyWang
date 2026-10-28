@@ -190,7 +190,7 @@ def test_server_env_forwards_only_the_package_manager_allowlist(
     }
     for name, value in allowed.items():
         monkeypatch.setenv(name, value)
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "do-not-leak")
+    monkeypatch.setenv("DOJO_API_KEY", "do-not-leak")
 
     assert _server_env() == allowed
 

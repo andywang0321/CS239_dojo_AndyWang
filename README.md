@@ -24,6 +24,9 @@ dojo unenroll <curriculum>      pause an enrollment; history stays
 dojo settings                   open the config file in your editor
 ```
 
+`dojo settings` and `open` launch `[editor].command` from settings; export `DOJO_EDITOR`
+to override it for one shell. `$EDITOR` and `$VISUAL` are not read.
+
 Inside a session:
 
 ```
@@ -52,27 +55,36 @@ the queue. A due card is served as a re-solve warm-up and reviews the card.
 ## The model gateway
 
 The LLM capabilities (tutor, teacher, the fallback reviewer and auditor) run on DeepSeek,
-OpenAI, Anthropic or the offline mock. Configure the provider in `dojo settings`:
+OpenAI, Anthropic or the offline mock. One provider serves the whole engine and every
+curriculum; choose it in `dojo settings`:
 
 ```toml
 [llm]
 provider = "deepseek"          # deepseek | openai | anthropic | mock
-model = "deepseek-chat"
+model = "deepseek-chat"        # defaults: deepseek-chat, gpt-4.1-mini,
+                               # claude-sonnet-4-5, mock
 # base_url = "http://localhost:11434/v1"   # any OpenAI-compatible server
 # the mock provider needs neither key nor base_url
 
+# Optional per-role overrides; each falls back to [llm].model.
 [models]
-tutor = "deepseek-chat"
-teacher = "deepseek-chat"
-reviewer = "deepseek-chat"
-auditor = "deepseek-chat"
+# tutor = "deepseek-chat"
 ```
 
-Keys come from `DEEPSEEK_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`; they never
-enter the settings file. A missing key never blocks `dojo`, `check` or `submit`: the
-agents report that they are unavailable, and the practice loop continues. The example
-curriculum ships the tutor/teacher/leak/reviewer prompts and an ordered hint policy; a
-curriculum can omit them and get the engine's generic defaults.
+The only key is `DOJO_API_KEY`; whose key it is follows the global provider. It never
+enters the settings file and is never forwarded to a curriculum's MCP server. A missing
+key never blocks `dojo`, `check` or `submit`: the agents report that they are unavailable,
+and the practice loop continues. The example curriculum ships the tutor/teacher/leak/
+reviewer prompts and an ordered hint policy; a curriculum can omit them and get the
+engine's generic defaults.
+
+Per-curriculum settings live in the same file. dojo preserves `[curricula.<id>]` tables
+without interpreting them, and the curriculum's own A2A reviewer reads them:
+
+```toml
+[curricula.neetcode-150.reviewer]
+model = "claude-sonnet-4-5"
+```
 
 ## The A2A reviewer
 

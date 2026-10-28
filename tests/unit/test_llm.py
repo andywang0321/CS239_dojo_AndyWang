@@ -10,15 +10,17 @@ import httpx
 import pytest
 
 from dojo.adapters.llm import MockChat, build_chat
+from dojo.adapters.llm.providers import (
+    API_KEY_ENV,
+    MOCK_DEFAULT_MODEL,
+    PROVIDERS,
+    default_model_for,
+)
 from dojo.app.llm import Chat, ChatError, ChatMessage, ChatRequest
 from dojo.domain.settings import Settings
 from dojo.protocol.contracts import ReviewResult
 
-KEYS = {
-    "DEEPSEEK_API_KEY": "deepseek-secret",
-    "OPENAI_API_KEY": "openai-secret",
-    "ANTHROPIC_API_KEY": "anthropic-secret",
-}
+KEYS = {"DOJO_API_KEY": "dojo-secret"}
 REQUEST = ChatRequest(
     purpose="tutor",
     model="test-model",
@@ -52,27 +54,35 @@ def _ok(_request: httpx.Request) -> httpx.Response:
     )
 
 
-@pytest.mark.parametrize(
-    ("provider", "key_env"),
-    [
-        ("deepseek", "DEEPSEEK_API_KEY"),
-        ("openai", "OPENAI_API_KEY"),
-        ("anthropic", "ANTHROPIC_API_KEY"),
-    ],
-)
-def test_a_missing_key_is_a_typed_error(provider: str, key_env: str) -> None:
+@pytest.mark.parametrize("provider", ["deepseek", "openai", "anthropic"])
+def test_a_missing_key_is_a_typed_error(provider: str) -> None:
     with pytest.raises(ChatError) as caught:
         build_chat(Settings(provider=provider), env={})
 
+    message = str(caught.value)
     assert caught.value.network is False
     assert caught.value.status is None
-    assert key_env in str(caught.value)
-    assert "mock" in str(caught.value)
+    assert message.startswith("DOJO_API_KEY is not set")
+    assert "mock" in message
 
 
 def test_a_blank_key_is_missing() -> None:
-    with pytest.raises(ChatError, match="DEEPSEEK_API_KEY"):
-        build_chat(Settings(provider="deepseek"), env={"DEEPSEEK_API_KEY": "   "})
+    with pytest.raises(ChatError, match="DOJO_API_KEY is not set"):
+        build_chat(Settings(provider="deepseek"), env={"DOJO_API_KEY": "   "})
+
+
+def test_provider_specific_keys_are_not_read() -> None:
+    env = {
+        "DEEPSEEK_API_KEY": "deepseek-secret",
+        "OPENAI_API_KEY": "openai-secret",
+        "ANTHROPIC_API_KEY": "anthropic-secret",
+        "DOJO_DEEPSEEK_API_KEY": "dojo-deepseek-secret",
+    }
+
+    with pytest.raises(ChatError, match="DOJO_API_KEY is not set") as caught:
+        build_chat(Settings(provider="deepseek"), env=env)
+
+    assert "deepseek-secret" not in str(caught.value)
 
 
 def test_an_unknown_provider_is_a_typed_error() -> None:
@@ -82,6 +92,30 @@ def test_an_unknown_provider_is_a_typed_error() -> None:
     assert caught.value.network is False
     assert "nope" in str(caught.value)
     assert "mock" in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("provider", "model"),
+    [
+        ("deepseek", "deepseek-chat"),
+        ("openai", "gpt-4.1-mini"),
+        ("anthropic", "claude-sonnet-4-5"),
+        ("mock", "mock"),
+    ],
+)
+def test_each_provider_table_entry_has_its_default_model(provider: str, model: str) -> None:
+    assert default_model_for(provider) == model
+    if provider != "mock":
+        assert PROVIDERS[provider].default_model == model
+
+
+def test_an_unknown_provider_has_no_default_model() -> None:
+    assert default_model_for("nope") is None
+
+
+def test_the_one_key_and_the_mock_defaults_are_named() -> None:
+    assert API_KEY_ENV == "DOJO_API_KEY"
+    assert MOCK_DEFAULT_MODEL == "mock"
 
 
 def test_the_mock_provider_needs_no_key() -> None:
@@ -164,7 +198,7 @@ def test_the_openai_wire_uses_the_provider_default_base(provider: str, url: str)
 
 
 def test_env_defaults_to_the_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "process-secret")
+    monkeypatch.setenv("DOJO_API_KEY", "process-secret")
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -191,7 +225,7 @@ def test_building_a_gateway_does_not_import_httpx_until_a_call() -> None:
         "import sys\n"
         "from dojo.adapters.llm import build_chat\n"
         "from dojo.domain.settings import Settings\n"
-        "build_chat(Settings(provider='deepseek'), env={'DEEPSEEK_API_KEY': 'secret'})\n"
+        "build_chat(Settings(provider='deepseek'), env={'DOJO_API_KEY': 'secret'})\n"
         "assert 'httpx' not in sys.modules\n"
     )
 
