@@ -1,7 +1,7 @@
 # dojo — design
 
-Status: approved 2026-10-27. Phases 1-4 are complete; phase 5 (the NeetCode curriculum) is
-in progress. This document is the reference the phase plans and subagent briefs build on.
+Status: approved 2026-10-27. Phases 1-5 are complete; phase 6 (the cutover) is next. This
+document is the reference the phase plans and subagent briefs build on.
 
 ## 1. What dojo is
 

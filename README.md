@@ -7,10 +7,10 @@ interface. A **curriculum** supplies the subject — content, evaluation, measur
 prompts and policy — as a separate repository, named `<curriculum-id>.dojo` (the new
 NeetCode curriculum is `neetcode-150.dojo`).
 
-> **Status: phase 5 in progress (the NeetCode curriculum).** The engine (phases 1-4) is
-> complete; the private curriculum `neetcode-150.dojo` is being ported against it. Phase 6
-> is the cutover. The old engine in `../dojo` is the reference; this checkout is the
-> rebuild.
+> **Status: phase 5 complete (the NeetCode curriculum).** The engine (phases 1-4) and the
+> private curriculum `neetcode-150.dojo` are complete: 18 patterns, 157 items, the private
+> evaluator server, the A2A reviewer, the prompts/hints and the manual runbook. Phase 6 is
+> the cutover. The old engine in `../dojo` is the reference; this checkout is the rebuild.
 
 ## Commands
 
@@ -130,7 +130,8 @@ The design is in [`docs/design.md`](docs/design.md), the curriculum format in
 [`curriculum-kit/example/`](curriculum-kit/example/) if you are writing a curriculum; it
 ships a real MCP evaluator server, private cases, agent prompts and an A2A review, with
 [`curriculum-kit/a2a-reviewer/`](curriculum-kit/a2a-reviewer/) as the reference agent.
-The full NeetCode curriculum lives in `../neetcode-150.dojo`.
+The full NeetCode curriculum lives in `../neetcode-150.dojo`; its manual end-to-end
+runbook is [`../neetcode-150.dojo/docs/runbook.md`](../neetcode-150.dojo/docs/runbook.md).
 
 ## What lives where
 

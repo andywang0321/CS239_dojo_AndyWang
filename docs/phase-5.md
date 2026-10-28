@@ -1,7 +1,7 @@
 # Phase 5 — the NeetCode 150 curriculum
 
-Status: in progress 2026-10-27. This is the phase plan; the curriculum repository holds the
-detailed content inventory in
+Status: complete 2026-10-27. This is the phase plan and record; the curriculum repository
+holds the detailed content inventory in
 [`../neetcode-150.dojo/docs/port-plan.md`](../neetcode-150.dojo/docs/port-plan.md).
 
 ## 1. Goal
@@ -127,3 +127,32 @@ The cutover: back up the old `dojo` and old curriculum, rename the rebuild, forc
 new engine over the old `dojo`, rename the new curriculum repository to its final name,
 start the fresh single-user database, and discard the old history. That is a separate,
 explicitly destructive step; the phase-5 runbook is the gate.
+
+## 8. Landing
+
+Phase 5 landed 2026-10-27. The curriculum repo is `neetcode-150.dojo` (18 patterns, 157
+items, 152 active + 5 retired), with the private evaluator server, prompts/hints, the
+P5-C A2A reviewer at `127.0.0.1:8766` and [`docs/runbook.md`](../neetcode-150.dojo/docs/runbook.md).
+
+- Curriculum: **346 tests** (223 curriculum + 123 reviewer), clean `ruff`/`format`/`ty`.
+- Engine: **493 tests**, clean `ruff`/`ty`; one pre-existing docs-only format lint remains.
+- Reference A2A agent: **17 tests**.
+- Real integration: enrollment probed the six MCP tools and the A2A `review` skill;
+  `contains_duplicate` passed tutor → `learn`/teacher → `practice` → `check` → `submit`
+  (tests 26/26, oracle 26/26, complexity 1.17x, style pass, grade 3, card +2 days) and
+  the P5-C review stored as `reviews.agent=reviewer/review` with an `a2a` `ai_calls` row;
+  a predicate item (`encode_and_decode_strings`) passed its private checker; reviewer-down
+  at enroll failed closed, reviewer-down at review kept the attempt and printed
+  `review unavailable`; no-LLM-key and blocked-auditor paths withheld safely.
+- The full corpus resolves (157 items/paths) and the offline suite loads all 157 private
+  assessment modules; a full 157 submission run was not repeated.
+
+Deviations recorded in the curriculum README/port plan: predicate visible checks print
+`0 of 5` by design (private cases pass 26/26); `valid_palindrome`'s advisory complexity
+`partial` leaves grade 3; style timeout is 60 (the core's `EvaluatorConfig.style_timeout`);
+the sample was two end-to-end items plus failure paths, not all 157 submissions.
+
+Phase 6 is the explicitly destructive cutover: back up the old engine/curriculum, rename
+the rebuild, force-push, rename the curriculum repo to its final name, start a fresh
+single-user database and discard the old history. The runbook is the gate; the cutover
+itself is not run by phase 5.
