@@ -1,6 +1,6 @@
 # Phase 4 — the A2A reviewer
 
-Status: in progress 2026-10-27. This is the work plan for the fourth slice of the rebuild.
+Status: complete 2026-10-27. This is the work plan and record for the fourth slice of the rebuild.
 
 ## 1. Goal
 
@@ -253,3 +253,51 @@ losing the attempt; the LLM review path is still tested; all checks pass.
   card and verifies the skill, failing closed if it moved.
 - **Provenance.** An A2A call is recorded as `provider = "a2a"`, model
   `agent/skill`; it is not an LLM call and never evidence.
+
+## 12. Landing
+
+Phase 4 landed 2026-10-27 with `main` at 493 passing tests plus the reference agent's 17
+tests in its own project; `ruff`, `ruff format` and `ty` are clean in both. The real demo
+used the reference agent, the real example MCP server, a real SQLite store and a fake
+editor:
+
+```text
+dojo enroll .scratch/p4-demo/example
+Enrolled dojo example (example) · 3 items · active: yes   # card + MCP probes
+
+dojo> check
+check exited 0
+dojo> submit
+Grade: 3 (pass) · Next review: in 2 days
+review · advisory, the grade stands
+Summary: Review of shout in example: grade 3 (pass); 1 of 1 evaluator reports passed.
+Strengths: tests passed with machine assurance: 5/5 private cases passed
+Next steps: Move on to the next item; the recorded grade stands.
+Quality: 0.80/1
+```
+
+The database recorded one `reviews` row with `agent = "reviewer/review"`, one `ai_calls`
+row (`reviewer` / `a2a` / `reviewer/review`, 64-char request SHA, 51 ms, null tokens), the
+attempt (`shout`, grade 3, pass), the card (reps 1, stability 2.4, difficulty 4.93), the
+evidence (`tests`/machine/pass) and the persisted `curricula.agents_json`
+(`{"reviewer":{"url":"http://127.0.0.1:8765/"}}`). The agent log showed the enrollment
+card GET, the review card GET and one JSON-RPC POST 200.
+
+The failure paths are covered and were verified live:
+
+- agent down at enrollment: enrollment fails with a card error, keeps the installed files,
+  saves/enrolls nothing;
+- enrolled while up, then stopped before submit: grade/card/attempt are recorded,
+  `review unavailable` is printed and no `reviews`/`ai_calls` row is written;
+- missing skill: enrollment fails with the available skills, after exactly one card fetch.
+
+The schema is v4 (`curricula.agents_json`, additive v3->v4); the A2A client, enrollment
+probe, review routing and provenance are in the engine; the example's canonical review is
+A2A; the phase-3 LLM review is still tested through a temporary `impl = "llm"` copy.
+
+Deliberate remainders: A2A is implemented only for `review`; there is no remote auth,
+card signature, streaming UI, push notification or multi-turn task; the shipped agent is
+a deterministic protocol reference, not the NeetCode reviewer; the review UI keeps the
+phase-3 advisory line while `Review.agent` carries `reviewer/review`; the real A2A test is
+loopback-only with a cold-cache caveat; the 180 s timeout path is unit-tested, not
+end-to-end. Phase 5 is the NeetCode-150 curriculum port, reusing this contract and agent.
