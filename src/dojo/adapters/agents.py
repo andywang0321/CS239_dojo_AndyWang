@@ -23,7 +23,7 @@ from dojo.domain.catalog import Agent, Curriculum
 
 CARD_PATH = ".well-known/agent-card.json"
 PROBE_TIMEOUT_SECONDS = 0.5
-DEFAULT_STARTUP_TIMEOUT_SECONDS = 30.0
+DEFAULT_STARTUP_TIMEOUT_SECONDS = 60.0
 STOP_TIMEOUT_SECONDS = 5.0
 _MAX_OUTPUT = 2_000
 
