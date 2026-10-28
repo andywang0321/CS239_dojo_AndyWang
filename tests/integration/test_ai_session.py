@@ -29,7 +29,7 @@ from dojo.protocol.contracts import (
 )
 from dojo.runtime.cli import main
 from dojo.runtime.compose import Context, build_context
-from integration.support import copy_example
+from integration.support import copy_example, plain
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
@@ -88,7 +88,8 @@ class FakeEditor:
     def open(self, path: Path) -> None:
         self.opened.append(path)
         if self.solution is not None:
-            (path / "solution.py").write_text(self.solution, encoding="utf-8")
+            target = path if path.suffix else path / "solution.py"
+            target.write_text(self.solution, encoding="utf-8")
 
 
 class ScriptedChat:
@@ -274,7 +275,7 @@ def test_a_tutor_answer_is_delivered_stored_and_advances_the_level(
     feed(monkeypatch, "why does a set help here?", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "tutor · level 0 (articulate)" in output
     assert "Which collection would drop the repeats?" in output
     [request, audit] = chat.requests
@@ -298,6 +299,23 @@ def test_a_tutor_answer_is_delivered_stored_and_advances_the_level(
         assert call[8]
 
 
+def test_the_tutor_sees_the_current_solution(
+    contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chat = ScriptedChat(
+        text_reply("Your set check is the right shape."),
+        json_reply({"verdict": "allow"}),
+    )
+    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT))
+
+    feed(monkeypatch, "open", "why does a set help here?", "quit")
+    assert main([], context=context) == 0
+
+    sent = contents(chat)
+    assert CORRECT_SHOUT in sent
+    assert "Student's current solution (solution.py)" in sent
+
+
 def test_a_blocked_answer_is_withheld_and_the_level_is_unchanged(
     contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
@@ -310,7 +328,7 @@ def test_a_blocked_answer_is_withheld_and_the_level_is_unchanged(
     feed(monkeypatch, "Just give me the answer", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "tutor · withheld" in output
     assert "reveals the answer" in output
     assert "hint level is unchanged" in output
@@ -333,7 +351,7 @@ def test_a_malformed_audit_withholds_and_says_the_leak_check_failed(
     feed(monkeypatch, "any hint?", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "tutor · withheld (leak check failed)" in output
     assert "leak check failed" in output
     assert "hint level is unchanged" in output
@@ -351,10 +369,10 @@ def test_a_gateway_error_does_not_block_check_or_submit(
     chat = ScriptedChat(ChatError("the gateway is down"), ChatError("the gateway is down"))
     context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
-    feed(monkeypatch, "any hint?", "check", "submit")
+    feed(monkeypatch, "open", "any hint?", "check", "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "tutor is unavailable: the gateway is down" in output
     assert "check exited 0" in output
     assert "Grade: 3 (pass)" in output
@@ -373,7 +391,7 @@ def test_an_unavailable_tutor_capability_prints_and_keeps_the_session(
     feed(monkeypatch, "any hint?", "check", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "AI unavailable" in output
     assert "not available in this phase" in output
     assert "check exited" in output
@@ -390,15 +408,15 @@ def test_learn_asks_the_teacher_and_practice_starts_a_fresh_session(
     prompts = feed(monkeypatch, "learn", "what is a hash table?", "practice", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "learn · dojo example · Basics" in output
     assert "Warm up with strings and loops." in output
     assert "teacher · Basics" in output
     assert "A hash table maps keys to values through a hash." in output
     assert "Starting a fresh practice session." in output
-    assert "Learn commands:" in output
-    assert "never sees this exercise" in output
-    assert prompts.count("learn> ") == 2
+    assert "practice · done · quit · help" in output
+    assert "learn> " in output
+    assert prompts == [""] * 4
 
     [request] = chat.requests
     assert request.purpose == "teacher"
@@ -431,7 +449,7 @@ def test_the_teacher_summary_reports_progress_and_no_item_material(
     feed(monkeypatch, "learn", "teach me the topic", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "1/3 exercises done. Recent grades, newest first: 3/4." in output
     teacher_context = "\n".join(message.content for message in chat.requests[-1].messages)
     assert "1/3 exercises done" in teacher_context
@@ -451,10 +469,10 @@ def test_learn_with_an_unavailable_teacher_does_not_abandon_the_session(
     feed(monkeypatch, "learn", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "AI unavailable" in output
     assert "not available in this phase" in output
-    assert "learn ·" not in output
+    assert "learn · dojo example" not in output
     assert ai_calls(env) == []
     [(_, status, _)] = sessions(env)
     assert status == "abandoned"
@@ -469,7 +487,7 @@ def test_a_failed_teacher_call_keeps_the_learn_loop(
     feed(monkeypatch, "learn", "first question", "second question", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "teacher unavailable: the teacher is unavailable: teacher down" in output
     assert "A primer after all." in output
     [call] = ai_calls(env)
@@ -493,7 +511,7 @@ def test_eof_in_the_learn_loop_exits_normally(
     monkeypatch.setattr("builtins.input", fake_input)
     assert main([], context=context) == 0
 
-    assert "Left learn." in capsys.readouterr().out
+    assert "Left learn." in plain(capsys.readouterr().out)
     [(_, status, _)] = sessions(env)
     assert status == "abandoned"
 
@@ -526,14 +544,14 @@ def test_a_valid_review_is_stored_rendered_and_advisory(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Grade: 3 (pass)" in output
     assert "review · advisory, the grade stands" in output
     assert "A clear solution." in output
     assert "readable" in output
     assert "name the helper" in output
     assert "try a set for dedupe" in output
-    assert "Quality: 0.75/1" in output
+    assert "Quality." in output and "0.75 / 1" in output
 
     [(attempt_id, agent, content)] = rows(env, "SELECT attempt_id, agent, content FROM reviews")
     [(stored_attempt_id,)] = rows(env, "SELECT attempt_id FROM attempts")
@@ -555,7 +573,7 @@ def test_an_invalid_review_stores_nothing_and_keeps_the_attempt(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Grade: 3 (pass)" in output
     assert "review unavailable: the review is unusable" in output
     assert "invalid review JSON" in output
@@ -575,7 +593,7 @@ def test_an_unavailable_reviewer_prints_and_stores_nothing(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Grade: 3 (pass)" in output
     assert "review unavailable" in output
     assert "not available in this phase" in output
@@ -593,10 +611,10 @@ def test_an_a2a_review_is_requested_stored_and_advisory(
     context.a2a = fake
     use_a2a_review(context)
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "open", "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Grade: 3 (pass)" in output
     assert "review · advisory, the grade stands" in output
     assert "A clear solution." in output
@@ -610,7 +628,7 @@ def test_an_a2a_review_is_requested_stored_and_advisory(
     assert "upper case" in request.statement
     files = {file.path: file.content for file in request.files}
     assert files["solution.py"] == CORRECT_SHOUT
-    assert "check.py" in files
+    assert "check.py" not in files
     assert [(item.evaluator, item.assurance, item.outcome) for item in request.evidence] == [
         ("tests", "machine", "pass")
     ]
@@ -644,7 +662,7 @@ def test_an_a2a_review_failure_keeps_the_attempt_and_stores_nothing(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Grade: 3 (pass)" in output
     assert "review unavailable: the agent is down" in output
     assert rows(env, "SELECT attempt_id FROM reviews") == []
@@ -665,7 +683,7 @@ def test_an_a2a_review_without_a_declared_agent_degrades(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "review unavailable" in output
     assert "unknown agent 'ghost'" in output
     assert fake.calls == []
@@ -686,7 +704,7 @@ def test_an_a2a_review_without_a_skill_degrades(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "review unavailable" in output
     assert "declares no skill" in output
     assert fake.calls == []
@@ -746,12 +764,13 @@ def test_the_mock_provider_runs_the_demo_end_to_end(
         "learn",
         "what is a hash table?",
         "practice",
+        "open",
         "check",
         "submit",
     )
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "tutor · level 0 (articulate)" in output
     assert TUTOR_ANSWER in output
     assert "learn · dojo example · Basics" in output

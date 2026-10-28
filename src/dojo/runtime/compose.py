@@ -1,9 +1,11 @@
 """The composition root: the one place concrete adapters are constructed."""
 
+import sqlite3
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from dojo.adapters.a2a import A2AClientAdapter
+from dojo.adapters.agents import LocalAgentHost
 from dojo.adapters.editor import SystemEditor
 from dojo.adapters.installer import CurriculumInstaller
 from dojo.adapters.llm import build_chat
@@ -14,6 +16,7 @@ from dojo.adapters.workspace import WorkbenchWorkspace
 from dojo.app.a2a import A2AReviewer, AgentProbe
 from dojo.app.llm import Chat, ChatError, ChatReply, ChatRequest
 from dojo.app.ports import (
+    AgentHost,
     Assessor,
     Editor,
     Installer,
@@ -37,6 +40,7 @@ class Context:
     assessor: Assessor
     probe: ToolProbe
     agent_probe: AgentProbe
+    agent_host: AgentHost
     a2a: A2AReviewer
     chat: Chat
     close: Callable[[], None]
@@ -81,6 +85,7 @@ def build_context(
         raise
     mcp = McpAssessor()
     a2a = A2AClientAdapter()
+    agent_host = LocalAgentHost(env)
     return Context(
         repo=SqliteRepo(connection),
         settings_store=settings_store,
@@ -91,9 +96,10 @@ def build_context(
         assessor=mcp,
         probe=mcp,
         agent_probe=a2a,
+        agent_host=agent_host,
         a2a=a2a,
         chat=_chat(settings),
-        close=connection.close,
+        close=_close(connection, agent_host),
     )
 
 
@@ -113,3 +119,13 @@ def _create_directories(paths: Paths) -> None:
         paths.workbench_dir,
     ):
         directory.mkdir(parents=True, exist_ok=True)
+
+
+def _close(connection: sqlite3.Connection, agent_host: AgentHost) -> Callable[[], None]:
+    def close() -> None:
+        try:
+            agent_host.stop()
+        finally:
+            connection.close()
+
+    return close

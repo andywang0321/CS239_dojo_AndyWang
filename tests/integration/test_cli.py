@@ -19,6 +19,7 @@ from dojo.protocol.contracts import ReviewRequest, ReviewResult
 from dojo.runtime import cli
 from dojo.runtime.cli import main
 from dojo.runtime.compose import Context, build_context
+from integration.support import compact, plain
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
@@ -105,6 +106,18 @@ class FakeA2A:
         )
 
 
+class FakeAgentHost:
+    def __init__(self) -> None:
+        self.ensured: list[str] = []
+
+    def ensure(self, curriculum: Curriculum) -> str | None:
+        self.ensured.append(curriculum.id)
+        return None
+
+    def stop(self) -> None:
+        pass
+
+
 @dataclass
 class FakeProbe:
     """A `ToolProbe` double; enrollment tests must not start the real example server."""
@@ -113,6 +126,7 @@ class FakeProbe:
     error: Exception | None = None
     calls: list[str] = field(default_factory=list)
     agents: FakeA2A = field(default_factory=FakeA2A)
+    host: FakeAgentHost = field(default_factory=FakeAgentHost)
 
     def tools(self, curriculum: Curriculum) -> frozenset[str]:
         self.calls.append(curriculum.id)
@@ -134,6 +148,7 @@ def fake_probe(env: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> FakeProb
         context.probe = probe
         context.agent_probe = probe.agents
         context.a2a = probe.agents
+        context.agent_host = probe.host
         return context
 
     monkeypatch.setattr(cli, "build_context", build_with_probe)
@@ -170,7 +185,7 @@ def test_help_lists_the_six_subcommands_and_the_daily_entrypoint(capsys) -> None
         main(["--help"])
 
     assert exit_info.value.code == 0
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     for command in ("progress", "history", "curricula", "enroll", "unenroll", "settings"):
         assert command in output
     assert "daily entrypoint" in output
@@ -181,27 +196,27 @@ def test_version_is_printed(capsys) -> None:
         main(["--version"])
 
     assert exit_info.value.code == 0
-    assert "dojo 0.1.0" in capsys.readouterr().out
+    assert "dojo 0.1.0" in plain(capsys.readouterr().out)
 
 
 def test_nothing_enrolled_points_at_dojo_enroll(env: dict[str, str], capsys) -> None:
     assert main([]) == 0
-    assert "dojo enroll" in capsys.readouterr().out
+    assert "dojo enroll" in plain(capsys.readouterr().out)
 
     assert main(["progress"]) == 0
-    assert "dojo enroll" in capsys.readouterr().out
+    assert "dojo enroll" in plain(capsys.readouterr().out)
 
     assert main(["curricula"]) == 0
-    assert "No curricula enrolled" in capsys.readouterr().out
+    assert "No curricula enrolled" in plain(capsys.readouterr().out)
 
     assert main(["history"]) == 0
-    assert "No sessions yet." in capsys.readouterr().out
+    assert "No sessions yet." in plain(capsys.readouterr().out)
 
     assert main(["history", "--limit", "5"]) == 0
-    assert "No sessions yet." in capsys.readouterr().out
+    assert "No sessions yet." in plain(capsys.readouterr().out)
 
     assert main(["progress", "unknown"]) == 1
-    assert "Unknown curriculum" in capsys.readouterr().out
+    assert "Unknown curriculum" in plain(capsys.readouterr().out)
 
 
 def test_enroll_then_the_read_commands_then_unenroll(
@@ -211,13 +226,14 @@ def test_enroll_then_the_read_commands_then_unenroll(
     capsys,
 ) -> None:
     assert main(["enroll", str(EXAMPLE)]) == 0
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "dojo example" in output
     assert "example" in output
     assert "items: 3" in output
-    assert str(EXAMPLE.resolve()) in output
+    assert str(EXAMPLE.resolve()) in compact(output)
     assert fake_probe.calls == ["example"]
     assert fake_probe.agents.calls == ["reviewer"]
+    assert fake_probe.host.ensured == ["example"]
 
     link = data_dir(env) / "curricula" / "example"
     assert link.is_symlink()
@@ -225,14 +241,14 @@ def test_enroll_then_the_read_commands_then_unenroll(
     assert TomlSettingsStore(settings_file(env)).load().active_curriculum == "example"
 
     assert main(["curricula"]) == 0
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "*" in output
     assert "example" in output
     assert "dojo example" in output
     assert "3" in output
 
     assert main(["progress"]) == 0
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Basics" in output
     assert "Collections" in output
     assert "Shout" in output
@@ -241,24 +257,23 @@ def test_enroll_then_the_read_commands_then_unenroll(
     assert "0/3" in output
 
     assert main(["progress", "example"]) == 0
-    assert "Dedupe" in capsys.readouterr().out
+    assert "Collections" in plain(capsys.readouterr().out)
 
     monkeypatch.setattr("builtins.input", lambda prompt="": "quit")
     assert main([]) == 0
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "dojo example" in output
     assert "Shout" in output
-    assert "workspace:" in output
     assert "submit" in output
     assert "Nothing recorded." in output
     sessions = list((data_dir(env) / "workbench" / "example" / "shout").iterdir())
     assert len(sessions) == 1
 
     assert main(["history"]) == 0
-    assert "No sessions yet." in capsys.readouterr().out
+    assert "No sessions yet." in plain(capsys.readouterr().out)
 
     assert main(["unenroll", "example"]) == 0
-    assert "Unenrolled example" in capsys.readouterr().out
+    assert "Unenrolled example" in plain(capsys.readouterr().out)
     assert TomlSettingsStore(settings_file(env)).load().active_curriculum is None
 
     with open_repo(env) as repo:
@@ -271,22 +286,22 @@ def test_enroll_then_the_read_commands_then_unenroll(
 
     assert link.exists()
     assert main(["curricula"]) == 0
-    assert "No curricula enrolled" in capsys.readouterr().out
+    assert "No curricula enrolled" in plain(capsys.readouterr().out)
     assert main([]) == 0
-    assert "dojo enroll" in capsys.readouterr().out
+    assert "dojo enroll" in plain(capsys.readouterr().out)
 
 
 def test_unknown_or_already_unenrolled_curriculum_returns_one(
     env: dict[str, str], fake_probe: FakeProbe, capsys
 ) -> None:
     assert main(["unenroll", "nope"]) == 1
-    assert "unknown curriculum" in capsys.readouterr().out
+    assert "unknown curriculum" in plain(capsys.readouterr().out)
 
     assert main(["enroll", str(EXAMPLE)]) == 0
     capsys.readouterr()
     assert main(["unenroll", "example"]) == 0
     assert main(["unenroll", "example"]) == 1
-    assert "not enrolled" in capsys.readouterr().out
+    assert "not enrolled" in plain(capsys.readouterr().out)
 
 
 def test_an_invalid_manifest_returns_one_and_leaves_no_install(
@@ -298,7 +313,7 @@ def test_an_invalid_manifest_returns_one_and_leaves_no_install(
 
     assert main(["enroll", str(source)]) == 1
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "error:" in output
     assert "missing required key" in output
     assert list((data_dir(env) / "curricula").iterdir()) == []
@@ -317,7 +332,7 @@ def test_an_invalid_git_manifest_discards_the_clone(
 
     assert main(["enroll", bare.as_uri()]) == 1
 
-    assert "error:" in capsys.readouterr().out
+    assert "error:" in plain(capsys.readouterr().out)
     assert list((data_dir(env) / "curricula").iterdir()) == []
     assert bare.is_dir()
 
@@ -333,7 +348,7 @@ def test_a_git_enrollment_stores_paths_in_the_installed_root(
     assert installed.is_dir()
     assert not installed.is_symlink()
     assert (installed / "curriculum.toml").is_file()
-    assert str(installed.resolve()) in capsys.readouterr().out
+    assert str(installed.resolve()) in compact(capsys.readouterr().out)
     assert not [path for path in (data_dir(env) / "curricula").iterdir() if ".tmp-" in path.name]
 
     with open_repo(env) as repo:
@@ -400,7 +415,7 @@ def test_enrollment_refuses_a_server_missing_an_evaluator_tool(
 
     assert main(["enroll", str(EXAMPLE)]) == 1
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "error:" in output
     assert "tests.run" in output
     assert "not enrolled" in output
@@ -417,7 +432,7 @@ def test_enrollment_reports_a_probe_error_without_enrolling(
 
     assert main(["enroll", str(EXAMPLE)]) == 1
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "error:" in output
     assert "the server did not start" in output
     assert "cannot verify" in output
@@ -432,7 +447,7 @@ def test_enrollment_verifies_an_a2a_capability_card(
     assert main(["enroll", str(EXAMPLE)]) == 0
 
     assert fake_probe.agents.calls == ["reviewer"]
-    assert "Enrolled" in capsys.readouterr().out
+    assert "Enrolled" in plain(capsys.readouterr().out)
     with open_repo(env) as repo:
         curriculum = repo.curriculum("example")
         assert curriculum is not None
@@ -446,7 +461,7 @@ def test_enrollment_refuses_an_agent_missing_the_skill(
 
     assert main(["enroll", str(EXAMPLE)]) == 1
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "error:" in output
     assert "does not expose skill 'review'" in output
     assert "available: teach" in output
@@ -464,7 +479,7 @@ def test_enrollment_reports_an_agent_probe_error_without_enrolling(
 
     assert main(["enroll", str(EXAMPLE)]) == 1
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "error:" in output
     assert "cannot verify A2A agent 'reviewer'" in output
     assert "the card did not answer" in output
@@ -486,14 +501,14 @@ def test_settings_creates_the_file_and_opens_the_editor(env: dict[str, str], cap
     assert editor.opened == [settings_file(env)]
     assert settings_file(env).is_file()
     assert TomlSettingsStore(settings_file(env)).load() == DEFAULT_SETTINGS
-    assert str(settings_file(env)) in capsys.readouterr().out
+    assert str(settings_file(env)) in compact(capsys.readouterr().out)
 
 
 def test_settings_without_an_editor_prints_the_path_and_hint(env: dict[str, str], capsys) -> None:
     assert main(["settings"]) == 0
 
-    output = capsys.readouterr().out
-    assert str(settings_file(env)) in output
+    output = plain(capsys.readouterr().out)
+    assert str(settings_file(env)) in compact(output)
     assert "[editor].command" in output
     assert "DOJO_EDITOR" in output
     assert settings_file(env).is_file()
@@ -510,7 +525,7 @@ def test_settings_opens_a_malformed_file_with_the_environment_editor(
 
     assert main(["settings"]) == 0
 
-    assert str(path) in capsys.readouterr().out
+    assert str(path) in compact(capsys.readouterr().out)
     assert path.read_bytes() == original
 
 
@@ -522,8 +537,8 @@ def test_settings_reports_a_malformed_file_without_an_editor(env: dict[str, str]
 
     assert main(["settings"]) == 0
 
-    output = capsys.readouterr().out
-    assert str(path) in output
+    output = plain(capsys.readouterr().out)
+    assert str(path) in compact(output)
     assert "[editor].command" in output
     assert "DOJO_EDITOR" in output
     assert path.read_bytes() == original
@@ -536,7 +551,7 @@ def test_a_malformed_settings_file_is_reported(env: dict[str, str], capsys) -> N
 
     assert main(["curricula"]) == 1
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "error:" in output
     assert "invalid TOML" in output
 
@@ -559,4 +574,4 @@ def test_eof_returns_one(env: dict[str, str], monkeypatch: pytest.MonkeyPatch, c
     monkeypatch.setattr(cli, "build_context", eof)
 
     assert main([]) == 1
-    assert "Input closed." in capsys.readouterr().out
+    assert "Input closed." in plain(capsys.readouterr().out)

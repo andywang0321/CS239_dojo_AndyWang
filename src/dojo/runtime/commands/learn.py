@@ -17,6 +17,7 @@ from dojo.domain.progress import build_progress
 from dojo.runtime.commands import provenance
 from dojo.runtime.compose import Context
 from dojo.ui import agent as view
+from dojo.ui.console import read
 
 
 def resolve(context: Context, curriculum: Curriculum) -> AgentSpec | None:
@@ -36,7 +37,7 @@ def run(
     turns: list[ChatMessage] = []
     while True:
         try:
-            text = input("learn> ").strip()
+            text = read("learn> ").strip()
         except EOFError:
             view.learn_ended()
             return False

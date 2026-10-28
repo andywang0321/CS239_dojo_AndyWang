@@ -9,7 +9,15 @@ then the conversation) so a prompt fingerprint is stable.
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from dojo.app.ai.render import claims_block, evidence_block, files_block, grade_text, sections
+from dojo.app.ai.render import (
+    claims_block,
+    evidence_block,
+    files_block,
+    grade_text,
+    other_files_block,
+    sections,
+    solution_block,
+)
 from dojo.app.llm import ChatMessage
 from dojo.domain.hints import HintLevel
 from dojo.domain.ids import Grade
@@ -57,7 +65,8 @@ def tutor_messages(system: str, view: TutorView, level: HintLevel) -> tuple[Chat
     """The tutor sees the problem, the workspace, prior turns and the current question."""
     context = sections(
         ("Item statement", view.statement),
-        ("Current files", files_block(view.files)),
+        ("Student's current solution (solution.py)", solution_block(view.files)),
+        ("Other workspace files", other_files_block(view.files)),
         ("Last check output", view.check_output or "(none)"),
     )
     return (
@@ -106,7 +115,9 @@ def _tutor_system(system: str, level: HintLevel) -> str:
     rule = (
         f"Current hint level: {level.name}\n"
         f"You may: {level.may}\n"
-        "Stay within this level; never reveal what a later level would allow."
+        "Stay within this level; never reveal what a later level would allow.\n"
+        "The student's current solution.py is included above: read it before answering "
+        "and refer to the actual code. Never claim you cannot see it."
     )
     return f"{system.strip()}\n\n{rule}"
 

@@ -13,6 +13,23 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
 
+
+def compact(text: str) -> str:
+    """Remove whitespace and panel borders, for paths that may wrap mid-token."""
+    return "".join(char for char in text if not char.isspace() and char != "│")
+
+
+def plain(text: str) -> str:
+    """Remove panel borders and join wrapped lines, preserving intentional spacing."""
+    lines: list[str] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("│") and line.endswith("│"):
+            line = line[1:-1].strip()
+        lines.append(line)
+    return " ".join(line for line in lines if line)
+
+
 _A2A_REVIEW = '[capabilities.review]\nimpl = "a2a"\nagent = "reviewer"\nskill = "review"'
 _LLM_REVIEW = (
     '[capabilities.review]\nimpl = "llm"\nprompt = "prompts/reviewer.md"\nmodel = "reviewer"'
@@ -40,4 +57,5 @@ class DemoEditor:
 
     def open(self, path: Path) -> None:
         self.opened.append(path)
-        (path / "solution.py").write_text(self.solution, encoding="utf-8")
+        target = path if path.suffix else path / "solution.py"
+        target.write_text(self.solution, encoding="utf-8")

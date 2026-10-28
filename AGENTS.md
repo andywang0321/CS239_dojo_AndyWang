@@ -14,7 +14,10 @@ Phases 1-5 ([`docs/phase-1.md`](docs/phase-1.md), [`docs/phase-2.md`](docs/phase
 [`docs/phase-5.md`](docs/phase-5.md)) are complete. The P6 pre-cutover setup and
 credentials work is also complete: one provider, one `DOJO_API_KEY`, one `settings.toml`
 with `[curricula.<id>]`, `DOJO_EDITOR`, the TTY-only first-run setup, and the NeetCode
-reviewer using the same config and key. Phase 6, the cutover, is next. Read
+reviewer using the same config and key. The P7 polish pass made `dojo` start declared A2A
+agents, open the editor only on `open`, hide the visible check, prepend the statement to
+`solution.py`, render Markdown reviews and compact `progress`; the engine suite is 579.
+Phase 6, the cutover, is next. Read
 [`docs/design.md`](docs/design.md) for the boundary and
 [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
 

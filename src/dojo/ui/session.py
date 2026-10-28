@@ -1,12 +1,14 @@
 """The practice-session views: statement, check output, submission and commands.
 
-Rich provides layout, not semantics: markup is off, so a title or a path is printed
-literally. The statement is Markdown because that is how a curriculum writes it; a check's
-stdout and stderr are printed as they are.
+The statement is Markdown because that is how a curriculum writes it; a check's stdout
+and stderr are printed as they are. Every view is a rounded panel; the command hint is
+one dim dot-separated line.
 """
 
 from pathlib import Path
 
+from rich.console import Group, RenderableType
+from rich.text import Text
 lazy from rich.markdown import Markdown
 lazy from rich.table import Table
 
@@ -15,82 +17,103 @@ from dojo.app.submit import SubmissionResult
 from dojo.domain.catalog import Curriculum, Item
 from dojo.domain.learning import Card
 from dojo.domain.progress import Progress
-from dojo.ui.console import console
+from dojo.ui.console import hint, panel
+
+COMMANDS = "open · check · submit · learn · quit · statement · help"
 
 
-def statement(curriculum: Curriculum, item: Item, text: str, workspace: Path) -> None:
-    view = console()
-    view.print(f"{curriculum.title} · {item.title}")
-    view.print(f"workspace: {workspace}")
-    view.print(Markdown(text))
-    help_commands()
+def statement(curriculum: Curriculum, item: Item, text: str) -> None:
+    panel(Markdown(text), title=f"{curriculum.title} · {item.title}")
+    hint(COMMANDS)
 
 
 def check(result: CommandResult) -> None:
-    view = console()
-    view.print("check timed out" if result.timed_out else f"check exited {result.exit_code}")
+    if result.timed_out:
+        status = Text("check timed out", style="bold yellow")
+        border = "yellow"
+    else:
+        status = Text(
+            f"check exited {result.exit_code}",
+            style="bold green" if result.exit_code == 0 else "bold red",
+        )
+        border = "green" if result.exit_code == 0 else "red"
+    lines: list[RenderableType] = [status]
     if result.stdout:
-        view.print(result.stdout.rstrip("\n"))
+        lines.append(Text(result.stdout.rstrip("\n")))
     if result.stderr:
-        view.print(result.stderr.rstrip("\n"), style="red")
+        lines.append(Text(result.stderr.rstrip("\n"), style="red"))
     if not result.stdout and not result.stderr and not result.timed_out:
-        view.print("(no output)")
+        lines.append(Text("(no output)", style="dim"))
+    panel(Group(*lines), title="check", border_style=border)
 
 
 def no_check_command() -> None:
-    console().print("This item has no check command.")
+    panel(Text("This item has no check command.", style="dim"), title="check")
 
 
 def submission(result: SubmissionResult) -> None:
-    view = console()
-    table = Table(title="Evidence")
+    table = Table(title=None, header_style="bold cyan")
     for column in ("evaluator", "assurance", "outcome", "summary"):
         table.add_column(column)
     for row in result.evidence:
         table.add_row(row.evaluator, row.assurance.value, row.outcome.value, row.summary)
-    view.print(table)
+    lines: list[RenderableType] = [table]
     if result.grade is None:
-        view.print("Unjudged, no schedule change.")
+        lines.append(Text("Unjudged, no schedule change.", style="yellow"))
     else:
-        view.print(f"Grade: {result.grade} ({result.outcome.value})")
+        lines.append(Text(f"Grade: {result.grade} ({result.outcome.value})", style="bold"))
         if result.card is not None:
-            view.print(f"Next review: {_next_review(result.card)}")
+            lines.append(Text(f"Next review: {_next_review(result.card)}"))
     if result.skipped:
-        view.print(f"warning: not assessed (not UTF-8): {', '.join(result.skipped)}")
+        lines.append(
+            Text(f"warning: not assessed (not UTF-8): {', '.join(result.skipped)}", style="yellow")
+        )
+    panel(Group(*lines), title="evidence")
 
 
 def nothing_to_practise(curriculum: Curriculum, progress: Progress) -> None:
-    view = console()
-    view.print(f"Nothing to practise in {curriculum.title}.")
-    view.print(f"Done: {progress.done}/{progress.total}")
+    panel(
+        Text(
+            f"Nothing to practise in {curriculum.title}. Done: {progress.done}/{progress.total}.",
+            style="dim",
+        ),
+        title="done",
+    )
+
+
+def agent_unavailable(reason: str) -> None:
+    panel(
+        Text(f"A2A agent unavailable: {reason}", style="yellow"),
+        title="agents",
+        border_style="yellow",
+    )
 
 
 def editor_unavailable(workspace: Path, reason: object) -> None:
-    view = console()
-    view.print(f"No editor opened: {reason}")
-    view.print(f"Workspace: {workspace}")
-    view.print("Set [editor].command in settings.toml, or export DOJO_EDITOR for one shell.")
+    panel(
+        Group(
+            Text(f"No editor opened: {reason}"),
+            Text(f"Workspace: {workspace}", style="dim"),
+            Text(
+                "Set [editor].command in settings.toml, or export DOJO_EDITOR for one shell.",
+                style="dim",
+            ),
+        ),
+        title="editor",
+        border_style="yellow",
+    )
 
 
 def resumed() -> None:
-    console().print("Resuming the active session. Already-run checks are kept.")
+    panel(Text("Resuming the active session. Already-run checks are kept.", style="dim"))
 
 
 def abandoned() -> None:
-    console().print("Nothing recorded.")
+    panel(Text("Nothing recorded.", style="dim"))
 
 
 def help_commands() -> None:
-    view = console()
-    view.print("Commands:")
-    view.print("  open       open the workspace in your editor")
-    view.print("  check      run the item's check command")
-    view.print("  submit     assess the workspace and end the session")
-    view.print("  learn      learn the topic with the teacher, then `practice`")
-    view.print("  quit       abandon the session; nothing is recorded")
-    view.print("  statement  print the statement again")
-    view.print("  help       this list")
-    view.print("Any other text asks the tutor at your current hint level.")
+    hint(COMMANDS)
 
 
 def _next_review(card: Card) -> str:

@@ -23,7 +23,7 @@ from dojo.domain.schedule import new_card
 from dojo.protocol.contracts import AssessmentRequest, AssessmentResult
 from dojo.runtime.cli import main
 from dojo.runtime.compose import Context, build_context
-from integration.support import copy_example
+from integration.support import copy_example, plain
 
 CORRECT_SHOUT = "def shout(text: str) -> str:\n    return text.upper()\n"
 PASS = AssessmentResult(outcome="pass", score=1.0, summary="5/5 cases", details={})
@@ -70,6 +70,19 @@ class FakeAssessor:
 
 
 @dataclass
+class FakeAgentHost:
+    ensured: list[str] = field(default_factory=list)
+    stopped: bool = False
+
+    def ensure(self, curriculum: Curriculum) -> str | None:
+        self.ensured.append(curriculum.id)
+        return None
+
+    def stop(self) -> None:
+        self.stopped = True
+
+
+@dataclass
 class FakeEditor:
     solution: str | None = None
     binary: bytes | None = None
@@ -77,10 +90,11 @@ class FakeEditor:
 
     def open(self, path: Path) -> None:
         self.opened.append(path)
+        target = path if path.suffix else path / "solution.py"
         if self.solution is not None:
-            (path / "solution.py").write_text(self.solution, encoding="utf-8")
+            target.write_text(self.solution, encoding="utf-8")
         if self.binary is not None:
-            (path / "data.bin").write_bytes(self.binary)
+            target.parent.joinpath("data.bin").write_bytes(self.binary)
 
 
 @pytest.fixture
@@ -142,28 +156,25 @@ def evidence_rows(env: dict[str, str]) -> list[tuple[str, str, str, str]]:
         connection.close()
 
 
-def test_start_shows_the_statement_and_opens_the_editor_once(
+def test_start_shows_the_statement_without_opening_the_editor(
     contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     editor = FakeEditor()
     context = contexts(editor=editor)
+    agents = FakeAgentHost()
+    context.agent_host = agents
     prompts = feed(monkeypatch, "quit")
 
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
-    assert prompts == ["dojo> "]
-    [workspace] = editor.opened
-    assert workspace.is_dir()
-    assert (workspace / "solution.py").is_file()
+    output = plain(capsys.readouterr().out)
+    assert prompts == [""]
+    assert editor.opened == []
     assert "Shout" in output
-    assert "workspace:" in output
-    assert str(workspace) in output
     assert "Return text in upper case." in output
-    assert "check" in output
-    assert "submit" in output
-    assert "learn" in output
+    assert "open · check · submit · learn · quit · statement · help" in output
     assert "Nothing recorded." in output
+    assert agents.ensured == ["example"]
     assert context.repo.active_session("example") is None
     assert context.repo.history(20) == []
 
@@ -176,25 +187,25 @@ def test_check_output_is_rendered_stored_and_still_there_after_a_crash(
 ) -> None:
     editor = FakeEditor()
     context = contexts(editor=editor)
-    feed_then_crash(monkeypatch, "check")
+    feed_then_crash(monkeypatch, "open", "check")
 
     with pytest.raises(RuntimeError, match="crashed"):
         main([], context=context)
 
-    assert "check exited 1" in capsys.readouterr().out
+    assert "check exited 1" in plain(capsys.readouterr().out)
     active = context.repo.active_session("example")
     assert active is not None
     assert active.check_output is not None
     assert "FAIL shout('dojo')" in active.check_output
-    [workspace] = editor.opened
+    [solution] = editor.opened
+    assert solution.name == "solution.py"
 
     feed(monkeypatch, "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Resuming the active session." in output
-    assert str(workspace) in output
-    assert editor.opened == [workspace, workspace]
+    assert editor.opened == [solution]
     assert len(list((data_dir(env) / "workbench" / "example" / "shout").iterdir())) == 1
     assert context.repo.active_session("example") is None
 
@@ -209,10 +220,10 @@ def test_a_passing_submit_records_the_attempt_evidence_card_history_and_progress
     editor = FakeEditor(solution=CORRECT_SHOUT)
     context = contexts(assessor=assessor, editor=editor)
 
-    feed(monkeypatch, "check", "submit")
+    feed(monkeypatch, "open", "check", "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "check exited 0" in output
     assert "ok   shout('dojo')" in output
     assert "tests" in output
@@ -233,11 +244,11 @@ def test_a_passing_submit_records_the_attempt_evidence_card_history_and_progress
     assert context.repo.active_session("example") is None
 
     assert main(["history"], context=context) == 0
-    history = capsys.readouterr().out
+    history = plain(capsys.readouterr().out)
     assert "Shout" in history
     assert "pass" in history
     assert main(["progress"], context=context) == 0
-    assert "1/3 done" in capsys.readouterr().out
+    assert "1/3 done" in plain(capsys.readouterr().out)
 
 
 def test_skipped_non_utf8_files_are_warned_about(
@@ -245,10 +256,10 @@ def test_skipped_non_utf8_files_are_warned_about(
 ) -> None:
     context = contexts(editor=FakeEditor(solution=CORRECT_SHOUT, binary=b"\xff\xfe\x00"))
 
-    feed(monkeypatch, "submit")
+    feed(monkeypatch, "open", "submit")
     assert main([], context=context) == 0
 
-    assert "warning: not assessed (not UTF-8): data.bin" in capsys.readouterr().out
+    assert "warning: not assessed (not UTF-8): data.bin" in plain(capsys.readouterr().out)
 
 
 def test_a_failing_submit_records_an_attempt_without_a_card(
@@ -259,7 +270,7 @@ def test_a_failing_submit_records_an_attempt_without_a_card(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "0/5 cases" in output
     assert "Grade: 1 (fail)" in output
     assert "Next review:" not in output
@@ -277,7 +288,7 @@ def test_an_unjudged_submit_records_no_card_and_says_so(
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "the server died" in output
     assert "Unjudged, no schedule change." in output
     assert context.repo.cards("example") == []
@@ -310,7 +321,7 @@ def test_eof_abandons_the_session_without_an_attempt(
     monkeypatch.setattr("builtins.input", eof)
     assert main([], context=context) == 0
 
-    assert "Nothing recorded." in capsys.readouterr().out
+    assert "Nothing recorded." in plain(capsys.readouterr().out)
     assert context.repo.history(20) == []
     assert context.repo.active_session("example") is None
 
@@ -330,16 +341,16 @@ def test_keyboard_interrupt_abandons_the_session_and_returns_130(
     assert context.repo.active_session("example") is None
 
 
-def test_no_editor_prints_the_workspace_and_hint_then_continues(
+def test_open_without_an_editor_prints_the_workspace_and_hint_then_continues(
     contexts: Callable[..., Context], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     editor = SystemEditor()
     context = contexts(editor=editor)
 
-    feed(monkeypatch, "quit")
+    feed(monkeypatch, "open", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "No editor opened:" in output
     assert "Workspace:" in output
     assert "[editor].command" in output
@@ -360,7 +371,7 @@ def test_nothing_to_practise_reports_progress(
 
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "Nothing to practise in dojo example." in output
     assert "Done: 3/3" in output
     assert editor.opened == []
@@ -374,9 +385,8 @@ def test_empty_and_help_print_the_help_and_other_text_asks_the_tutor(
     feed(monkeypatch, "", "help", "why is my answer wrong?", "quit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
-    assert output.count("Commands:") >= 3
-    assert "Any other text asks the tutor" in output
+    output = plain(capsys.readouterr().out)
+    assert output.count("open · check · submit · learn · quit · statement · help") >= 3
     assert "tutor · withheld" in output
     assert "DOJO_API_KEY is not set" in output
 
@@ -386,10 +396,10 @@ def test_without_a_key_check_and_submit_still_work(
 ) -> None:
     context = contexts(editor=FakeEditor(solution=CORRECT_SHOUT))
 
-    feed(monkeypatch, "any hint?", "check", "submit")
+    feed(monkeypatch, "open", "any hint?", "check", "submit")
     assert main([], context=context) == 0
 
-    output = capsys.readouterr().out
+    output = plain(capsys.readouterr().out)
     assert "tutor · withheld" in output
     assert "DOJO_API_KEY is not set" in output
     assert "check exited 0" in output

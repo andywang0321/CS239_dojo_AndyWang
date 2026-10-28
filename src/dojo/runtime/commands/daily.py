@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from dojo.adapters.editor import EditorUnavailable
-from dojo.app.enroll import active_curriculum
+from dojo.app.active import active_curriculum
 from dojo.app.study import StartedSession, abandon, record_check, start_or_resume
 from dojo.app.submit import submit
 from dojo.domain.catalog import Curriculum, Item, Topic
@@ -19,7 +19,9 @@ from dojo.runtime.commands import learn as learn_command
 from dojo.runtime.commands import review as review_command
 from dojo.runtime.commands import tutor as tutor_command
 from dojo.runtime.compose import Context
+from dojo.ui import render
 from dojo.ui import session as view
+from dojo.ui.console import read
 
 NO_CURRICULUM = "No curriculum enrolled. Run `dojo enroll <path-or-url>` to get started."
 
@@ -27,8 +29,11 @@ NO_CURRICULUM = "No curriculum enrolled. Run `dojo enroll <path-or-url>` to get 
 def run(context: Context) -> int:
     curriculum = _active(context)
     if curriculum is None:
-        print(NO_CURRICULUM)
+        render.message(NO_CURRICULUM, title="practice")
         return 0
+    problem = context.agent_host.ensure(curriculum)
+    if problem is not None:
+        view.agent_unavailable(problem)
     while True:
         now = datetime.now(UTC)
         started = start_or_resume(context.repo, context.workspace, curriculum, now)
@@ -48,13 +53,12 @@ def _practice(context: Context, curriculum: Curriculum, started: StartedSession)
     if workspace is None:
         raise ValueError("a started session must have a workspace")
     statement = item.statement.read_text(encoding="utf-8")
-    view.statement(curriculum, item, statement, workspace)
+    view.statement(curriculum, item, statement)
     if not started.created:
         view.resumed()
-    _open(context, workspace)
     while True:
         try:
-            text = input("dojo> ").strip()
+            text = read("dojo> ").strip()
         except EOFError:
             _abandon(context, session)
             view.abandoned()
@@ -75,7 +79,7 @@ def _practice(context: Context, curriculum: Curriculum, started: StartedSession)
                 view.abandoned()
                 return False
             case "statement":
-                view.statement(curriculum, item, statement, workspace)
+                view.statement(curriculum, item, statement)
             case "help" | "":
                 view.help_commands()
             case "learn":
@@ -100,8 +104,10 @@ def _topic(curriculum: Curriculum, item: Item) -> Topic:
 
 
 def _open(context: Context, workspace: Path) -> None:
+    solution = workspace / "solution.py"
+    target = solution if solution.is_file() else workspace
     try:
-        context.editor.open(workspace)
+        context.editor.open(target)
     except EditorUnavailable as exc:
         view.editor_unavailable(workspace, exc)
 

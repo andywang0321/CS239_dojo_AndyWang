@@ -120,6 +120,7 @@ capability:
 ```toml
 [agents.reviewer]
 url = "http://127.0.0.1:8765/"
+command = ["uv", "run", "--project", ".", "python", "-m", "reviewer.server"]
 
 [capabilities.review]
 impl = "a2a"
@@ -127,8 +128,13 @@ agent = "reviewer"
 skill = "review"
 ```
 
-Enrollment fetches the card at `/.well-known/agent-card.json` and checks the skill; a
-missing card or skill fails enrollment and keeps the installed files. After submit, dojo
+`command` is optional: when present, dojo starts it in the curriculum root if the card is
+not already reachable, and stops it when dojo exits. This is the only reviewer entrypoint:
+the user runs `dojo`, never a second server. Dojo also opens the editor only on `open`,
+puts the statement at the top of `solution.py`, hides the visible check under `.dojo/`,
+renders reviews as Markdown and shows progress as a compact tree. Enrollment fetches the card at
+`/.well-known/agent-card.json` and checks the skill; a missing card or skill fails
+enrollment and keeps the installed files. After submit, dojo
 sends one `review.v1` JSON message and stores the returned `ReviewResult` with
 `provider = "a2a"` provenance (`agent/skill`, request SHA-256, latency). The review is
 advisory. A stopped agent leaves the attempt, grade and card intact and prints
@@ -159,7 +165,7 @@ student's history.
 
 ## Development
 
-Requires `uv >= 0.13` and Python 3.15. The engine suite is 565 offline tests.
+Requires `uv >= 0.13` and Python 3.15. The engine suite is 579 offline tests.
 
 ```bash
 uv sync

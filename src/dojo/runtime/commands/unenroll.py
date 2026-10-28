@@ -17,6 +17,6 @@ def run(context: Context, curriculum_id: str) -> int:
             render.unenrolled(curriculum, active)
             return 0
         case UnenrollFailure(message=message):
-            print(message)
+            render.errors([message])
             return 1
     raise AssertionError(f"unhandled unenrollment result: {result!r}")

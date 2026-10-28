@@ -14,6 +14,7 @@ def run(context: Context, source: str) -> int:
         settings=context.settings,
         probe=context.probe,
         agent_probe=context.agent_probe,
+        agent_host=context.agent_host,
     )
     match result:
         case Enrolled(curriculum=curriculum, active=active):

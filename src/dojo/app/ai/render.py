@@ -17,6 +17,20 @@ def files_block(files: tuple[SubmissionFile, ...]) -> str:
     return "\n\n".join(f"--- {file.path} ---\n{file.content}" for file in files)
 
 
+def solution_block(files: tuple[SubmissionFile, ...]) -> str:
+    """The student's working solution, called out so the tutor reads it first."""
+    for file in files:
+        if file.path == "solution.py":
+            return file.content
+    return "(none)"
+
+
+def other_files_block(files: tuple[SubmissionFile, ...]) -> str:
+    """Every non-solution file; the solution has its own labeled block."""
+    rest = tuple(file for file in files if file.path != "solution.py")
+    return files_block(rest)
+
+
 def evidence_block(evidence: tuple[Evidence, ...]) -> str:
     if not evidence:
         return "(none)"

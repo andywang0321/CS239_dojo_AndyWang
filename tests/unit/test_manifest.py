@@ -1098,3 +1098,28 @@ def test_curriculum_type_is_returned(tmp_path: Path) -> None:
     curriculum = load_manifest(_make(tmp_path))
 
     assert isinstance(curriculum, Curriculum)
+
+
+def test_a_curriculum_can_declare_how_to_start_an_agent(tmp_path: Path) -> None:
+    manifest = FULL.replace(
+        '[agents.reviewer]\nurl = "http://127.0.0.1:8765/"',
+        "[agents.reviewer]\n"
+        'url = "http://127.0.0.1:8765/"\n'
+        'command = ["uv", "run", "python", "-m", "reviewer.server"]',
+    )
+    root = _make(
+        tmp_path,
+        manifest,
+        content_items=("hello", "world"),
+        files={"prompts/tutor.md": "Tutor.\n", "policies/hints.toml": HINTS},
+    )
+
+    curriculum = load_manifest(root)
+
+    assert curriculum.agents["reviewer"].command == (
+        "uv",
+        "run",
+        "python",
+        "-m",
+        "reviewer.server",
+    )

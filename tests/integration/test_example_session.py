@@ -17,7 +17,7 @@ import pytest
 from dojo.adapters.sqlite import connect
 from dojo.runtime.cli import main
 from dojo.runtime.compose import build_context
-from integration.support import DemoEditor, copy_example
+from integration.support import DemoEditor, copy_example, plain
 
 # `mcp.client.stdio` binds `sys.stderr` as a default argument when it is imported. Bind it
 # here, with the interpreter's real stderr installed, so a pytest capture fixture cannot
@@ -78,15 +78,15 @@ def test_the_example_demo_enrolls_and_a_session_passes(
     try:
         assert main(["enroll", str(source)], context=context) == 0
         context.settings = context.settings_store.load()
-        assert "Enrolled dojo example" in capsys.readouterr().out
+        assert "Enrolled dojo example" in plain(capsys.readouterr().out)
         assert (source / ".venv").is_dir()
 
-        feed(monkeypatch, "check", "submit")
+        feed(monkeypatch, "open", "check", "submit")
         assert main([], context=context) == 0
 
-        output = capsys.readouterr().out
-        [workspace] = editor.opened
-        assert workspace.is_dir()
+        output = plain(capsys.readouterr().out)
+        [solution] = editor.opened
+        assert solution.name == "solution.py"
         assert "check exited 0" in output
         assert "ok   shout('dojo')" in output
         assert "tests" in output
@@ -108,14 +108,14 @@ def test_the_example_demo_enrolls_and_a_session_passes(
         ]
 
         assert main(["history"], context=context) == 0
-        history = capsys.readouterr().out
+        history = plain(capsys.readouterr().out)
         assert "Shout" in history
         assert "pass" in history
         assert main(["progress"], context=context) == 0
-        assert "1/3 done" in capsys.readouterr().out
+        assert "1/3 done" in plain(capsys.readouterr().out)
 
         feed(monkeypatch, "quit")
         assert main([], context=context) == 0
-        assert "Sum the evens" in capsys.readouterr().out
+        assert "Sum the evens" in plain(capsys.readouterr().out)
     finally:
         context.close()

@@ -68,6 +68,10 @@ def _a2a(
     except A2AUnavailable as exc:
         view.unavailable(str(exc))
         return
+    problem = context.agent_host.ensure(curriculum)
+    if problem is not None:
+        view.unavailable(problem)
+        return
     files = _files(context, result)
     if files is None:
         return

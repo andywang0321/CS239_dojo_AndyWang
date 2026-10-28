@@ -177,7 +177,7 @@ credentials gap:
 
 Facts at the pre-cutover tip:
 
-- Engine: **565 tests** (the phase-5 landing recorded 493); `pytest`, `ruff check`,
+- Engine: **579 tests** (the phase-5 landing recorded 493); `pytest`, `ruff check`,
   `ruff format --check` and `ty` are clean.
 - Curriculum: 223 evaluator/content tests plus **150 reviewer tests** after P6-C (the
   phase-5 landing recorded 123 reviewer tests).
@@ -188,3 +188,8 @@ Phase 6 is the explicitly destructive cutover: back up the old engine/curriculum
 the rebuild, force-push, rename the curriculum repo to its final name, start a fresh
 single-user database and discard the old history. The runbook is the gate; neither phase 5
 nor the P6 pre-cutover work ran the cutover.
+
+After the first manual pass, a P7 polish package made the reviewer start with `dojo` via
+the curriculum's `[agents.*].command`, stopped auto-opening the editor, moved the statement
+into `solution.py` and hid the visible check, rendered reviews as Markdown, compacted
+`progress`, and made the tutor's current solution explicit. The engine suite is now 579.
