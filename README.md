@@ -6,10 +6,10 @@ dojo supplies the learner: FSRS scheduling, sessions, evidence, agents and the t
 interface. A **curriculum** supplies the subject — content, evaluation, measurement,
 prompts and policy — as a separate repository.
 
-> **Status: phase 2 complete (the practice loop).** Enrollment, the catalog, the daily
-> session, assessment over MCP, evidence, grading and FSRS all work, and the example
-> curriculum ships a real evaluator server. Phase 3 is the LLM tutor/teacher/reviewer;
-> A2A follows. The old engine in `../dojo` is the reference; this checkout is the rebuild.
+> **Status: phase 3 in progress (the LLM agents).** Phase 2's practice loop is complete:
+> enrollment, the daily session, MCP assessment, evidence, grading and FSRS all work. The
+> tutor, teacher, reviewer and leak auditor are landing; A2A follows. The old engine in
+> `../dojo` is the reference; this checkout is the rebuild.
 
 ## Commands
 

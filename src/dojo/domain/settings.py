@@ -15,6 +15,7 @@ class Settings:
     editor: str | None = None
     provider: str = "deepseek"
     model: str = "deepseek-chat"
+    base_url: str | None = None
     models: Mapping[str, str] = field(default_factory=dict)
     active_curriculum: CurriculumId | None = None
     warmup_budget: int = 2

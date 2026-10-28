@@ -37,3 +37,21 @@ class AssessmentResult(ContractModel):
     score: float | None = Field(default=None, ge=0.0, le=1.0)
     summary: str
     details: dict[str, Any] = Field(default_factory=dict)
+
+
+class ReviewResult(ContractModel):
+    """The post-solve reviewer's advice. Advisory: it never changes a grade."""
+
+    summary: str
+    strengths: tuple[str, ...] = ()
+    improvements: tuple[str, ...] = ()
+    next_steps: tuple[str, ...] = ()
+    quality: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class AuditResult(ContractModel):
+    """The leak auditor's verdict on a candidate tutor answer."""
+
+    verdict: Literal["allow", "revise", "block"]
+    reason: str = ""
+    revised: str | None = None

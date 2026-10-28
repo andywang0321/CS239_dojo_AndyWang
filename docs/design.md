@@ -1,8 +1,7 @@
 # dojo — design
 
-Status: approved 2026-10-27. Phase 1 (bookkeeper) and phase 2 (the practice loop) are
-complete; phase 3 is the LLM tutor/teacher/reviewer. This document is the reference the
-phase plans and subagent briefs build on.
+Status: approved 2026-10-27. Phases 1 and 2 are complete; phase 3 (the LLM agents) is in
+progress. This document is the reference the phase plans and subagent briefs build on.
 
 ## 1. What dojo is
 

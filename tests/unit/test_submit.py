@@ -10,9 +10,11 @@ import pytest
 
 from dojo.app.ports import CommandResult, Snapshot
 from dojo.app.submit import SubmissionResult, submit
+from dojo.domain.ai import AiCall
 from dojo.domain.catalog import Curriculum, Display, Evaluator, Item, Topic
 from dojo.domain.ids import (
     Assurance,
+    AttemptId,
     AttemptKind,
     CurriculumId,
     EvaluatorId,
@@ -25,9 +27,11 @@ from dojo.domain.learning import (
     Card,
     CurriculumRecord,
     Evidence,
+    Review,
     Session,
     SessionRecord,
     SubmissionFile,
+    Turn,
 )
 from dojo.domain.schedule import review
 from dojo.protocol.contracts import (
@@ -106,6 +110,18 @@ class FakeRepo:
                 card=card,
             )
         )
+
+    def save_turn(self, session_id: str, turn: Turn) -> None:
+        raise NotImplementedError
+
+    def turns(self, session_id: str) -> list[Turn]:
+        return []
+
+    def save_ai_call(self, call: AiCall) -> None:
+        raise NotImplementedError
+
+    def save_review(self, attempt_id: AttemptId, review: Review) -> None:
+        raise NotImplementedError
 
 
 class FakeWorkspace:

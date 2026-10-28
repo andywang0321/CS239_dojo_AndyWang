@@ -11,16 +11,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from dojo.domain.ai import AiCall
 from dojo.domain.catalog import Curriculum, Evaluator, Item
-from dojo.domain.ids import CurriculumId, SessionId
+from dojo.domain.ids import AttemptId, CurriculumId, SessionId
 from dojo.domain.learning import (
     Attempt,
     Card,
     CurriculumRecord,
     Evidence,
+    Review,
     Session,
     SessionRecord,
     SubmissionFile,
+    Turn,
 )
 from dojo.domain.settings import Settings
 from dojo.protocol.contracts import AssessmentRequest, AssessmentResult
@@ -57,6 +60,14 @@ class Repo(Protocol):
     ) -> None:
         """Record the completed session, attempt, files, evidence and card in one write."""
         ...
+
+    def save_turn(self, session_id: SessionId, turn: Turn) -> None: ...
+
+    def turns(self, session_id: SessionId) -> list[Turn]: ...
+
+    def save_ai_call(self, call: AiCall) -> None: ...
+
+    def save_review(self, attempt_id: AttemptId, review: Review) -> None: ...
 
 
 class Installer(Protocol):

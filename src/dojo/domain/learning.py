@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from dojo.domain.ids import (
     Assurance,
@@ -50,6 +51,14 @@ class Session:
     status: Status
     workspace: Path | None = None
     check_output: str | None = None
+    hint_level: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Turn:
+    role: Literal["student", "tutor"]
+    content: str
+    created_at: datetime
 
 
 @dataclass(frozen=True, slots=True)

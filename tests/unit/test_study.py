@@ -8,8 +8,10 @@ from pathlib import Path
 
 from dojo.app.ports import CommandResult, Snapshot
 from dojo.app.study import abandon, record_check, start_or_resume
+from dojo.domain.ai import AiCall
 from dojo.domain.catalog import Curriculum, Display, Item, Topic
 from dojo.domain.ids import (
+    AttemptId,
     AttemptKind,
     CurriculumId,
     ItemId,
@@ -22,9 +24,11 @@ from dojo.domain.learning import (
     Card,
     CurriculumRecord,
     Evidence,
+    Review,
     Session,
     SessionRecord,
     SubmissionFile,
+    Turn,
 )
 
 NOW = datetime(2026, 10, 27, 9, 0, tzinfo=UTC)
@@ -79,6 +83,18 @@ class FakeRepo:
         evidence: Sequence[Evidence],
         card: Card | None,
     ) -> None:
+        raise NotImplementedError
+
+    def save_turn(self, session_id: SessionId, turn: Turn) -> None:
+        raise NotImplementedError
+
+    def turns(self, session_id: SessionId) -> list[Turn]:
+        return []
+
+    def save_ai_call(self, call: AiCall) -> None:
+        raise NotImplementedError
+
+    def save_review(self, attempt_id: AttemptId, review: Review) -> None:
         raise NotImplementedError
 
 

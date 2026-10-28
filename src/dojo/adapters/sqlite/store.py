@@ -8,16 +8,19 @@ from pathlib import Path
 from dojo.adapters.sqlite import cards, catalog, rows, sessions, sql, submissions
 from dojo.adapters.sqlite import curriculum as catalog_reader
 from dojo.adapters.sqlite.migrate import initialize
+from dojo.domain.ai import AiCall
 from dojo.domain.catalog import Curriculum
-from dojo.domain.ids import AttemptKind, CurriculumId, Outcome
+from dojo.domain.ids import AttemptId, AttemptKind, CurriculumId, Outcome, SessionId
 from dojo.domain.learning import (
     Attempt,
     Card,
     CurriculumRecord,
     Evidence,
+    Review,
     Session,
     SessionRecord,
     SubmissionFile,
+    Turn,
 )
 
 
@@ -116,3 +119,17 @@ class SqliteRepo:
         card: Card | None,
     ) -> None:
         submissions.save(self._conn, session, attempt, files, evidence, card)
+
+    # Phase 3 (P3-B) implements these. They exist here so the `Repo` protocol is
+    # satisfiable while the agents are being built.
+    def save_turn(self, session_id: SessionId, turn: Turn) -> None:
+        raise NotImplementedError("phase 3: tutor turns")
+
+    def turns(self, session_id: SessionId) -> list[Turn]:
+        raise NotImplementedError("phase 3: tutor turns")
+
+    def save_ai_call(self, call: AiCall) -> None:
+        raise NotImplementedError("phase 3: AI provenance")
+
+    def save_review(self, attempt_id: AttemptId, review: Review) -> None:
+        raise NotImplementedError("phase 3: reviews")

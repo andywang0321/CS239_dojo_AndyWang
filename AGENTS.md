@@ -9,10 +9,11 @@ dojo is the engine: it enrolls curricula, schedules practice, runs the agents, r
 evidence and hosts the terminal interface. A curriculum is a separate repository; this
 checkout ships only the specification, the example and the authoring kit.
 
-Phase 1 ([`docs/phase-1.md`](docs/phase-1.md)) and phase 2
-([`docs/phase-2.md`](docs/phase-2.md)) are complete; phase 3, the LLM
-tutor/teacher/reviewer, is next. Read [`docs/design.md`](docs/design.md) for the boundary
-and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
+Phases 1 and 2 ([`docs/phase-1.md`](docs/phase-1.md),
+[`docs/phase-2.md`](docs/phase-2.md)) are complete; phase 3, the LLM agents, is in
+progress ([`docs/phase-3.md`](docs/phase-3.md)). Read [`docs/design.md`](docs/design.md)
+for the boundary and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the
+manifest.
 
 ## 2. Toolchain
 
@@ -92,6 +93,19 @@ genuinely required, report it to the orchestrator instead of changing it unilate
 
 The phase-2 shared scaffold (`domain/learning.py`, `app/ports.py`,
 `protocol/contracts.py`, `pyproject.toml`, `uv.lock`, the sqlite stubs) is
+orchestrator-owned; report a needed change instead of editing it.
+
+### Phase 3 (in progress)
+
+| package | owned files |
+|---|---|
+| P3-A gateway | `adapters/llm/`, `adapters/toml_settings.py`, settings and gateway tests |
+| P3-B store | `adapters/sqlite/`, store tests |
+| P3-C agents | `domain/hints.py`, `app/ai/`, agent tests |
+| P3-D session | `runtime/compose.py`, `runtime/commands/daily.py`, `ui/`, `curriculum-kit/example/` (prompts, hints, capabilities), the loader's hint-policy validation, session tests |
+
+The phase-3 shared scaffold (`app/llm.py`, `protocol/contracts.py`, `domain/ai.py`,
+`domain/learning.py`, `app/ports.py`, `pyproject.toml`, `uv.lock`, the sqlite stubs) is
 orchestrator-owned; report a needed change instead of editing it.
 
 ## 6. Tests and checks
