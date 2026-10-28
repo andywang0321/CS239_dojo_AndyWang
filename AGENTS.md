@@ -11,8 +11,9 @@ checkout ships only the specification, the example and the authoring kit.
 
 Phases 1-4 ([`docs/phase-1.md`](docs/phase-1.md), [`docs/phase-2.md`](docs/phase-2.md),
 [`docs/phase-3.md`](docs/phase-3.md), [`docs/phase-4.md`](docs/phase-4.md)) are complete;
-phase 5, the NeetCode curriculum, is next. Read [`docs/design.md`](docs/design.md) for the
-boundary and [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
+phase 5, the NeetCode curriculum, is in progress ([`docs/phase-5.md`](docs/phase-5.md)).
+Read [`docs/design.md`](docs/design.md) for the boundary and
+[`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
 
 ## 2. Toolchain
 
@@ -96,6 +97,18 @@ genuinely required, report it to the orchestrator instead of changing it unilate
 The phase-2 shared scaffold (`domain/learning.py`, `app/ports.py`,
 `protocol/contracts.py`, `pyproject.toml`, `uv.lock`, the sqlite stubs) is
 orchestrator-owned; report a needed change instead of editing it.
+
+### Phase 5 (in progress)
+
+This phase lives in the separate `neetcode-150.dojo` repository; its `AGENTS.md` is the
+working agreement there. The engine changes only if the real curriculum exposes a gap.
+
+| package | scope |
+|---|---|
+| P5-A evaluator core | curriculum registry, judge, measurement, static analysis, process isolation, MCP server, tests |
+| P5-B content + manifest | 157 items, content/checks, assessment modules, manifest, prompts, hints, tests |
+| P5-C reviewer | the NeetCode A2A reviewer, rubric, card/server, tests |
+| P5-D integration | engine enrollment, representative/full items, run instructions |
 
 ### Phase 4 (completed)
 

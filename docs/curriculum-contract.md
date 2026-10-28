@@ -1,14 +1,18 @@
 # The curriculum contract
 
-Status: phase 1 subset. This document is normative for curriculum authors; the loader
-enforces it and collects every refusal rather than stopping at the first.
+Status: phase 5. This document is normative for curriculum authors; the loader enforces
+it and collects every refusal rather than stopping at the first.
 
 ## 1. What a curriculum is
 
-A curriculum is a directory with a manifest and the content the student sees:
+A curriculum is a directory with a manifest and the content the student sees. A separate
+curriculum repository is named `<curriculum-id>.dojo` (the manifest's `[dojo].id` is the
+id; the in-engine `curriculum-kit/example` is not a repository). The old
+`dojo-curriculum-neetcode-150` is the pre-rebuild source; the new one is
+`neetcode-150.dojo`.
 
 ```
-my-curriculum/
+my-curriculum.dojo/
   curriculum.toml          # required
   content/                 # statements and workspace templates
   server/                  # the MCP tool server (phase 2 onward)

@@ -20,8 +20,8 @@ fallback. The engine's LLM reviewer remains a first-class capability.
 ## Starting a curriculum
 
 ```bash
-cp -r curriculum-kit/example ../my-curriculum
-dojo enroll ../my-curriculum
+cp -r curriculum-kit/example ../my-curriculum.dojo
+dojo enroll ../my-curriculum.dojo
 ```
 
 A curriculum that reviews over A2A declares the agent and makes sure it is running:

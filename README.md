@@ -4,12 +4,13 @@ A local practice engine for spaced repetition and personalized multi-agent tutor
 
 dojo supplies the learner: FSRS scheduling, sessions, evidence, agents and the terminal
 interface. A **curriculum** supplies the subject — content, evaluation, measurement,
-prompts and policy — as a separate repository.
+prompts and policy — as a separate repository, named `<curriculum-id>.dojo` (the new
+NeetCode curriculum is `neetcode-150.dojo`).
 
-> **Status: phase 4 complete (the A2A reviewer).** The LLM tutor, teacher, reviewer and
-> leak auditor work; the post-solve review can also run on a remote A2A agent, and the kit
-> ships a reference reviewer. Phase 5 is the NeetCode curriculum. The old engine in
-> `../dojo` is the reference; this checkout is the rebuild.
+> **Status: phase 5 in progress (the NeetCode curriculum).** The engine (phases 1-4) is
+> complete; the private curriculum `neetcode-150.dojo` is being ported against it. Phase 6
+> is the cutover. The old engine in `../dojo` is the reference; this checkout is the
+> rebuild.
 
 ## Commands
 
@@ -104,8 +105,9 @@ uv run python server.py     # card at http://127.0.0.1:8765/.well-known/agent-ca
 ```
 
 The example's review is A2A; `prompts/reviewer.md` plus `impl = "llm"` remain the LLM
-fallback. The agent sees the statement, submitted files, evidence, grade and claims — never
-hidden tests, a reference solution or the student's history.
+fallback. The NeetCode curriculum in `../neetcode-150.dojo` uses its own reviewer over
+the same wire. The agent sees the statement, submitted files, evidence, grade and claims —
+never hidden tests, a reference solution or the student's history.
 
 ## Development
 
@@ -122,12 +124,13 @@ uv run dojo --help
 
 The design is in [`docs/design.md`](docs/design.md), the curriculum format in
 [`docs/curriculum-contract.md`](docs/curriculum-contract.md), the current phase in
-[`docs/phase-4.md`](docs/phase-4.md), and phases 3, 2 and 1 in
-[`docs/phase-3.md`](docs/phase-3.md), [`docs/phase-2.md`](docs/phase-2.md) and
-[`docs/phase-1.md`](docs/phase-1.md). Start from
+[`docs/phase-5.md`](docs/phase-5.md), and phases 4, 3, 2 and 1 in
+[`docs/phase-4.md`](docs/phase-4.md), [`docs/phase-3.md`](docs/phase-3.md),
+[`docs/phase-2.md`](docs/phase-2.md) and [`docs/phase-1.md`](docs/phase-1.md). Start from
 [`curriculum-kit/example/`](curriculum-kit/example/) if you are writing a curriculum; it
 ships a real MCP evaluator server, private cases, agent prompts and an A2A review, with
 [`curriculum-kit/a2a-reviewer/`](curriculum-kit/a2a-reviewer/) as the reference agent.
+The full NeetCode curriculum lives in `../neetcode-150.dojo`.
 
 ## What lives where
 
@@ -139,4 +142,5 @@ src/dojo/adapters/   sqlite, installer, MCP, A2A, model gateway, workspace, edit
 src/dojo/runtime/    config, composition root, CLI and the session/tutor/teacher loop
 src/dojo/ui/         terminal views
 curriculum-kit/      the example, its MCP server/prompts, the reference A2A agent and the kit
+../neetcode-150.dojo  the private NeetCode 150 curriculum (a separate repository)
 ```
