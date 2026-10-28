@@ -67,6 +67,9 @@ workspace = "content/dedupe/workspace"
 check = ["python", "check.py"]
 evaluators = ["tests"]
 
+[agents.reviewer]
+url = "http://127.0.0.1:8765/"
+
 [capabilities.assist]
 impl = "llm"
 prompt = "prompts/tutor.md"
@@ -79,9 +82,9 @@ prompt = "prompts/teacher.md"
 model = "teacher"
 
 [capabilities.review]
-impl = "llm"
-prompt = "prompts/reviewer.md"
-model = "reviewer"
+impl = "a2a"
+agent = "reviewer"
+skill = "review"
 
 [capabilities.audit]
 impl = "llm"

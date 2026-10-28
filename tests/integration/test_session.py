@@ -1,8 +1,10 @@
 """The practice session through `main`: start, check, submit, quit and resume.
 
 The context is real except for its assessor and editor: a real temporary SQLite repo, a
-real `WorkbenchWorkspace` and the example curriculum's content run the commands, while the
-fakes keep the MCP server and an interactive editor out of the loop.
+real `WorkbenchWorkspace` and a temporary copy of the example curriculum run the commands,
+while the fakes keep the MCP server and an interactive editor out of the loop. The copy
+selects the LLM reviewer, so no A2A agent is needed and the phase-3 review path stays
+offline.
 """
 
 from collections.abc import Callable, Iterator, Sequence
@@ -21,9 +23,8 @@ from dojo.domain.schedule import new_card
 from dojo.protocol.contracts import AssessmentRequest, AssessmentResult
 from dojo.runtime.cli import main
 from dojo.runtime.compose import Context, build_context
+from integration.support import copy_example
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
 CORRECT_SHOUT = "def shout(text: str) -> str:\n    return text.upper()\n"
 PASS = AssessmentResult(outcome="pass", score=1.0, summary="5/5 cases", details={})
 FAIL = AssessmentResult(outcome="fail", score=0.0, summary="0/5 cases", details={})
@@ -85,7 +86,7 @@ class FakeEditor:
 
 
 @pytest.fixture
-def contexts(env: dict[str, str]) -> Iterator[Callable[..., Context]]:
+def contexts(env: dict[str, str], tmp_path: Path) -> Iterator[Callable[..., Context]]:
     created: list[Context] = []
 
     def make(*, assessor: FakeAssessor | None = None, editor: Editor | None = None) -> Context:
@@ -94,7 +95,8 @@ def contexts(env: dict[str, str]) -> Iterator[Callable[..., Context]]:
         context.assessor = assessor or FakeAssessor()
         context.editor = editor or FakeEditor()
         created.append(context)
-        assert main(["enroll", str(EXAMPLE)], context=context) == 0
+        source = copy_example(tmp_path, llm_review=True, name=f"example-llm-{len(created)}")
+        assert main(["enroll", str(source)], context=context) == 0
         context.settings = context.settings_store.load()
         return context
 
