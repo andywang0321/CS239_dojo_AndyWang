@@ -69,6 +69,15 @@ Seven commands, and nothing else:
 `dojo progress` uses the active curriculum (set by `enroll`, stored in settings) unless
 one is named. Enrolling a curriculum makes it active when no other is active.
 
+The first `dojo` in a terminal runs a setup wizard before any command, then exits so the
+next command starts in a shell that has the key. It asks for the provider, an optional
+base URL, the provider's default model, an optional editor command and the single
+`DOJO_API_KEY` (not for mock). It validates the key with one tiny model call, writes
+`settings.toml` atomically and adds the key to the shell rc in a marked block after a
+backup. `--no-setup` and `DOJO_NO_SETUP` skip it; without a usable config or key the
+command fails instead of guessing. `--help` and `--version` never run setup, and a
+malformed config is left to `dojo settings` rather than overwritten.
+
 ## 4. Domain model
 
 The only subject-agnostic nouns:
@@ -188,8 +197,10 @@ runtime         config, composition root, CLI, process lifecycle
 
 dojo owns the model gateway: one global provider selection, the single `DOJO_API_KEY`
 from the environment, optional per-role model overrides over the provider's default model,
-timeouts, one retry, token/latency provenance, and a mock backend. Curricula never see a
-key. A2A agents use their own provider configuration and report their own provenance.
+timeouts, one retry, token/latency provenance, and a mock backend. The first-run setup
+writes that provider/model/editor selection and exports the key in the user's shell rc;
+there is no username and no per-provider key. Curricula never see a key. A2A agents use
+their own provider configuration and report their own provenance.
 
 Built-in agents are prompt-assembled, not tool-calling loops. The tutor and teacher see
 the context dojo chooses; the reviewer gets the submission and evidence. If a capability

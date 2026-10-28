@@ -69,7 +69,7 @@ def editor_unavailable(workspace: Path, reason: object) -> None:
     view = console()
     view.print(f"No editor opened: {reason}")
     view.print(f"Workspace: {workspace}")
-    view.print("Set [editor].command in settings.toml, or export $VISUAL or $EDITOR.")
+    view.print("Set [editor].command in settings.toml, or export DOJO_EDITOR for one shell.")
 
 
 def resumed() -> None:

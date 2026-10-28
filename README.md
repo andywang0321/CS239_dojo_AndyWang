@@ -15,7 +15,7 @@ NeetCode curriculum is `neetcode-150.dojo`).
 ## Commands
 
 ```
-dojo                            start or resume the daily practice session
+dojo [--no-setup]               start or resume the daily practice session
 dojo progress [curriculum]      roadmap and progress
 dojo history [--limit N]        past sessions
 dojo curricula                  enrolled curricula
@@ -26,6 +26,23 @@ dojo settings                   open the config file in your editor
 
 `dojo settings` and `open` launch `[editor].command` from settings; export `DOJO_EDITOR`
 to override it for one shell. `$EDITOR` and `$VISUAL` are not read.
+
+## The first run
+
+The first `dojo` in a terminal is a setup wizard: choose the provider (deepseek, openai,
+anthropic or mock), accept its default model, optionally give a base URL and an editor
+command, then enter the one `DOJO_API_KEY` (mock needs no key). The wizard validates the
+key with one tiny request to the selected model, writes `settings.toml` atomically, and
+adds the key to your shell rc (`~/.zshrc`, `~/.bashrc` or
+`~/.config/fish/config.fish`) in a marked block, after backing the file up. It then exits
+with `setup complete; close this terminal and open a new one`; the command you typed does
+not continue. Re-running only rewrites dojo's marked block, so the edit is idempotent.
+
+On later runs the wizard only appears when the settings file exists but `DOJO_API_KEY` is
+missing, and then it asks for the key alone. A malformed file is opened by `dojo settings`
+instead of being overwritten. `--no-setup` or `DOJO_NO_SETUP=1` skips the wizard; if the
+config or key is missing the command fails with an actionable message rather than guessing
+defaults. `--help` and `--version` never start the wizard.
 
 Inside a session:
 
@@ -71,12 +88,13 @@ model = "deepseek-chat"        # defaults: deepseek-chat, gpt-4.1-mini,
 # tutor = "deepseek-chat"
 ```
 
-The only key is `DOJO_API_KEY`; whose key it is follows the global provider. It never
-enters the settings file and is never forwarded to a curriculum's MCP server. A missing
-key never blocks `dojo`, `check` or `submit`: the agents report that they are unavailable,
-and the practice loop continues. The example curriculum ships the tutor/teacher/leak/
-reviewer prompts and an ordered hint policy; a curriculum can omit them and get the
-engine's generic defaults.
+The only key is `DOJO_API_KEY`; whose key it is follows the global provider. The first-run
+setup exports it in your shell rc, and it never enters the settings file or is forwarded
+to a curriculum's MCP server. The setup check stops the CLI when a live provider has no
+key; if a key disappears after startup, the session still degrades gracefully: the agents
+report that they are unavailable, and `check`/`submit` continue. Choose the mock provider
+to work offline. The example curriculum ships the tutor/teacher/leak/reviewer prompts and
+an ordered hint policy; a curriculum can omit them and get the engine's generic defaults.
 
 Per-curriculum settings live in the same file. dojo preserves `[curricula.<id>]` tables
 without interpreting them, and the curriculum's own A2A reviewer reads them:

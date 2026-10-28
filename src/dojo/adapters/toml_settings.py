@@ -8,7 +8,9 @@ interpretation so a curriculum's own A2A reviewer can read them from the same fi
 """
 
 import json
+import os
 import re
+import tempfile
 import tomllib
 from collections.abc import Mapping
 from dataclasses import replace
@@ -47,8 +49,28 @@ class TomlSettingsStore:
         return _settings_from(document)
 
     def save(self, settings: Settings) -> None:
+        text = _render(settings)
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(_render(settings), encoding="utf-8")
+        _write_atomic(self._path, text)
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    """Write ``text`` beside ``path`` and replace it in one step.
+
+    A failed render, write or replace leaves the previous file and no temporary file.
+    """
+    descriptor, temporary = tempfile.mkstemp(
+        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
+    )
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
 
 
 def _settings_from(document: Mapping[str, Any]) -> Settings:
