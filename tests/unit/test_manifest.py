@@ -295,8 +295,10 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
     assert curriculum.capabilities["assist"].hint_policy == "policies/hints.toml"
     assert curriculum.capabilities["instruct"].prompt == "prompts/teacher.md"
     assert curriculum.capabilities["instruct"].model == "teacher"
-    assert curriculum.capabilities["review"].prompt == "prompts/reviewer.md"
-    assert curriculum.capabilities["review"].model == "reviewer"
+    assert curriculum.capabilities["review"].impl == "a2a"
+    assert curriculum.capabilities["review"].agent == "reviewer"
+    assert curriculum.capabilities["review"].skill == "review"
+    assert curriculum.capabilities["review"].prompt is None
     assert curriculum.capabilities["audit"].prompt == "prompts/leak.md"
     assert curriculum.capabilities["audit"].model == "auditor"
     assert dict(curriculum.aliases.topics) == {}
@@ -305,7 +307,7 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
     assert curriculum.display.item == "Exercise"
     assert curriculum.display.outline == "Path"
     assert curriculum.display.difficulty == ("intro", "core")
-    assert dict(curriculum.agents) == {}
+    assert curriculum.agents == {"reviewer": Agent(id="reviewer", url="http://127.0.0.1:8765/")}
 
     assert len(curriculum.topics) == 2
     assert [topic.id for topic in curriculum.topics] == ["basics", "collections"]
@@ -336,16 +338,21 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
 def test_the_example_agent_assets_load_and_parse() -> None:
     curriculum = load_manifest(EXAMPLE)
 
-    for name in ("assist", "instruct", "review", "audit"):
+    for name in ("assist", "instruct", "audit"):
         capability = curriculum.capabilities[name]
         assert capability.impl == "llm"
         assert capability.prompt is not None
         prompt = curriculum.root / capability.prompt
         assert prompt.is_file()
-        text = prompt.read_text(encoding="utf-8")
-        assert text.strip()
-        assert "ß" not in text
-        assert "def shout" not in text
+        _assert_prompt_text(prompt)
+
+    review = curriculum.capabilities["review"]
+    assert review.impl == "a2a"
+    assert (review.agent, review.skill) == ("reviewer", "review")
+    assert review.prompt is None
+    fallback = curriculum.root / "prompts" / "reviewer.md"
+    assert fallback.is_file()
+    _assert_prompt_text(fallback)
 
     assist = curriculum.capabilities["assist"]
     assert assist.hint_policy is not None
@@ -361,6 +368,13 @@ def test_the_example_agent_assets_load_and_parse() -> None:
         "pseudocode",
     ]
     assert policy.reset_markers
+
+
+def _assert_prompt_text(prompt: Path) -> None:
+    text = prompt.read_text(encoding="utf-8")
+    assert text.strip()
+    assert "ß" not in text
+    assert "def shout" not in text
 
 
 def test_full_manifest_maps_every_domain_field(tmp_path: Path) -> None:

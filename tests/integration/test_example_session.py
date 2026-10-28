@@ -1,15 +1,15 @@
 """The real example demo: enroll against the actual `uv run` server, then submit a pass.
 
-This is the only test that starts a curriculum's real MCP server. The example is copied to
-`tmp_path` first, so its `.venv` and caches never touch the repository. The server inherits
-`UV_CACHE_DIR` from the environment (the MCP adapter forwards it), so a warm cache keeps
-the run offline; the first run on a cold cache needs the project's package index.
+This test and the A2A integration test start a curriculum's real MCP server. The example is
+copied to `tmp_path` first, so its `.venv` and caches never touch the repository. The copy
+selects the LLM reviewer: the shipped example reviews over A2A, while this phase-3 test
+keeps the LLM path offline (with no key it reports `review unavailable`). The server
+inherits `UV_CACHE_DIR` from the environment (the MCP adapter forwards it), so a warm cache
+keeps the run offline; the first run on a cold cache needs the project's package index.
 """
 
 import importlib
-import shutil
 import sys
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
@@ -17,6 +17,7 @@ import pytest
 from dojo.adapters.sqlite import connect
 from dojo.runtime.cli import main
 from dojo.runtime.compose import build_context
+from integration.support import DemoEditor, copy_example
 
 # `mcp.client.stdio` binds `sys.stderr` as a default argument when it is imported. Bind it
 # here, with the interpreter's real stderr installed, so a pytest capture fixture cannot
@@ -28,8 +29,6 @@ try:
 finally:
     sys.stderr = _SAVED_STDERR
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
 CORRECT_SHOUT = "def shout(text: str) -> str:\n    return text.upper()\n"
 
 
@@ -49,16 +48,6 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     for key in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(key, raising=False)
     return values
-
-
-@dataclass
-class DemoEditor:
-    solution: str
-    opened: list[Path] = field(default_factory=list)
-
-    def open(self, path: Path) -> None:
-        self.opened.append(path)
-        (path / "solution.py").write_text(self.solution, encoding="utf-8")
 
 
 def feed(monkeypatch: pytest.MonkeyPatch, *commands: str) -> None:
@@ -84,8 +73,7 @@ def evidence_rows(path: Path) -> list[tuple[str, str, str, str]]:
 def test_the_example_demo_enrolls_and_a_session_passes(
     env: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
-    source = tmp_path / "example"
-    shutil.copytree(EXAMPLE, source, ignore=shutil.ignore_patterns(".venv", "__pycache__"))
+    source = copy_example(tmp_path, llm_review=True)
     editor = DemoEditor(CORRECT_SHOUT)
     context = build_context()
     context.editor = editor

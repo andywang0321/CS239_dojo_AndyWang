@@ -11,9 +11,11 @@ import pytest
 
 from dojo.adapters.sqlite import SqliteRepo, connect
 from dojo.adapters.toml_settings import TomlSettingsStore
+from dojo.app.a2a import A2AReviewOutcome
 from dojo.app.llm import ChatError, ChatRequest
 from dojo.domain.catalog import Agent, Curriculum
 from dojo.domain.settings import DEFAULT_SETTINGS
+from dojo.protocol.contracts import ReviewRequest, ReviewResult
 from dojo.runtime import cli
 from dojo.runtime.cli import main
 from dojo.runtime.compose import Context, build_context
@@ -70,18 +72,30 @@ class RecordingEditor:
 
 
 @dataclass
-class FakeAgents:
-    """An `AgentProbe` double; enrollment tests never contact a real A2A agent."""
+class FakeA2A:
+    """Both A2A ports: enrollment probes the card, a review returns a fixed result."""
 
     skills_result: frozenset[str] = frozenset({"review"})
     error: Exception | None = None
     calls: list[str] = field(default_factory=list)
+    reviews: list[tuple[Agent, str, ReviewRequest]] = field(default_factory=list)
 
     def skills(self, agent: Agent) -> frozenset[str]:
         self.calls.append(agent.id)
         if self.error is not None:
             raise self.error
         return self.skills_result
+
+    def review(self, agent: Agent, skill: str, request: ReviewRequest) -> A2AReviewOutcome:
+        self.reviews.append((agent, skill, request))
+        return A2AReviewOutcome(
+            result=ReviewResult(summary="A fake A2A review."),
+            error=None,
+            latency_ms=1,
+            prompt_sha256="0" * 64,
+            agent=agent.id,
+            skill=skill,
+        )
 
 
 @dataclass
@@ -91,7 +105,7 @@ class FakeProbe:
     tools_result: frozenset[str] | None = None
     error: Exception | None = None
     calls: list[str] = field(default_factory=list)
-    agents: FakeAgents = field(default_factory=FakeAgents)
+    agents: FakeA2A = field(default_factory=FakeA2A)
 
     def tools(self, curriculum: Curriculum) -> frozenset[str]:
         self.calls.append(curriculum.id)
@@ -112,6 +126,7 @@ def fake_probe(env: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> FakeProb
         context = real_build(tolerate_settings_error=tolerate_settings_error)
         context.probe = probe
         context.agent_probe = probe.agents
+        context.a2a = probe.agents
         return context
 
     monkeypatch.setattr(cli, "build_context", build_with_probe)
@@ -195,7 +210,7 @@ def test_enroll_then_the_read_commands_then_unenroll(
     assert "items: 3" in output
     assert str(EXAMPLE.resolve()) in output
     assert fake_probe.calls == ["example"]
-    assert fake_probe.agents.calls == []
+    assert fake_probe.agents.calls == ["reviewer"]
 
     link = data_dir(env) / "curricula" / "example"
     assert link.is_symlink()
@@ -402,30 +417,10 @@ def test_enrollment_reports_a_probe_error_without_enrolling(
         assert repo.curricula() == []
 
 
-def a2a_example(tmp_path: Path) -> Path:
-    """A copy of the example whose review asks the declared A2A agent."""
-    source = tmp_path / "a2a-example"
-    shutil.copytree(EXAMPLE, source, ignore=shutil.ignore_patterns(".venv", "__pycache__"))
-    path = source / "curriculum.toml"
-    manifest = path.read_text(encoding="utf-8")
-    original = (
-        '[capabilities.review]\nimpl = "llm"\nprompt = "prompts/reviewer.md"\nmodel = "reviewer"'
-    )
-    replacement = (
-        '[agents.reviewer]\nurl = "http://127.0.0.1:8765/"\n\n'
-        '[capabilities.review]\nimpl = "a2a"\nagent = "reviewer"\nskill = "review"'
-    )
-    assert original in manifest
-    path.write_text(manifest.replace(original, replacement), encoding="utf-8")
-    return source
-
-
 def test_enrollment_verifies_an_a2a_capability_card(
-    env: dict[str, str], fake_probe: FakeProbe, capsys, tmp_path: Path
+    env: dict[str, str], fake_probe: FakeProbe, capsys
 ) -> None:
-    source = a2a_example(tmp_path)
-
-    assert main(["enroll", str(source)]) == 0
+    assert main(["enroll", str(EXAMPLE)]) == 0
 
     assert fake_probe.agents.calls == ["reviewer"]
     assert "Enrolled" in capsys.readouterr().out
@@ -436,12 +431,11 @@ def test_enrollment_verifies_an_a2a_capability_card(
 
 
 def test_enrollment_refuses_an_agent_missing_the_skill(
-    env: dict[str, str], fake_probe: FakeProbe, capsys, tmp_path: Path
+    env: dict[str, str], fake_probe: FakeProbe, capsys
 ) -> None:
     fake_probe.agents.skills_result = frozenset({"teach"})
-    source = a2a_example(tmp_path)
 
-    assert main(["enroll", str(source)]) == 1
+    assert main(["enroll", str(EXAMPLE)]) == 1
 
     output = capsys.readouterr().out
     assert "error:" in output
@@ -455,12 +449,11 @@ def test_enrollment_refuses_an_agent_missing_the_skill(
 
 
 def test_enrollment_reports_an_agent_probe_error_without_enrolling(
-    env: dict[str, str], fake_probe: FakeProbe, capsys, tmp_path: Path
+    env: dict[str, str], fake_probe: FakeProbe, capsys
 ) -> None:
     fake_probe.agents.error = RuntimeError("the card did not answer")
-    source = a2a_example(tmp_path)
 
-    assert main(["enroll", str(source)]) == 1
+    assert main(["enroll", str(EXAMPLE)]) == 1
 
     output = capsys.readouterr().out
     assert "error:" in output

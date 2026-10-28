@@ -29,6 +29,7 @@ from dojo.protocol.contracts import (
 )
 from dojo.runtime.cli import main
 from dojo.runtime.compose import Context, build_context
+from integration.support import copy_example
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = REPO_ROOT / "curriculum-kit" / "example"
@@ -160,7 +161,7 @@ class FakeA2A:
 
 
 @pytest.fixture
-def contexts(env: dict[str, str]) -> Iterator[Callable[..., Context]]:
+def contexts(env: dict[str, str], tmp_path: Path) -> Iterator[Callable[..., Context]]:
     created: list[Context] = []
 
     def make(
@@ -169,17 +170,24 @@ def contexts(env: dict[str, str]) -> Iterator[Callable[..., Context]]:
         editor: Editor | None = None,
         chat: ScriptedChat | None = None,
         settings: Settings | None = None,
+        llm_review: bool = False,
     ) -> Context:
         if settings is not None:
             TomlSettingsStore(Path(env["DOJO_CONFIG_DIR"]) / "settings.toml").save(settings)
         context = build_context()
         context.probe = FakeProbe()
+        context.agent_probe = FakeA2A()
         context.assessor = assessor or FakeAssessor()
         context.editor = editor or FakeEditor()
         if chat is not None:
             context.chat = chat
+        source = (
+            copy_example(tmp_path, llm_review=True, name=f"example-llm-{len(created)}")
+            if llm_review
+            else EXAMPLE
+        )
         created.append(context)
-        assert main(["enroll", str(EXAMPLE)], context=context) == 0
+        assert main(["enroll", str(source)], context=context) == 0
         context.settings = context.settings_store.load()
         return context
 
@@ -343,7 +351,7 @@ def test_a_gateway_error_does_not_block_check_or_submit(
     contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     chat = ScriptedChat(ChatError("the gateway is down"), ChatError("the gateway is down"))
-    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT))
+    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
     feed(monkeypatch, "any hint?", "check", "submit")
     assert main([], context=context) == 0
@@ -416,7 +424,7 @@ def test_the_teacher_summary_reports_progress_and_no_item_material(
     contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     chat = ScriptedChat(json_reply(REVIEW), text_reply("A primer for the next topic."))
-    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT))
+    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
@@ -515,7 +523,7 @@ def test_a_valid_review_is_stored_rendered_and_advisory(
     contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     chat = ScriptedChat(json_reply(REVIEW))
-    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT))
+    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
@@ -544,7 +552,7 @@ def test_an_invalid_review_stores_nothing_and_keeps_the_attempt(
     contexts: Callable[..., Context], env: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     chat = ScriptedChat(text_reply("not JSON"))
-    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT))
+    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
     feed(monkeypatch, "submit")
     assert main([], context=context) == 0
@@ -697,7 +705,7 @@ def test_ai_provenance_covers_every_role_and_session(
         text_reply("A topic primer."),
         json_reply(REVIEW),
     )
-    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT))
+    context = contexts(chat=chat, editor=FakeEditor(solution=CORRECT_SHOUT), llm_review=True)
 
     feed(monkeypatch, "question?", "learn", "teach me the topic", "practice", "submit")
     assert main([], context=context) == 0
@@ -731,6 +739,7 @@ def test_the_mock_provider_runs_the_demo_end_to_end(
     context = contexts(
         settings=replace(DEFAULT_SETTINGS, provider="mock"),
         editor=FakeEditor(solution=CORRECT_SHOUT),
+        llm_review=True,
     )
 
     feed(
