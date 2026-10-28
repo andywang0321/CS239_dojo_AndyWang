@@ -1,8 +1,9 @@
 """Bring a database up to the current schema version.
 
 Version 1 is the phase-1 schema; version 2 adds the session's workspace and check
-output. Additive migrations are `version -> statements` steps here; `initialize` is
-idempotent at the current version and refuses a database written by a newer dojo.
+output; version 3 adds the hint level, the turn transcript and model-call provenance.
+Additive migrations are `version -> statements` steps here; `initialize` is idempotent at
+the current version and refuses a database written by a newer dojo.
 """
 
 import sqlite3
@@ -14,6 +15,29 @@ MIGRATIONS: dict[int, tuple[str, ...]] = {
     1: (
         "ALTER TABLE sessions ADD COLUMN workspace TEXT",
         "ALTER TABLE sessions ADD COLUMN check_output TEXT",
+    ),
+    2: (
+        "ALTER TABLE sessions ADD COLUMN hint_level INTEGER NOT NULL DEFAULT 0",
+        """
+        CREATE TABLE session_turns (
+            session_id TEXT NOT NULL REFERENCES sessions (session_id) ON DELETE CASCADE,
+            turn_id INTEGER NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('student', 'tutor')),
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (session_id, turn_id)
+        )
+        """,
+        """
+        CREATE TABLE ai_calls (
+            call_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT,
+            purpose TEXT NOT NULL CHECK (purpose IN ('tutor', 'teacher', 'reviewer', 'auditor')),
+            provider TEXT NOT NULL, model TEXT NOT NULL, prompt_sha256 TEXT NOT NULL,
+            latency_ms INTEGER NOT NULL, prompt_tokens INTEGER, completion_tokens INTEGER,
+            created_at TEXT NOT NULL
+        )
+        """,
     ),
 }
 

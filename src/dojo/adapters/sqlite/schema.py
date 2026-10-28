@@ -6,10 +6,11 @@ capabilities, contracts and aliases — as JSON text. `installed_at` is set once
 on re-enrollment: `present` says whether the latest manifest still declares the row, and
 `position` keeps declaration order, so cards and history stay addressable.
 
-Version 2 adds the session's workspace path and the output of its last `check`.
+Version 2 adds the session's workspace path and the output of its last `check`. Version 3
+adds the session's hint level, its tutor transcript and the provenance of model calls.
 """
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DDL: tuple[str, ...] = (
     """
@@ -78,8 +79,29 @@ DDL: tuple[str, ...] = (
         started_at TEXT NOT NULL, ended_at TEXT,
         status TEXT NOT NULL CHECK (status IN ('active', 'completed', 'abandoned')),
         workspace TEXT, check_output TEXT,
+        hint_level INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (curriculum_id) REFERENCES curricula (curriculum_id),
         FOREIGN KEY (curriculum_id, item_id) REFERENCES items (curriculum_id, item_id)
+    )
+    """,
+    """
+    CREATE TABLE session_turns (
+        session_id TEXT NOT NULL REFERENCES sessions (session_id) ON DELETE CASCADE,
+        turn_id INTEGER NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('student', 'tutor')),
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (session_id, turn_id)
+    )
+    """,
+    """
+    CREATE TABLE ai_calls (
+        call_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT,
+        purpose TEXT NOT NULL CHECK (purpose IN ('tutor', 'teacher', 'reviewer', 'auditor')),
+        provider TEXT NOT NULL, model TEXT NOT NULL, prompt_sha256 TEXT NOT NULL,
+        latency_ms INTEGER NOT NULL, prompt_tokens INTEGER, completion_tokens INTEGER,
+        created_at TEXT NOT NULL
     )
     """,
     """
