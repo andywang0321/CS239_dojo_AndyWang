@@ -1,69 +1,86 @@
-"""The agent views: the tutor answer, the learn loop and honest withheld text.
+"""The agent views: tutor, teacher, the learn loop and honest withheld text.
 
-Rich provides layout, not semantics. Markup is off; agent answers are Markdown because
-the model writes Markdown, and the title says which role spoke and at which hint level.
+Agent answers are Markdown because models write Markdown; they are rendered inside a
+rounded panel so bullets wrap and code, bold and italics read well.
 """
 
+from rich.console import Group, RenderableType
+from rich.text import Text
 lazy from rich.markdown import Markdown
 
 from dojo.domain.catalog import Curriculum, Topic
-from dojo.ui.console import console
+from dojo.ui.console import hint, panel
+
+LEARN_COMMANDS = "practice · done · quit · help"
 
 
 def answer(text: str, level: int, level_name: str) -> None:
-    view = console()
-    view.print(f"tutor · level {level} ({level_name})", style="dim")
-    view.print(Markdown(text))
+    panel(Markdown(text), title=f"tutor · level {level} ({level_name})", border_style="blue")
 
 
 def withheld(reason: str, *, audit_failed: bool) -> None:
-    view = console()
     title = "tutor · withheld (leak check failed)" if audit_failed else "tutor · withheld"
-    view.print(title, style="yellow")
-    view.print(f"The answer was not shown: {reason}")
-    view.print("The hint level is unchanged. Ask again, or type `help`.")
+    panel(
+        Group(
+            Text(f"The answer was not shown: {reason}"),
+            Text("The hint level is unchanged. Ask again, or type `help`.", style="dim"),
+        ),
+        title=title,
+        border_style="yellow",
+    )
 
 
 def ai_unavailable(reason: str) -> None:
-    view = console()
-    view.print(f"AI unavailable: {reason}", style="yellow")
-    view.print("The session continues; `check`, `submit`, `learn` and `quit` still work.")
+    panel(
+        Group(
+            Text(f"AI unavailable: {reason}", style="yellow"),
+            Text(
+                "The session continues; `check`, `submit`, `learn` and `quit` still work.",
+                style="dim",
+            ),
+        ),
+        title="agents",
+        border_style="yellow",
+    )
 
 
 def learn_intro(curriculum: Curriculum, topic: Topic, learner_summary: str) -> None:
-    view = console()
-    view.print(f"learn · {curriculum.title} · {topic.title}")
+    body: list[RenderableType] = []
     if topic.summary:
-        view.print(Markdown(topic.summary))
-    view.print(learner_summary)
+        body.append(Markdown(topic.summary))
+    body.append(Text(learner_summary, style="dim"))
+    panel(
+        Group(*body),
+        title=f"learn · {curriculum.title} · {topic.title}",
+        border_style="blue",
+    )
     learn_help()
 
 
 def learn_help() -> None:
-    view = console()
-    view.print("Learn commands:")
-    view.print("  practice   go back to a fresh practice session")
-    view.print("  done       leave the teacher loop")
-    view.print("  quit       leave the teacher loop")
-    view.print("  help       this list")
-    view.print("Any other text asks the topic teacher; it never sees this exercise.")
+    hint(LEARN_COMMANDS)
 
 
 def teacher_answer(text: str, topic_title: str) -> None:
-    view = console()
-    view.print(f"teacher · {topic_title}", style="dim")
-    view.print(Markdown(text))
+    panel(Markdown(text), title=f"teacher · {topic_title}", border_style="blue")
 
 
 def teacher_failed(reason: str) -> None:
-    view = console()
-    view.print(f"teacher unavailable: {reason}", style="yellow")
-    view.print("The learn loop continues; `practice`, `done` and `quit` still work.")
+    panel(
+        Group(
+            Text(f"teacher unavailable: {reason}", style="yellow"),
+            Text(
+                "The learn loop continues; `practice`, `done` and `quit` still work.", style="dim"
+            ),
+        ),
+        title="teacher",
+        border_style="yellow",
+    )
 
 
 def practice_again() -> None:
-    console().print("Starting a fresh practice session.")
+    panel(Text("Starting a fresh practice session.", style="dim"))
 
 
 def learn_ended() -> None:
-    console().print("Left learn. The practice session was already abandoned.")
+    panel(Text("Left learn. The practice session was already abandoned.", style="dim"))

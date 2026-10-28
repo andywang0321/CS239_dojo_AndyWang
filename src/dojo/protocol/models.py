@@ -94,6 +94,7 @@ class AliasesSection(ManifestModel):
 
 class AgentSection(ManifestModel):
     url: NonEmptyStr
+    command: Argv | None = None
 
 
 class Manifest(ManifestModel):

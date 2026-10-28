@@ -3,15 +3,20 @@
 from dojo.adapters.editor import EditorUnavailable
 from dojo.app.settings import open_settings
 from dojo.runtime.compose import Context
+from dojo.ui import render
 
 
 def run(context: Context) -> int:
     try:
         file = open_settings(context.settings_store, context.editor, context.settings)
     except EditorUnavailable as exc:
-        print(f"No editor opened: {exc}")
-        print(f"Settings file: {context.settings_store.path()}")
-        print("Set [editor].command in settings.toml, or export DOJO_EDITOR for one shell.")
+        render.errors(
+            [
+                f"no editor opened: {exc}",
+                f"settings file: {context.settings_store.path()}",
+                "set [editor].command in settings.toml, or export DOJO_EDITOR for one shell",
+            ]
+        )
         return 0
-    print(f"Settings file: {file.path}")
+    render.message(f"Settings file: {file.path}", title="settings")
     return 0

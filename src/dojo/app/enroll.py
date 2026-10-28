@@ -4,15 +4,14 @@ Install, validate, commit and re-validate from the installed root, verify the cu
 server and A2A agent cards, then write the catalog and enrollment. Failures are values.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from dojo.app.a2a import AgentProbe, verify_capabilities
-from dojo.app.ports import Installer, Repo, SettingsStore, ToolProbe
+from dojo.app.ports import AgentHost, Installer, Repo, SettingsStore, ToolProbe
 from dojo.domain.catalog import Curriculum
 from dojo.domain.ids import CurriculumId
-from dojo.domain.learning import CurriculumRecord
 from dojo.domain.settings import Settings
 from dojo.protocol.errors import ManifestErrors
 from dojo.protocol.manifest import load_manifest
@@ -50,16 +49,6 @@ type EnrollResult = Enrolled | EnrollmentFailure
 type UnenrollResult = Unenrolled | UnenrollFailure
 
 
-def active_curriculum(
-    records: Sequence[CurriculumRecord], settings: Settings
-) -> CurriculumId | None:
-    """The configured curriculum when it is enrolled, otherwise the first enrolled one."""
-    enrolled = [record.id for record in records if record.enrolled]
-    if settings.active_curriculum in enrolled:
-        return settings.active_curriculum
-    return enrolled[0] if enrolled else None
-
-
 def enroll(
     source: str,
     *,
@@ -69,6 +58,7 @@ def enroll(
     settings: Settings,
     probe: ToolProbe,
     agent_probe: AgentProbe,
+    agent_host: AgentHost | None = None,
     load: ManifestLoader = load_manifest,
 ) -> EnrollResult:
     try:
@@ -82,6 +72,10 @@ def enroll(
     except (ManifestErrors, InstallError) as exc:
         installer.discard(prepared)
         return EnrollmentFailure(_messages(exc))
+    if agent_host is not None:
+        problem = agent_host.ensure(curriculum)
+        if problem is not None:
+            return EnrollmentFailure((f"{problem}; not enrolled, the installed files are kept",))
     try:
         tools = probe.tools(curriculum) if curriculum.evaluators else frozenset()
     except Exception as exc:  # a broken server is an enrollment failure, not a crash

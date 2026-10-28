@@ -1,37 +1,61 @@
 """Deterministic terminal rendering for the summary commands.
 
-Markup is off, so curriculum titles and paths are printed literally. The console is
-rebuilt for every view so nothing is cached between commands.
+The roadmap is a compact tree: the current topic expands to every item, every other topic
+is one collapsed line. All views are rounded panels; markup stays off so titles and paths
+print literally.
 """
 
 from collections.abc import Sequence
 from datetime import datetime
 
+from rich.console import Group, RenderableType
+from rich.text import Text
 lazy from rich.table import Table
 
 from dojo.domain.catalog import Curriculum
 from dojo.domain.learning import CurriculumRecord, SessionRecord
-from dojo.domain.progress import Progress
-from dojo.ui.console import console
+from dojo.domain.progress import ItemProgress, ItemStatus, Progress, TopicProgress
+from dojo.ui.console import panel
+
+_STATUS: dict[ItemStatus, tuple[str, str]] = {
+    ItemStatus.DONE: ("✓", "green"),
+    ItemStatus.DUE: ("↻", "yellow"),
+    ItemStatus.NEXT: ("→", "bold cyan"),
+    ItemStatus.OPEN: ("○", "white"),
+    ItemStatus.LOCKED: ("·", "dim"),
+    ItemStatus.RETIRED: ("-", "dim"),
+}
 
 
 def roadmap(progress: Progress) -> None:
-    view = console()
-    view.print(f"{progress.curriculum}: {progress.done}/{progress.total} done")
+    current = _current_topic(progress)
+    lines: list[RenderableType] = []
     for topic in progress.topics:
-        table = Table(title=topic.topic.title)
-        table.add_column("item")
-        table.add_column("status")
-        for entry in topic.items:
-            table.add_row(entry.item.title, entry.status.value)
-        view.print(table)
+        if topic is current:
+            done = sum(1 for entry in topic.items if entry.status is ItemStatus.DONE)
+            lines.append(
+                Text(f"{topic.topic.title}  ·  {done}/{len(topic.items)}", style="bold cyan")
+            )
+            lines.extend(_item_line(entry) for entry in topic.items)
+        else:
+            state = "complete" if topic.complete else ("locked" if not topic.unlocked else "open")
+            lines.append(
+                Text(
+                    f"{topic.topic.title}  ·  {len(topic.items)} items  ·  {state}",
+                    style="dim" if not topic.unlocked else "white",
+                )
+            )
+    panel(
+        Group(*lines),
+        title=f"{progress.curriculum} · {progress.done}/{progress.total} done",
+    )
 
 
 def history(records: Sequence[SessionRecord]) -> None:
     if not records:
-        console().print("No sessions yet.")
+        panel(Text("No sessions yet.", style="dim"), title="history")
         return
-    table = Table(title="History")
+    table = Table(title=None, header_style="bold cyan")
     for column in ("date", "curriculum", "item", "grade", "outcome"):
         table.add_column(column)
     for record in records:
@@ -42,11 +66,11 @@ def history(records: Sequence[SessionRecord]) -> None:
             "-" if record.grade is None else str(record.grade),
             "-" if record.outcome is None else record.outcome.value,
         )
-    console().print(table)
+    panel(table, title="history")
 
 
 def curricula(records: Sequence[CurriculumRecord], active: str | None) -> None:
-    table = Table(title="Curricula")
+    table = Table(title=None, header_style="bold cyan")
     for column in ("active", "id", "title", "version", "items", "path"):
         table.add_column(column)
     for record in records:
@@ -58,32 +82,52 @@ def curricula(records: Sequence[CurriculumRecord], active: str | None) -> None:
             str(record.item_count),
             str(record.root),
         )
-    console().print(table)
+    panel(table, title="curricula")
 
 
 def enrolled(curriculum: Curriculum, active: bool) -> None:
-    view = console()
-    view.print(f"Enrolled {curriculum.title} ({curriculum.id})")
-    view.print(f"  version: {curriculum.version}")
-    view.print(f"  items: {len(curriculum.items)}")
-    view.print(f"  path: {curriculum.root}")
+    lines = [
+        Text(f"Enrolled {curriculum.title} ({curriculum.id})", style="bold green"),
+        Text(f"version: {curriculum.version}"),
+        Text(f"items: {len(curriculum.items)}"),
+        Text(f"path: {curriculum.root}", style="dim"),
+    ]
     if active:
-        view.print("  active: yes")
+        lines.append(Text("active: yes", style="green"))
+    panel(Group(*lines), title="enrolled", border_style="green")
 
 
 def unenrolled(curriculum: str, active: str | None) -> None:
-    view = console()
-    view.print(f"Unenrolled {curriculum}. Installed files and history are kept.")
+    lines = [Text(f"Unenrolled {curriculum}. Installed files and history are kept.")]
     if active is None:
-        view.print("No active curriculum. Run `dojo enroll <path-or-url>` to add one.")
+        lines.append(Text("No active curriculum. Run `dojo enroll <path-or-url>` to add one."))
     else:
-        view.print(f"Active curriculum: {active}.")
+        lines.append(Text(f"Active curriculum: {active}."))
+    panel(Group(*lines), title="unenrolled", border_style="yellow")
 
 
 def errors(messages: Sequence[str]) -> None:
-    view = console()
-    for message in messages:
-        view.print(f"error: {message}", style="red")
+    panel(
+        Group(*(Text(f"error: {message}", style="red") for message in messages)),
+        title="error",
+        border_style="red",
+    )
+
+
+def message(text: str, *, title: str | None = None, border_style: str = "yellow") -> None:
+    panel(Text(text), title=title, border_style=border_style)
+
+
+def _current_topic(progress: Progress) -> TopicProgress | None:
+    for topic in progress.topics:
+        if topic.unlocked and not topic.complete:
+            return topic
+    return next((topic for topic in progress.topics if not topic.complete), None)
+
+
+def _item_line(entry: ItemProgress) -> Text:
+    symbol, style = _STATUS[entry.status]
+    return Text(f"  {symbol} {entry.item.title}  {entry.status.value}", style=style)
 
 
 def _date(when: datetime) -> str:

@@ -83,6 +83,7 @@ class Aliases:
 class Agent:
     id: str
     url: str
+    command: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)

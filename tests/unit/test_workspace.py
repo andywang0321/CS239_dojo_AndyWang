@@ -33,7 +33,7 @@ def _curriculum(root: Path) -> Curriculum:
     )
 
 
-def _item(workspace: Path) -> Item:
+def _item(workspace: Path, *, check: tuple[str, ...] | None = None) -> Item:
     return Item(
         id="shout",
         topic="basics",
@@ -44,7 +44,7 @@ def _item(workspace: Path) -> Item:
         retired=False,
         statement=workspace.parent / "statement.md",
         workspace=workspace,
-        check=None,
+        check=check,
         evaluators=(),
         claims=(),
     )
@@ -171,3 +171,42 @@ def test_a_missing_command_is_a_value(tmp_path: Path) -> None:
     assert result.exit_code == -1
     assert not result.timed_out
     assert "dojo-no-such-binary" in result.stderr
+
+
+def test_create_hides_the_check_and_prepends_the_statement(tmp_path: Path) -> None:
+    statement = tmp_path / "statement.md"
+    statement.write_text("Shout the text.\n", encoding="utf-8")
+    template = tmp_path / "template"
+    template.mkdir()
+    (template / "solution.py").write_text("def shout(text):\n    return text.upper()\n")
+    (template / "check.py").write_text(
+        "from solution import shout\nassert shout('dojo') == 'DOJO'\nprint('checked')\n"
+    )
+    item = _item(template, check=("python", "check.py"))
+
+    root = _workspace(tmp_path).create(_curriculum(tmp_path), item, SESSION)
+
+    assert not (root / "check.py").exists()
+    assert (root / ".dojo" / "check.py").is_file()
+    solution = (root / "solution.py").read_text()
+    assert solution.startswith('"""Shout the text.')
+    snapshot = _workspace(tmp_path).snapshot(root)
+    assert [file.path for file in snapshot.files] == ["solution.py"]
+
+    result = _workspace(tmp_path).run(root, ("python", "check.py"), 10.0)
+    assert result.exit_code == 0, result.stderr
+    assert result.stdout.strip() == "checked"
+
+
+def test_a_statement_docstring_escapes_triple_quotes(tmp_path: Path) -> None:
+    statement = tmp_path / "statement.md"
+    statement.write_text('A """quoted""" statement.\n', encoding="utf-8")
+    template = tmp_path / "template"
+    template.mkdir()
+    (template / "solution.py").write_text("x = 1\n")
+
+    root = _workspace(tmp_path).create(_curriculum(tmp_path), _item(template), SESSION)
+
+    solution = (root / "solution.py").read_text()
+    assert solution.startswith(r'"""A \"\"\"quoted\"\"\" statement.')
+    compile(solution, str(root / "solution.py"), "exec")

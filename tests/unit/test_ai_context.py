@@ -84,7 +84,9 @@ def test_the_tutor_messages_have_a_fixed_order_and_only_prior_turns() -> None:
     assert "You may: Name one invariant." in messages[0].content
     assert messages[1].role == "user"
     assert STATEMENT in messages[1].content
+    assert "Student's current solution (solution.py)" in messages[1].content
     assert "solution.py" in messages[1].content
+    assert "Never claim you cannot see it" in messages[0].content
     assert "return word" in messages[1].content
     assert CHECK_OUTPUT in messages[1].content
     assert [message.role for message in messages[2:4]] == ["user", "assistant"]
@@ -106,7 +108,8 @@ def test_the_tutor_context_labels_absent_check_output() -> None:
 
     messages = tutor_messages("A tutor prompt.", view, LEVEL)
 
-    assert "Current files:\n(none)" in messages[1].content
+    assert "Student's current solution (solution.py):\n(none)" in messages[1].content
+    assert "Other workspace files:\n(none)" in messages[1].content
     assert "Last check output:\n(none)" in messages[1].content
 
 

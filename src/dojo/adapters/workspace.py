@@ -11,11 +11,15 @@ import shutil
 import subprocess
 from collections.abc import Iterator, Sequence
 from pathlib import Path
+from typing import Final
 
 from dojo.app.ports import CommandResult, Snapshot
 from dojo.domain.catalog import Curriculum, Item
 from dojo.domain.ids import SessionId
 from dojo.domain.learning import SubmissionFile
+
+#: The harness directory: the visible check lives here, not in the student's view.
+HIDDEN_DIR: Final = ".dojo"
 
 #: Build, harness and VCS artefacts that never belong in a student's workspace.
 EXCLUDED_NAMES = frozenset(
@@ -27,6 +31,7 @@ EXCLUDED_NAMES = frozenset(
         ".pytest_cache",
         ".ruff_cache",
         ".mypy_cache",
+        HIDDEN_DIR,
     }
 )
 
@@ -47,6 +52,8 @@ class WorkbenchWorkspace:
         else:
             destination.mkdir(parents=True)
             shutil.copyfile(template, destination / template.name)
+        _hide_check(destination, item.check)
+        _prepend_statement(destination, item.statement)
         return destination
 
     def exists(self, path: Path) -> bool:
@@ -69,8 +76,9 @@ class WorkbenchWorkspace:
     def run(self, root: Path, argv: Sequence[str], timeout: float) -> CommandResult:
         try:
             completed = subprocess.run(
-                list(argv),
+                list(_visible_argv(root, argv)),
                 cwd=root,
+                env=_env(root),
                 capture_output=True,
                 text=True,
                 timeout=timeout,
@@ -95,6 +103,56 @@ class WorkbenchWorkspace:
 
 def _ignore(_directory: str, names: list[str]) -> set[str]:
     return {name for name in names if name in EXCLUDED_NAMES}
+
+
+def _hide_check(root: Path, argv: Sequence[str] | None) -> None:
+    """Move the files the check command runs out of the student's view.
+
+    A curriculum's visible check is shipped in the workspace template so the manifest can
+    name it. The student should see the exercise, not the harness, so each existing file
+    argument moves to ``.dojo/``; the execution path is rewritten at run time.
+    """
+    if argv is None:
+        return
+    hidden = root / HIDDEN_DIR
+    for token in argv:
+        candidate = root / token
+        if token == "solution.py" or Path(token).is_absolute() or not candidate.is_file():
+            continue
+        if candidate.is_relative_to(hidden):
+            continue
+        target = hidden / token
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(candidate), str(target))
+
+
+def _prepend_statement(root: Path, statement: Path) -> None:
+    """Put the statement at the top of ``solution.py`` as a docstring, once per session."""
+    solution = root / "solution.py"
+    if not solution.is_file() or not statement.is_file():
+        return
+    text = statement.read_text(encoding="utf-8").rstrip("\n")
+    escaped = text.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+    prefix = f'"""{escaped}"""\n\n'
+    solution.write_text(prefix + solution.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+def _visible_argv(root: Path, argv: Sequence[str]) -> Iterator[str]:
+    hidden = root / HIDDEN_DIR
+    for token in argv:
+        candidate = hidden / token
+        visible = root / token
+        if not visible.exists() and candidate.exists():
+            yield candidate.relative_to(root).as_posix()
+        else:
+            yield token
+
+
+def _env(root: Path) -> dict[str, str]:
+    env = dict(os.environ)
+    existing = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = str(root) if not existing else f"{root}{os.pathsep}{existing}"
+    return env
 
 
 def _workspace_files(root: Path) -> Iterator[Path]:

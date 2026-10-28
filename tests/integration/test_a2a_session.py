@@ -27,7 +27,7 @@ from dojo.domain.catalog import Agent
 from dojo.protocol.contracts import ReviewResult
 from dojo.runtime.cli import main
 from dojo.runtime.compose import build_context
-from integration.support import REPO_ROOT, DemoEditor, copy_example
+from integration.support import REPO_ROOT, DemoEditor, copy_example, plain
 
 # `mcp.client.stdio` binds `sys.stderr` as a default argument when it is imported. Bind it
 # here, with the interpreter's real stderr installed, so a pytest capture fixture cannot
@@ -187,21 +187,21 @@ def test_the_example_is_reviewed_over_a2a(
     try:
         assert main(["enroll", str(source)], context=context) == 0
         context.settings = context.settings_store.load()
-        assert "Enrolled dojo example" in capsys.readouterr().out
+        assert "Enrolled dojo example" in plain(capsys.readouterr().out)
         assert (source / ".venv").is_dir()
 
-        feed(monkeypatch, "check", "submit")
+        feed(monkeypatch, "open", "check", "submit")
         assert main([], context=context) == 0
 
-        output = capsys.readouterr().out
-        [workspace] = editor.opened
-        assert workspace.is_dir()
+        output = plain(capsys.readouterr().out)
+        [solution] = editor.opened
+        assert solution.name == "solution.py"
         assert "check exited 0" in output
         assert "Grade: 3 (pass)" in output
         assert "review · advisory, the grade stands" in output
         assert SUMMARY in output
         assert STRENGTH in output
-        assert "Quality: 0.80/1" in output
+        assert "Quality." in output and "0.80 / 1" in output
 
         [(attempt_id, agent_name, content)] = query(
             env, "SELECT attempt_id, agent, content FROM reviews"
@@ -237,7 +237,7 @@ def test_the_example_is_reviewed_over_a2a(
         ]
 
         assert main(["history"], context=context) == 0
-        history = capsys.readouterr().out
+        history = plain(capsys.readouterr().out)
         assert "Shout" in history
         assert "pass" in history
     finally:
@@ -253,7 +253,7 @@ def test_enrollment_with_the_agent_down_fails_and_keeps_the_files(
     try:
         assert main(["enroll", str(source)], context=context) == 1
 
-        output = capsys.readouterr().out
+        output = plain(capsys.readouterr().out)
         assert "error:" in output
         assert "cannot verify A2A agent 'reviewer'" in output
         assert "cannot read the agent card" in output
@@ -284,10 +284,10 @@ def test_a_stopped_agent_keeps_the_attempt_and_reports_review_unavailable(
         capsys.readouterr()
         reference_agent.stop()
 
-        feed(monkeypatch, "check", "submit")
+        feed(monkeypatch, "open", "check", "submit")
         assert main([], context=context) == 0
 
-        output = capsys.readouterr().out
+        output = plain(capsys.readouterr().out)
         assert "check exited 0" in output
         assert "Grade: 3 (pass)" in output
         assert "review unavailable" in output
@@ -297,7 +297,7 @@ def test_a_stopped_agent_keeps_the_attempt_and_reports_review_unavailable(
         assert query(env, "SELECT item_id, reps FROM cards") == [("shout", 1)]
 
         assert main(["history"], context=context) == 0
-        assert "Shout" in capsys.readouterr().out
+        assert "Shout" in plain(capsys.readouterr().out)
     finally:
         context.close()
 
@@ -320,7 +320,7 @@ def test_enrollment_rejects_a_missing_skill_after_one_card_fetch(
     try:
         assert main(["enroll", str(source)], context=context) == 1
 
-        output = capsys.readouterr().out
+        output = plain(capsys.readouterr().out)
         assert "does not expose skill 'missing'" in output
         assert "available: review" in output
         assert probe.calls == ["reviewer"]

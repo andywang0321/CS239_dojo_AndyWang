@@ -119,4 +119,11 @@ def _aliases(value: str) -> Aliases:
 
 def _agents(value: str) -> Mapping[str, Agent]:
     data = decode_json(value)
-    return {agent_id: Agent(id=agent_id, url=spec["url"]) for agent_id, spec in data.items()}
+    return {
+        agent_id: Agent(
+            id=agent_id,
+            url=spec["url"],
+            command=None if spec.get("command") is None else tuple(spec["command"]),
+        )
+        for agent_id, spec in data.items()
+    }

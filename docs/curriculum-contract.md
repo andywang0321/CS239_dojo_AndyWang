@@ -204,21 +204,25 @@ the tutor answer: the never-solve boundary fails closed; one JSON retry is allow
 executable shapes are in `dojo/protocol/contracts.py`; prompts may be overridden, the
 shapes may not.
 
-### `[agents.*]` (phase 4)
+### `[agents.*]` (phase 4; optional command added for automatic start)
 
 ```toml
 [agents.reviewer]
-url = "http://127.0.0.1:8765/"
+url = "http://127.0.0.1:8766/"
+command = ["uv", "run", "--project", ".", "python", "-m", "reviewer.server"]
 ```
 
 An `a2a` capability's `agent` names one of these declarations; `skill` names a skill the
 agent card must expose. `url` is the base URL; it must be `http` or `https`, and the card
-is discovered at the well-known path `/.well-known/agent-card.json`. The engine never
-starts, stops or authenticates the agent; the curriculum or user runs it. Enrollment
-probes every declared `a2a` capability's card and skill; a missing card or skill fails
-enrollment and keeps the installed files. The remote agent is trusted with the review
-view only: statement, submitted files, evidence, grade and claims — never hidden tests, a
-reference solution or student history.
+is discovered at the well-known path `/.well-known/agent-card.json`. `command` is an
+optional argv started in the curriculum root when the card is not already reachable. The
+engine probes first, starts the process with `dojo`, and stops the processes it started
+when `dojo` exits; a command that exits before serving its card is an enrollment failure
+with the last lines of its output. Without `command`, the agent must already be running,
+as before. Enrollment probes every declared `a2a` capability's card and skill; a missing
+card or skill fails enrollment and keeps the installed files. The remote agent is trusted
+with the review view only: statement, submitted files, evidence, grade and claims — never
+hidden tests, a reference solution or student history.
 
 The only remote capability phase 4 implements is `review`:
 

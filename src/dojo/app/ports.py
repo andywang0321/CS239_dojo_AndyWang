@@ -132,3 +132,13 @@ class Assessor(Protocol):
 
 class ToolProbe(Protocol):
     def tools(self, curriculum: Curriculum) -> frozenset[str]: ...
+
+
+class AgentHost(Protocol):
+    """Start the local A2A agents a curriculum declares, and stop the ones we started."""
+
+    def ensure(self, curriculum: Curriculum) -> str | None:
+        """Start missing agents; return the first problem, or None when all are ready."""
+        ...
+
+    def stop(self) -> None: ...

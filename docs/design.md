@@ -262,4 +262,5 @@ marked not present so history stays addressable.
 | 4 | A2A: client/launcher, agent card, NeetCode reviewer server |
 | 5 | NeetCode-150 port: content, judge, measure, lint, prompts, hints |
 | P6 pre-cutover | one provider/key/settings, `[curricula.<id>]`, `DOJO_EDITOR`, first-run setup; the reviewer reads the same config |
+| P7 polish | `dojo` starts declared A2A agents; editor only on `open`; statement in `solution.py`; hidden check; rounded panels; Markdown reviews; compact progress |
 | 6 | cutover: docs, parity checks, rename, force push, rollback window |
