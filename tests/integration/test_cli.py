@@ -4,13 +4,14 @@ import shutil
 import subprocess
 from collections.abc import Generator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
 
 from dojo.adapters.sqlite import SqliteRepo, connect
 from dojo.adapters.toml_settings import TomlSettingsStore
+from dojo.app.llm import ChatError, ChatRequest
 from dojo.domain.catalog import Curriculum
 from dojo.domain.settings import DEFAULT_SETTINGS
 from dojo.runtime import cli
@@ -34,6 +35,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
+    for key in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
     return values
 
 
@@ -309,6 +312,28 @@ def test_build_context_creates_the_workbench_directory(env: dict[str, str]) -> N
     context = build_context()
     try:
         assert (data_dir(env) / "workbench").is_dir()
+    finally:
+        context.close()
+
+
+def test_build_context_without_a_key_installs_an_unavailable_gateway(
+    env: dict[str, str],
+) -> None:
+    context = build_context()
+    try:
+        with pytest.raises(ChatError, match="DEEPSEEK_API_KEY is not set"):
+            context.chat.complete(ChatRequest(purpose="tutor", model="deepseek-chat", messages=()))
+    finally:
+        context.close()
+
+
+def test_build_context_with_an_unknown_provider_still_starts(env: dict[str, str]) -> None:
+    TomlSettingsStore(settings_file(env)).save(replace(DEFAULT_SETTINGS, provider="unknown"))
+
+    context = build_context()
+    try:
+        with pytest.raises(ChatError, match="unknown LLM provider"):
+            context.chat.complete(ChatRequest(purpose="tutor", model="deepseek-chat", messages=()))
     finally:
         context.close()
 

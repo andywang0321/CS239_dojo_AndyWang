@@ -86,6 +86,14 @@ def _validate_capabilities(
 ) -> None:
     for name, capability in capabilities.items():
         locator = f"capabilities.{name}"
+        if capability.hint_policy is not None:
+            _check_path(
+                report,
+                root,
+                capability.hint_policy,
+                f"{locator}.hint_policy",
+                is_file=True,
+            )
         match capability.impl:
             case "llm":
                 if capability.prompt is None:

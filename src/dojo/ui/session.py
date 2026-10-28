@@ -80,20 +80,17 @@ def abandoned() -> None:
     console().print("Nothing recorded.")
 
 
-def unknown_command(command: str) -> None:
-    console().print(f"Unknown command {command!r}.")
-    help_commands()
-
-
 def help_commands() -> None:
     view = console()
     view.print("Commands:")
     view.print("  open       open the workspace in your editor")
     view.print("  check      run the item's check command")
     view.print("  submit     assess the workspace and end the session")
+    view.print("  learn      learn the topic with the teacher, then `practice`")
     view.print("  quit       abandon the session; nothing is recorded")
     view.print("  statement  print the statement again")
     view.print("  help       this list")
+    view.print("Any other text asks the tutor at your current hint level.")
 
 
 def _next_review(card: Card) -> str:

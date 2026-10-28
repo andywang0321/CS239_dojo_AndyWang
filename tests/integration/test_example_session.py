@@ -46,6 +46,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
+    for key in ("DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
     return values
 
 
@@ -107,6 +109,7 @@ def test_the_example_demo_enrolls_and_a_session_passes(
         assert "5/5 private cases passed" in output
         assert "Grade: 3 (pass)" in output
         assert "Next review:" in output
+        assert "review unavailable" in output
 
         [card] = context.repo.cards("example")
         assert card.item == "shout"

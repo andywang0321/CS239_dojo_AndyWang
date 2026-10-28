@@ -3,11 +3,13 @@
 import hashlib
 import os
 import shutil
+import tomllib
 from pathlib import Path
 
 import pytest
 
 from dojo.domain.catalog import Curriculum
+from dojo.domain.hints import parse_policy
 from dojo.domain.ids import Assurance
 from dojo.protocol.errors import ManifestError, ManifestErrors
 from dojo.protocol.manifest import load_manifest
@@ -62,6 +64,18 @@ tool = "assess.visible"
 assurance = "machine"
 required = true
 timeout = 30
+"""
+
+HINTS = """
+reset_markers = ["stuck"]
+
+[[level]]
+name = "articulate"
+may = "Ask what they tried."
+
+[[level]]
+name = "concept"
+may = "Name one invariant."
 """
 
 ADVANCED_TOPIC = """
@@ -271,7 +285,17 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
     assert evaluator.assurance is Assurance.MACHINE
     assert evaluator.required is True
     assert evaluator.timeout_seconds == 30.0
-    assert curriculum.capabilities == {}
+    assert set(curriculum.capabilities) == {"assist", "instruct", "review", "audit"}
+    assert curriculum.capabilities["assist"].impl == "llm"
+    assert curriculum.capabilities["assist"].prompt == "prompts/tutor.md"
+    assert curriculum.capabilities["assist"].model == "tutor"
+    assert curriculum.capabilities["assist"].hint_policy == "policies/hints.toml"
+    assert curriculum.capabilities["instruct"].prompt == "prompts/teacher.md"
+    assert curriculum.capabilities["instruct"].model == "teacher"
+    assert curriculum.capabilities["review"].prompt == "prompts/reviewer.md"
+    assert curriculum.capabilities["review"].model == "reviewer"
+    assert curriculum.capabilities["audit"].prompt == "prompts/leak.md"
+    assert curriculum.capabilities["audit"].model == "auditor"
     assert dict(curriculum.aliases.topics) == {}
     assert dict(curriculum.aliases.items) == {}
     assert curriculum.display.topic == "Module"
@@ -305,12 +329,45 @@ def test_example_curriculum_loads(tmp_path: Path) -> None:
     assert curriculum.items[0].claims == ()
 
 
+def test_the_example_agent_assets_load_and_parse() -> None:
+    curriculum = load_manifest(EXAMPLE)
+
+    for name in ("assist", "instruct", "review", "audit"):
+        capability = curriculum.capabilities[name]
+        assert capability.impl == "llm"
+        assert capability.prompt is not None
+        prompt = curriculum.root / capability.prompt
+        assert prompt.is_file()
+        text = prompt.read_text(encoding="utf-8")
+        assert text.strip()
+        assert "ß" not in text
+        assert "def shout" not in text
+
+    assist = curriculum.capabilities["assist"]
+    assert assist.hint_policy is not None
+    policy_path = curriculum.root / assist.hint_policy
+    assert policy_path.is_file()
+    policy = parse_policy(tomllib.loads(policy_path.read_text(encoding="utf-8")))
+
+    assert [level.name for level in policy.levels] == [
+        "articulate",
+        "clarify",
+        "concept",
+        "strategy",
+        "pseudocode",
+    ]
+    assert policy.reset_markers
+
+
 def test_full_manifest_maps_every_domain_field(tmp_path: Path) -> None:
     root = _make(
         tmp_path,
         FULL,
         content_items=("hello", "world"),
-        files={"prompts/tutor.md": "A tutor prompt.\n"},
+        files={
+            "prompts/tutor.md": "A tutor prompt.\n",
+            "policies/hints.toml": HINTS,
+        },
     )
 
     curriculum = load_manifest(root)
@@ -873,6 +930,46 @@ def test_llm_prompt_must_stay_inside_the_root(tmp_path: Path) -> None:
     manifest = BASE + '\n[capabilities.assist]\nimpl = "llm"\nprompt = "../outside.md"\n'
 
     _invalid(_make(tmp_path, manifest), "capabilities.assist.prompt", "escapes")
+
+
+def test_llm_hint_policy_must_exist(tmp_path: Path) -> None:
+    manifest = (
+        BASE
+        + '\n[capabilities.assist]\nimpl = "llm"\nprompt = "prompts/tutor.md"\n'
+        + 'hint_policy = "policies/missing.toml"\n'
+    )
+
+    _invalid(
+        _make(tmp_path, manifest, files={"prompts/tutor.md": "A tutor prompt.\n"}),
+        "capabilities.assist.hint_policy",
+        "does not exist",
+    )
+
+
+def test_llm_hint_policy_must_stay_inside_the_root(tmp_path: Path) -> None:
+    manifest = (
+        BASE
+        + '\n[capabilities.assist]\nimpl = "llm"\nprompt = "prompts/tutor.md"\n'
+        + 'hint_policy = "../outside.toml"\n'
+    )
+
+    _invalid(
+        _make(tmp_path, manifest, files={"prompts/tutor.md": "A tutor prompt.\n"}),
+        "capabilities.assist.hint_policy",
+        "escapes",
+    )
+
+
+def test_a_declared_hint_policy_must_be_a_file(tmp_path: Path) -> None:
+    manifest = (
+        BASE
+        + '\n[capabilities.assist]\nimpl = "llm"\nprompt = "prompts/tutor.md"\n'
+        + 'hint_policy = "policies/hints.toml"\n'
+    )
+    root = _make(tmp_path, manifest, files={"prompts/tutor.md": "A tutor prompt.\n"})
+    (root / "policies" / "hints.toml").mkdir(parents=True)
+
+    _invalid(root, "capabilities.assist.hint_policy", "not a file")
 
 
 def test_mcp_capability_requires_a_tool(tmp_path: Path) -> None:
