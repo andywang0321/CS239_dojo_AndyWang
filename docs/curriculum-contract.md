@@ -149,24 +149,75 @@ its own evidence. `required` feeds the default grade policy. A tool that times o
 or returns an invalid result becomes an `error` evidence row for that evaluator; a required
 error leaves the submission ungraded.
 
-### `[capabilities.*]` (phase 3/4)
+### `[capabilities.*]` (phase 3)
 
 ```toml
 [capabilities.assist]
-impl = "llm"                 # llm | mcp | a2a | default
+impl = "llm"                 # llm | default | mcp | a2a
 prompt = "prompts/tutor.md"
-model = "standard"
+model = "tutor"              # a key in settings [models]
 hint_policy = "policies/hints.toml"
 
+[capabilities.instruct]
+impl = "llm"
+prompt = "prompts/teacher.md"
+model = "teacher"
+
 [capabilities.review]
-impl = "a2a"
-agent = "reviewer"
-skill = "review"
+impl = "llm"
+prompt = "prompts/reviewer.md"
+model = "reviewer"
+
+[capabilities.audit]
+impl = "llm"
+prompt = "prompts/leak.md"
+model = "auditor"
 ```
 
-An `llm` capability's prompt path must exist. An `a2a` capability names an agent declared
-in the manifest and a skill. An `mcp` capability names a tool. A missing capability means
-dojo uses its default, if it has one.
+The four names are fixed: `assist` (in-solve tutor), `instruct` (teacher), `review`
+(post-solve reviewer), `audit` (leak auditor). `impl = "llm"` runs the prompt on dojo's
+model gateway; `"default"` uses dojo's generic prompt; a missing capability uses the
+default. `mcp`/`a2a` are the phase-4 kinds — the loader accepts and validates their
+fields, but the phase-3 engine reports them unavailable rather than crashing. `model` is
+a key into the user's `[models]`, never a vendor model name; the engine owns the provider
+and key.
+
+An `llm` capability's `prompt` path must exist and is the **system prompt**. The engine
+adds a typed context message; a curriculum must not expect material it cannot see:
+
+| capability | sees | never sees |
+|---|---|---|
+| assist | statement, workspace files, visible check output, prior tutor turns, hint level | evidence, hidden tests, reference solution |
+| instruct | topic title/summary, learner summary, conversation | item statement/id, files, evidence |
+| review | statement, submitted files, evidence, grade, claims | hidden tests, reference solution |
+| audit | candidate answer, level name and `may`, statement, files | evidence, reference solution |
+
+The `audit` capability returns `AuditResult` JSON: `verdict` (`allow`, `revise` or
+`block`), `reason`, and optional `revised`. A malformed or unavailable audit **withholds**
+the tutor answer: the never-solve boundary fails closed; one JSON retry is allowed. The
+`review` capability returns `ReviewResult` JSON: `summary`, `strengths`, `improvements`,
+`next_steps` and optional `quality`. It is advisory and never changes a grade. The
+executable shapes are in `dojo/protocol/contracts.py`; prompts may be overridden, the
+shapes may not.
+
+`[capabilities.assist].hint_policy` points to a TOML file:
+
+```toml
+reset_markers = ["stuck", "no idea"]
+
+[[level]]
+name = "articulate"
+may = "Ask what they have tried and where they are stuck."
+
+[[level]]
+name = "conceptual nudge"
+may = "Name an invariant; do not name a technique or write code."
+```
+
+Levels are ordered least-to-most revealing; a session starts at 0; a reset marker uses
+level 0 for that answer; a delivered answer advances one level; a withheld answer does
+not. The file needs at least one level with non-empty `name`/`may`; the loader validates
+the path and the engine validates the contents when the capability is used.
 
 ### `[aliases]`
 
@@ -246,7 +297,7 @@ The loader refuses, and reports every problem it finds:
 - a path that escapes the curriculum root or does not exist;
 - a missing `check` command when evaluators are declared;
 - an evaluator reference with no definition;
-- a capability whose declared prompt/tool/agent is missing or malformed;
+- a capability whose declared prompt, hint policy, tool or agent is missing or malformed;
 - a `contracts` entry this dojo does not know.
 
 The loader is static: it does not start a server. Enrollment is where the server is
