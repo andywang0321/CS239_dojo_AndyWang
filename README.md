@@ -165,7 +165,7 @@ student's history.
 
 ## Development
 
-Requires `uv >= 0.13` and Python 3.15. The engine suite is 579 offline tests.
+Requires `uv >= 0.13` and Python 3.15. The engine suite is 580 offline tests.
 
 ```bash
 uv sync

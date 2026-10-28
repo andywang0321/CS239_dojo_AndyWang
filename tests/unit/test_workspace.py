@@ -210,3 +210,27 @@ def test_a_statement_docstring_escapes_triple_quotes(tmp_path: Path) -> None:
     solution = (root / "solution.py").read_text()
     assert solution.startswith(r'"""A \"\"\"quoted\"\"\" statement.')
     compile(solution, str(root / "solution.py"), "exec")
+
+
+def test_a_check_that_loads_solution_by_path_follows_the_link(tmp_path: Path) -> None:
+    template = tmp_path / "template"
+    template.mkdir()
+    (template / "solution.py").write_text("def shout(text):\n    return text.upper()\n")
+    (template / "check.py").write_text(
+        "import importlib.util\n"
+        "from pathlib import Path\n"
+        "path = Path(__file__).with_name('solution.py')\n"
+        "spec = importlib.util.spec_from_file_location('artifact', path)\n"
+        "artifact = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(artifact)\n"
+        "assert artifact.shout('dojo') == 'DOJO'\n"
+        "print('path check ok')\n"
+    )
+    item = _item(template, check=("python", "check.py"))
+
+    root = _workspace(tmp_path).create(_curriculum(tmp_path), item, SESSION)
+    assert (root / ".dojo" / "solution.py").is_symlink()
+
+    result = _workspace(tmp_path).run(root, ("python", "check.py"), 10.0)
+    assert result.exit_code == 0, result.stderr
+    assert result.stdout.strip() == "path check ok"
