@@ -7,10 +7,13 @@ interface. A **curriculum** supplies the subject — content, evaluation, measur
 prompts and policy — as a separate repository, named `<curriculum-id>.dojo` (the new
 NeetCode curriculum is `neetcode-150.dojo`).
 
-> **Status: phase 5 complete (the NeetCode curriculum).** The engine (phases 1-4) and the
-> private curriculum `neetcode-150.dojo` are complete: 18 patterns, 157 items, the private
-> evaluator server, the A2A reviewer, the prompts/hints and the manual runbook. Phase 6 is
-> the cutover. The old engine in `../dojo` is the reference; this checkout is the rebuild.
+> **Status: phase 5 complete; pre-cutover setup and credentials complete.** The engine
+> (phases 1-4) and the private curriculum `neetcode-150.dojo` (phase 5) are complete:
+> 18 patterns, 157 items, the private evaluator server, the A2A reviewer, the prompts/hints
+> and the manual runbook. The P6 pre-cutover work unified the provider, `DOJO_API_KEY`,
+> `settings.toml` and the editor, and added the TTY-only first-run setup; the NeetCode
+> reviewer now reads the same config and key. Phase 6 is the cutover. The old engine in
+> `../dojo` is the reference; this checkout is the rebuild.
 
 ## Commands
 
@@ -29,20 +32,24 @@ to override it for one shell. `$EDITOR` and `$VISUAL` are not read.
 
 ## The first run
 
-The first `dojo` in a terminal is a setup wizard: choose the provider (deepseek, openai,
-anthropic or mock), accept its default model, optionally give a base URL and an editor
-command, then enter the one `DOJO_API_KEY` (mock needs no key). The wizard validates the
-key with one tiny request to the selected model, writes `settings.toml` atomically, and
-adds the key to your shell rc (`~/.zshrc`, `~/.bashrc` or
-`~/.config/fish/config.fish`) in a marked block, after backing the file up. It then exits
-with `setup complete; close this terminal and open a new one`; the command you typed does
-not continue. Re-running only rewrites dojo's marked block, so the edit is idempotent.
+The first `dojo` command in a terminal is a TTY-only setup wizard. It asks for the
+provider (deepseek, openai, anthropic or mock), an optional base URL, the provider's
+default model, an optional editor command and the single `DOJO_API_KEY` (mock needs no
+key), in that order. The wizard validates the key with one tiny request to the selected
+model, writes `settings.toml` atomically, and adds the key to your shell rc (`~/.zshrc`,
+`~/.bashrc` or `~/.config/fish/config.fish`) in a marked block, backing an existing rc up
+on the first edit. It then exits with `setup complete; close this terminal and open a
+new one`; the command you typed does not continue. Re-running the key step only rewrites
+dojo's marked block, so the rc edit is idempotent. There is no username and no
+per-provider key.
 
-On later runs the wizard only appears when the settings file exists but `DOJO_API_KEY` is
-missing, and then it asks for the key alone. A malformed file is opened by `dojo settings`
-instead of being overwritten. `--no-setup` or `DOJO_NO_SETUP=1` skips the wizard; if the
-config or key is missing the command fails with an actionable message rather than guessing
-defaults. `--help` and `--version` never start the wizard.
+Once the settings file exists with a live provider, the wizard appears only when
+`DOJO_API_KEY` is missing; it then asks for the key alone and leaves the settings file
+unchanged. A malformed file is left alone, and `dojo settings` opens it for repair instead
+of overwriting it. Outside a terminal the wizard never prompts. `--no-setup` or
+`DOJO_NO_SETUP=1` skips the wizard; if the config or key is missing the command fails with
+an actionable message rather than guessing defaults. `--help` and `--version` never start
+the wizard.
 
 Inside a session:
 
@@ -73,7 +80,7 @@ the queue. A due card is served as a re-solve warm-up and reviews the card.
 
 The LLM capabilities (tutor, teacher, the fallback reviewer and auditor) run on DeepSeek,
 OpenAI, Anthropic or the offline mock. One provider serves the whole engine and every
-curriculum; choose it in `dojo settings`:
+curriculum; choose it in the first-run setup or `dojo settings`:
 
 ```toml
 [llm]
@@ -91,17 +98,18 @@ model = "deepseek-chat"        # defaults: deepseek-chat, gpt-4.1-mini,
 The only key is `DOJO_API_KEY`; whose key it is follows the global provider. The first-run
 setup exports it in your shell rc, and it never enters the settings file or is forwarded
 to a curriculum's MCP server. The setup check stops the CLI when a live provider has no
-key; if a key disappears after startup, the session still degrades gracefully: the agents
-report that they are unavailable, and `check`/`submit` continue. Choose the mock provider
-to work offline. The example curriculum ships the tutor/teacher/leak/reviewer prompts and
-an ordered hint policy; a curriculum can omit them and get the engine's generic defaults.
+key. If the gateway still cannot be built (for example, an unknown provider), the session
+starts anyway: the agents report that they are unavailable, and `check`/`submit` continue.
+Choose the mock provider to work offline. The example curriculum ships the
+tutor/teacher/leak/reviewer prompts and an ordered hint policy; a curriculum can omit them
+and get the engine's generic defaults.
 
 Per-curriculum settings live in the same file. dojo preserves `[curricula.<id>]` tables
-without interpreting them, and the curriculum's own A2A reviewer reads them:
+without interpreting them, and the curriculum's own A2A reviewer reads them read-only:
 
 ```toml
-[curricula.neetcode-150.reviewer]
-model = "claude-sonnet-4-5"
+[curricula."neetcode-150".reviewer]
+model = "deepseek-reasoner"    # optional; falls back to [llm].model
 ```
 
 ## The A2A reviewer
@@ -134,14 +142,24 @@ uv sync
 uv run python server.py     # card at http://127.0.0.1:8765/.well-known/agent-card.json
 ```
 
+The NeetCode 150 reviewer uses the same one config and key as the engine, read-only. It
+reads `$DOJO_CONFIG_DIR/settings.toml`; with `DOJO_CONFIG_DIR` unset, the engine's default
+is `$XDG_CONFIG_HOME/dojo/settings.toml` (`~/.config/dojo/settings.toml`). It takes the
+provider, model and base URL from `[llm]`, the optional review model from
+`[curricula."neetcode-150".reviewer].model`, and the single `DOJO_API_KEY`. It reads no
+provider-specific key variable and never writes the settings file. With no key, no
+settings file, `provider = "mock"` or a file it cannot parse, it serves the deterministic
+review and makes no network call.
+
 The example's review is A2A; `prompts/reviewer.md` plus `impl = "llm"` remain the LLM
 fallback. The NeetCode curriculum in `../neetcode-150.dojo` uses its own reviewer over
-the same wire. The agent sees the statement, submitted files, evidence, grade and claims —
-never hidden tests, a reference solution or the student's history.
+the same wire and the same settings file and key. The agent sees the statement, submitted
+files, evidence, grade and claims — never hidden tests, a reference solution or the
+student's history.
 
 ## Development
 
-Requires `uv >= 0.13` and Python 3.15.
+Requires `uv >= 0.13` and Python 3.15. The engine suite is 565 offline tests.
 
 ```bash
 uv sync
@@ -153,15 +171,17 @@ uv run dojo --help
 ```
 
 The design is in [`docs/design.md`](docs/design.md), the curriculum format in
-[`docs/curriculum-contract.md`](docs/curriculum-contract.md), the current phase in
-[`docs/phase-5.md`](docs/phase-5.md), and phases 4, 3, 2 and 1 in
-[`docs/phase-4.md`](docs/phase-4.md), [`docs/phase-3.md`](docs/phase-3.md),
-[`docs/phase-2.md`](docs/phase-2.md) and [`docs/phase-1.md`](docs/phase-1.md). Start from
+[`docs/curriculum-contract.md`](docs/curriculum-contract.md), the phase-5 record (with
+the pre-cutover setup section) in [`docs/phase-5.md`](docs/phase-5.md), and phases 4, 3,
+2 and 1 in [`docs/phase-4.md`](docs/phase-4.md),
+[`docs/phase-3.md`](docs/phase-3.md), [`docs/phase-2.md`](docs/phase-2.md) and
+[`docs/phase-1.md`](docs/phase-1.md). Start from
 [`curriculum-kit/example/`](curriculum-kit/example/) if you are writing a curriculum; it
 ships a real MCP evaluator server, private cases, agent prompts and an A2A review, with
 [`curriculum-kit/a2a-reviewer/`](curriculum-kit/a2a-reviewer/) as the reference agent.
 The full NeetCode curriculum lives in `../neetcode-150.dojo`; its manual end-to-end
-runbook is [`../neetcode-150.dojo/docs/runbook.md`](../neetcode-150.dojo/docs/runbook.md).
+runbook is [`../neetcode-150.dojo/docs/runbook.md`](../neetcode-150.dojo/docs/runbook.md),
+the gate for the phase-6 cutover.
 
 ## What lives where
 

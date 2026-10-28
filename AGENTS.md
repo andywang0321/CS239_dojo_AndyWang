@@ -11,7 +11,10 @@ checkout ships only the specification, the example and the authoring kit.
 
 Phases 1-5 ([`docs/phase-1.md`](docs/phase-1.md), [`docs/phase-2.md`](docs/phase-2.md),
 [`docs/phase-3.md`](docs/phase-3.md), [`docs/phase-4.md`](docs/phase-4.md),
-[`docs/phase-5.md`](docs/phase-5.md)) are complete; phase 6, the cutover, is next. Read
+[`docs/phase-5.md`](docs/phase-5.md)) are complete. The P6 pre-cutover setup and
+credentials work is also complete: one provider, one `DOJO_API_KEY`, one `settings.toml`
+with `[curricula.<id>]`, `DOJO_EDITOR`, the TTY-only first-run setup, and the NeetCode
+reviewer using the same config and key. Phase 6, the cutover, is next. Read
 [`docs/design.md`](docs/design.md) for the boundary and
 [`docs/curriculum-contract.md`](docs/curriculum-contract.md) for the manifest.
 
@@ -38,8 +41,9 @@ your commands. Do not commit the cache.
 
 `main` is the integration branch. Never commit to it directly.
 
-1. Work in your own git worktree and branch, created by the orchestrator:
-   `git worktree add -b p6/<name> .worktrees/<name> main`.
+1. Work in your own git worktree and branch, created by the orchestrator from `main`. The
+   pre-cutover packages (credentials, setup, docs) use `p6/<name>` branches; the phase-6
+   cutover, when it starts, uses the same `p6/<name>` prefix.
 2. Stay in your worktree. Do not switch branches, rebase, merge, push, or touch another
    worktree.
 3. Commit your work on your branch with a conventional message
