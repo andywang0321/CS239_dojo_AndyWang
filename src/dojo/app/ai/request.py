@@ -37,7 +37,7 @@ def request_for(spec: AgentSpec, messages: tuple[ChatMessage, ...]) -> ChatReque
         purpose=spec.purpose,
         model=spec.model,
         messages=messages,
-        json=budget.json,
+        json=budget.json if spec.json is None else spec.json,
         temperature=budget.temperature,
         max_tokens=budget.max_tokens,
         timeout=budget.timeout,

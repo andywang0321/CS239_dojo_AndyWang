@@ -38,6 +38,7 @@ class AgentSpec:
     system: str
     model: str
     hint_policy: HintPolicy | None
+    json: bool | None = None
 
 
 def resolve_spec(curriculum: Curriculum, capability_name: str, settings: Settings) -> AgentSpec:

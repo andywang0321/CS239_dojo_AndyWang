@@ -89,6 +89,7 @@ def test_discussion_returns_the_reply_without_an_audit() -> None:
     assert outcome.text == "The set is what makes membership O(1)."
     assert len(chat.requests) == 1
     assert chat.requests[0].purpose == "reviewer"
+    assert chat.requests[0].json is False
     assert "VERDICT" not in chat.requests[0].messages[0].content
 
 

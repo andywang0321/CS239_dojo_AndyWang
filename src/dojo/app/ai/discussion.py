@@ -53,6 +53,7 @@ def resolve_discussion_spec(curriculum: Curriculum, settings: Settings) -> Agent
         system=system,
         model=settings.models.get(model_key, settings.model),
         hint_policy=None,
+        json=False,
     )
 
 
