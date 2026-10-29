@@ -1,4 +1,4 @@
-"""Semantic rules from ``docs/curriculum-contract.md`` section 4.
+"""Semantic rules from ``docs/curriculum-reference.md`` section 4.
 
 The shape checks live in ``models.py``; this module and ``validate_items.py`` collect every
 problem a valid shape can still have. They never stop at the first one.

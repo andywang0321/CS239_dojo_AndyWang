@@ -2,7 +2,7 @@
 
 A small, self-contained [A2A](https://a2a-protocol.org/) agent that serves the
 `review` skill for dojo's `review.v1` contract. It is the reference implementation of
-the agent side of the phase-4 wire, not the final NeetCode reviewer.
+the agent side of the A2A review wire, not the final NeetCode reviewer.
 
 It exists so that the engine's A2A client can be exercised against a real A2A server
 and a real agent card without an LLM key, a remote service or NeetCode content. The
@@ -134,9 +134,9 @@ uv run ruff format --check .
 uv run ty check .
 ```
 
-## Phase 5: NeetCode
+## A production reviewer
 
-The agent is a protocol reference. The NeetCode curriculum in phase 5 can copy or
+The agent is a protocol reference. A production curriculum can copy or
 adapt this project and replace `review.py` with its own review body, prompts or model
 behind the same `review.v1` request and `ReviewResult` response. The card, discovery,
 message-only executor and JSON-RPC implementation can stay as they are; the wire does
@@ -144,4 +144,4 @@ not change.
 
 This agent ships no curriculum content, no hidden tests, no reference solution and no
 credentials. It is local-only: no authentication, push notifications, streaming or task
-lifecycle is implemented, matching phase 4's non-goals.
+lifecycle is implemented, matching this reference's non-goals.

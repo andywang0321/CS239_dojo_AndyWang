@@ -95,7 +95,7 @@ request.
 ### The LLM fallback
 
 `prompts/reviewer.md` is kept as the documented LLM fallback. To use the engine's own
-reviewer instead of the agent, change the capability back to the phase-3 form:
+reviewer instead of the agent, change the capability to the LLM form:
 
 ```toml
 [capabilities.review]
@@ -131,5 +131,5 @@ dojo                 # start the practice session
 dojo progress
 ```
 
-The evaluator contract is documented in `docs/curriculum-contract.md`; the executable
+The evaluator contract is documented in `docs/curriculum-reference.md`; the executable
 result models are `src/dojo/protocol/contracts.py`.
