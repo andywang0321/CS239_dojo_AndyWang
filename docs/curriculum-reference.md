@@ -1,22 +1,22 @@
-# The curriculum contract
+# Curriculum reference
 
-Status: phase 5. This document is normative for curriculum authors; the loader enforces
-it and collects every refusal rather than stopping at the first.
+This is the normative reference for curriculum authors. dojo's loader enforces it and
+collects every refusal rather than stopping at the first. For a guided introduction, read
+[Build a curriculum](curriculum-authoring.md) first.
 
 ## 1. What a curriculum is
 
 A curriculum is a directory with a manifest and the content the student sees. A separate
-curriculum repository is named `<curriculum-id>.dojo` (the manifest's `[dojo].id` is the
-id; the in-engine `curriculum-kit/example` is not a repository). The old
-`dojo-curriculum-neetcode-150` is the pre-rebuild source; the new one is
-`neetcode-150.dojo`.
+curriculum repository is named `<curriculum-id>.dojo`, where the id is the manifest's
+`[dojo].id`. The in-engine `curriculum-kit/example` is a directory used by the tests and
+is not a published repository; the NeetCode curriculum is `neetcode-150.dojo`.
 
 ```
 my-curriculum.dojo/
   curriculum.toml          # required
   content/                 # statements and workspace templates
-  server/                  # the MCP tool server (phase 2 onward)
-  agent/                   # the optional A2A agent server (phase 4 onward)
+  server/                  # the MCP tool server (optional)
+  agent/                   # the optional A2A agent server
   README.md
 ```
 
@@ -46,7 +46,7 @@ item = "Exercise"
 outline = "Path"
 difficulty = ["intro", "core"]
 
-# Phase 2 onward. The command runs in the curriculum root; transport is "stdio".
+# The command runs in the curriculum root; transport is "stdio".
 [server]
 command = ["uv", "run", "--project", ".", "python", "-m", "example_curriculum.server"]
 transport = "stdio"
@@ -74,7 +74,6 @@ check = ["python", "check.py"]
 evaluators = ["visible"]
 claims = []
 
-# Phase 2 onward.
 [[evaluator]]
 id = "visible"
 tool = "assess.visible"
@@ -153,7 +152,7 @@ its own evidence. `required` feeds the default grade policy. A tool that times o
 or returns an invalid result becomes an `error` evidence row for that evaluator; a required
 error leaves the submission ungraded.
 
-### `[capabilities.*]` (phase 3-4)
+### `[capabilities.*]`
 
 ```toml
 [capabilities.assist]
@@ -186,10 +185,9 @@ model = "reviewer"
 The five names are fixed: `assist` (in-solve tutor), `instruct` (teacher), `review`
 (post-solve reviewer), `audit` (leak auditor), `discuss` (post-solve reviewer discussion).
 `discuss` is optional; without it dojo uses its generic discussion prompt. `impl = "llm"`
-runs the prompt on dojo's
-model gateway; `"default"` uses dojo's generic prompt; a missing capability uses the
-default. `a2a` is implemented for `review` in phase 4 (see below); the other A2A kinds and
-`mcp` are accepted by the loader but reported unavailable rather than crashing. `model` is
+runs the prompt on dojo's model gateway; `"default"` uses dojo's generic prompt; a missing
+capability uses the default. `a2a` is supported for `review` (see below); the other A2A
+kinds and `mcp` are accepted by the loader but reported unavailable rather than crashing. `model` is
 a key into the user's `[models]`, never a vendor model name; the engine owns the provider
 and key.
 
@@ -201,6 +199,7 @@ adds a typed context message; a curriculum must not expect material it cannot se
 | assist | statement, workspace files, visible check output, prior tutor turns, hint level | evidence, hidden tests, reference solution |
 | instruct | topic title/summary, learner summary, conversation | item statement/id, files, evidence |
 | review | statement, submitted files, evidence, grade, claims | hidden tests, reference solution |
+| discuss | statement, submitted files, evidence, grade, claims, stored review, conversation | hidden tests, reference solution, history |
 | audit | candidate answer, level name and `may`, statement, files | evidence, reference solution |
 
 The `audit` capability returns `AuditResult` JSON: `verdict` (`allow`, `revise` or
@@ -232,7 +231,7 @@ reviewer can therefore say the claim is missing. The answer never changes the gr
 itself; a reviewer may point out a wrong or unjustified complexity, which is advisory.
 The NeetCode 150 curriculum declares the two complexity questions above.
 
-### `[agents.*]` (phase 4; optional command added for automatic start)
+### `[agents.*]`
 
 ```toml
 [agents.reviewer]
@@ -252,7 +251,7 @@ card or skill fails enrollment and keeps the installed files. The remote agent i
 with the review view only: statement, submitted files, evidence, grade and claims — never
 hidden tests, a reference solution or student history.
 
-The only remote capability phase 4 implements is `review`:
+The only capability that supports `a2a` today is `review`:
 
 ```toml
 [capabilities.review]
@@ -321,16 +320,18 @@ A removed item with a card is `retired = true`, not a deletion.
   declared template into it; it never renders or parses the template. A directory
   template is copied recursively; a file template is copied as one file. `__pycache__`,
   `.venv`, `.git`, `node_modules` and test caches are skipped.
-- The statement is not copied into the workspace; the session prints it from
-  `items/<item>.md`.
-- The `check` command runs with the workspace as the working directory. Its output is
-  shown to the student and stored on the session; it is not evidence.
-- The submission is a snapshot of the workspace, excluding the same caches. Non-UTF-8
-  files are skipped and named in the result details. Multi-file workspaces are the norm.
+- The statement is printed by the session and prepended as a docstring to `solution.py`
+  in the workspace. It is not a separate file in the submission.
+- The visible `check.py` is moved under `.dojo/` in the workspace, runs with the workspace
+  as the working directory, and is shown to the student. Its output is stored on the
+  session but is not evidence, and the hidden harness is excluded from the submission.
+- The submission is a snapshot of the workspace, excluding the same caches and `.dojo/`.
+  Non-UTF-8 files are skipped and named in the result details. Multi-file workspaces are
+  the norm.
 - The session is dojo's: the curriculum supplies the template, the check command and the
   evaluator tools; it never sees the session row or the student's history.
-- A due card is served as a **warm-up** in phase 2 by re-solving the same item. A
-  curriculum-declared warm-up policy and generated variants arrive with the later phases.
+- A due card is served as a **warm-up** by re-solving the same item. A curriculum may
+  declare a `variant` evaluator, but the engine does not yet use it to generate a new task.
 
 ## 4. The assessment contract
 

@@ -1,34 +1,38 @@
 # curriculum-kit
 
-The authoring interface for dojo curricula.
+The authoring kit for dojo curricula.
 
 - [`example/`](example/) is a complete, tiny curriculum in the contract. It is the
   executable specification, the loader's test double and the skeleton a new curriculum
   copies.
 - [`a2a-reviewer/`](a2a-reviewer/) is the reference A2A reviewer. It serves the `review`
-  skill for the `review.v1` contract at `http://127.0.0.1:8765/`, deterministically and
-  without an LLM. Start it before enrolling the example; dojo never starts the agent.
-- The normative contract is [`../docs/curriculum-contract.md`](../docs/curriculum-contract.md).
+  skill for `review.v1` at `http://127.0.0.1:8765/`, deterministically and without an LLM.
+  The example has no launch command, so start the reviewer yourself before enrolling;
+  a curriculum can instead declare an `[agents.reviewer].command` and let dojo start it.
+- The normative reference is
+  [`../docs/curriculum-reference.md`](../docs/curriculum-reference.md); the guided
+  authoring path is [`../docs/curriculum-authoring.md`](../docs/curriculum-authoring.md).
 
-Phase 1 covers the manifest, outline, workspace and visible check. Phase 2 adds the
-`assessment.v1` evaluator contract, the example's real MCP server and its private cases.
-Phase 3 adds the four LLM capabilities, their prompts and the ordered hint policy. Phase 4
-adds the A2A reviewer: the example's post-solve review is now one `review.v1` request to
-the reference agent, and `example/prompts/reviewer.md` stays as the documented LLM
-fallback. The engine's LLM reviewer remains a first-class capability.
+The kit covers the whole authoring ladder: manifest, outline, workspace and visible check;
+the `assessment.v1` MCP evaluator contract; declarative LLM capabilities with prompts and
+an ordered hint policy; and the A2A `review.v1` reviewer. Start with the example and grow
+only the parts you need.
 
 ## Starting a curriculum
 
 ```bash
 cp -r curriculum-kit/example ../my-curriculum.dojo
-dojo enroll ../my-curriculum.dojo
+cd ../my-curriculum.dojo
+git init
+dojo enroll .
 ```
 
-A curriculum that reviews over A2A declares the agent and makes sure it is running:
+To review over A2A, declare the agent and either run it yourself or give dojo a command:
 
 ```toml
 [agents.reviewer]
 url = "http://127.0.0.1:8765/"
+# command = ["uv", "run", "--project", ".", "python", "-m", "my_curriculum.reviewer"]
 
 [capabilities.review]
 impl = "a2a"
@@ -36,5 +40,6 @@ agent = "reviewer"
 skill = "review"
 ```
 
-Authoring is third-party. dojo ships the specification, this example and the conformance
-tests; it does not generate, curate or repair content.
+Authoring is third-party. dojo ships the specification, the example and the conformance
+tests; it does not generate, curate or repair content. See
+[Build a curriculum](../docs/curriculum-authoring.md).
