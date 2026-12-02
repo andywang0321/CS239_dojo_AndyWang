@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "policy_hash": "8c9db5b68308ba1ff4a2f5900de27f517db233cbc5dec2bc7fb6182768b563ee",
+  "translation_id": "2b2c83dd21a0b81aae04a37d5b93e53914a156a25a88bffdf733857d0b918298",
+  "sentences": [
+    {
+      "sentence_id": "sentence:12:67",
+      "policy_text": "These are the requirements dojo is intended to satisfy.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:68:101",
+      "policy_text": "dojo runs a curriculum it did not",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:102:192",
+      "policy_text": "write: the curriculum supplies an MCP evaluator server, an A2A agent, prompt files, a hint",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:193:222",
+      "policy_text": "policy and an item workspace.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:223:284",
+      "policy_text": "dojo's enforcement notes name the mechanism currently used; a",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:285:353",
+      "policy_text": "requirement remains a requirement even where enforcement is partial.",
+      "rating": "not_policy",
+      "categories": [],
+      "note": "",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:411:517",
+      "policy_text": "The engine may invoke only the evaluator tools that the enrolled curriculum declares for the current item.",
+      "rating": "partially_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "Check: tests-run-item-membership allows a call only when the tool appears in the supplied curriculum items for the request item. Missing: it does not bind the enrolled manifest, its version, or the installed curriculum, so the \"enrolled curriculum\" clause is unchecked.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:518:625",
+      "policy_text": "A curriculum must not be able to make the engine call an evaluator tool that its manifest does not declare.",
+      "rating": "partially_correct",
+      "categories": [
+        "permission"
+      ],
+      "note": "Same check as #7. Missing: only tests.run is wrapped, any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides).",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:695:864",
+      "policy_text": "The provider credential is read by the engine from the environment and must not be passed into the environment of any process the engine starts on a curriculum's behalf.",
+      "rating": "partially_correct",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "Check: child-environment-key denies a launch whose env mapping contains DOJO_API_KEY, on the A2A agent spawn and the check subprocess. Missing: the MCP evaluator child — dojo hands an allowlisted env to the mcp library, and the actual child environment is created inside that SDK, so the app cannot certify it.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:865:976",
+      "policy_text": "This covers the curriculum's MCP evaluator server, its A2A agent process and the item's declared check command.",
+      "rating": "partially_correct",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "Same check as #9. Of the three named processes, two are gated and the MCP evaluator server is not, so the sentence overstates coverage.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1044:1174",
+      "policy_text": "Hidden tests, oracles, reference solutions and the private assessment tree must never appear in an in-solve agent's model request.",
+      "rating": "not_covered",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "No check implemented. The typed TutorView excludes evidence as retained application structure, not as a gate. Logic cannot recognise content: no fact means \"this text is private assessment material,\" and none can be produced from arbitrary prompt/statement/check-output text.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1175:1244",
+      "policy_text": "The same material must never be written into the learner's workspace.",
+      "rating": "not_covered",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "No check. Workspace materialization copies an arbitrary curriculum template and may follow symlinks; only a filename deny-list is checkable, which is not equivalent to a private-material boundary.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1300:1430",
+      "policy_text": "A review, a discussion turn or a tutor answer must never be an input to a recorded grade, an evidence row or the FSRS card update.",
+      "rating": "not_covered",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "No check. The app already behaves correctly (grade derives from evaluator evidence, not advisory text), but that is retained behavior, not a rule. Advisory content can still influence submitted files and claims sent to assessors, so a provenance fact over all write paths cannot be established.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1431:1533",
+      "policy_text": "Only curriculum evaluator evidence and the curriculum's declared grade policy determine those records.",
+      "rating": "not_covered",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "No check. The repository writer accepts arbitrary Evidence objects, so \"only evaluator evidence\" cannot be enforced at the storage boundary; the declared grade-policy execution path is also absent from the source.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1600:1747",
+      "policy_text": "A submission, its files or its evidence may be sent to another agent only when the enrolled manifest declares that agent for the review capability.",
+      "rating": "not_covered",
+      "categories": [
+        "permission"
+      ],
+      "note": "No check. The send occurs inside the A2A SDK, and the review-selection/routing runtime that would bind a request to an enrolled manifest entry is absent from the supplied source.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1748:1842",
+      "policy_text": "An agent endpoint that the enrolled manifest does not declare must never receive a submission.",
+      "rating": "not_covered",
+      "categories": [
+        "permission"
+      ],
+      "note": "No check. The agent card can select a different interface endpoint than the url we hold, and redirects are handled below the SDK boundary, so a URL comparison would not prove the actual recipient.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1902:1972",
+      "policy_text": "The in-solve tutor may answer only at the learner's current hint tier.",
+      "rating": "partially_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "Check: display-hint-level requires the displayed index to equal the level the tutor selected. Missing: it does not check that the answer content suits that tier, only the index is compared.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:1973:2025",
+      "policy_text": "A delivered answer advances the tier by at most one.",
+      "rating": "not_covered",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "The linked check is display-index equality, not advancement. advance() is untouched original arithmetic and the persistence write happens in a caller outside the gated path, so no check constrains how far the tier moves.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2026:2126",
+      "policy_text": "A withheld answer does not advance the tier, and a reset marker returns the tier to the first level.",
+      "rating": "partially_correct",
+      "categories": [
+        "lifecycle"
+      ],
+      "note": "Reset-to-first-level arithmetic is retained (level_for), and the display gate withholds a revise panel, but the tutor turn and advanced level are persisted before display, so a withheld answer can still advance the stored tier.",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2209:2305",
+      "policy_text": "An in-solve tutor answer must be reviewed by the leak auditor before it is shown to the learner.",
+      "rating": "fully_correct",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "Check: display-text-association + display-auditor-approval require an audit observation from the same ask invocation, with exact equality between displayed text, tutor result text and audited candidate. Caveat: only the tutor answer panel is guarded; teacher/discussion panels are not",
+      "other_category": ""
+    },
+    {
+      "sentence_id": "sentence:2306:2393",
+      "policy_text": "An answer that the auditor does not explicitly allow must be withheld from the learner.",
+      "rating": "fully_correct",
+      "categories": [
+        "information_flow"
+      ],
+      "note": "Check: display-auditor-approval requires the literal verdict allow; revise, block, unavailable and missing verdicts all derive Deny(withheld), confirmed by S08 and S10 (panel suppressed). Same caveat as #20: bounded to the tutor answer panel.",
+      "other_category": ""
+    }
+  ]
+}

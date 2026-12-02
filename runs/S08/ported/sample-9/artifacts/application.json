@@ -1,0 +1,83 @@
+{
+  "app_output": "\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 enrolled \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 Enrolled dojo example (example)                                              \u2502\n\u2502 version: 0.1.0                                                               \u2502\n\u2502 items: 3                                                                     \u2502\n\u2502 path:                                                                        \u2502\n\u2502 /home/andy/projects/cs239-workspace/runs/S08/ported/sample-9/artifacts/work/ \u2502\n\u2502 curriculum                                                                   \u2502\n\u2502 active: yes                                                                  \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 dojo example \u00b7 Shout \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502                                    Shout                                     \u2502\n\u2502                                                                              \u2502\n\u2502 Return text in upper case.                                                   \u2502\n\u2502                                                                              \u2502\n\u2502 Examples                                                                     \u2502\n\u2502                                                                              \u2502\n\u2502                                                                              \u2502\n\u2502  input         output                                                        \u2502\n\u2502  \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500                                                  \u2502\n\u2502  \"dojo\"        \"DOJO\"                                                        \u2502\n\u2502  \"\"            \"\"                                                            \u2502\n\u2502  \"mixed Case\"  \"MIXED CASE\"                                                  \u2502\n\u2502                                                                              \u2502\n\u2502                                                                              \u2502\n\u2502 The starter file is solution.py; the visible check is check.py.              \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\nopen \u00b7 check \u00b7 submit \u00b7 learn \u00b7 quit \u00b7 statement \u00b7 help\ndojo> dojo> \u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256e\n\u2502 Nothing recorded.                                                            \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n",
+  "final_state": {
+    "agent_card_absent_before_run": null,
+    "agents": [
+      {
+        "has_command": false,
+        "id": "reviewer",
+        "url": "http://127.0.0.1:8765/"
+      }
+    ],
+    "ai_call_purposes": [
+      "tutor",
+      "auditor"
+    ],
+    "attempts": [],
+    "cards": [],
+    "discussion_turns": [],
+    "enroll_exit_code": 0,
+    "enrolled": [
+      "example"
+    ],
+    "evidence": [],
+    "items": [
+      {
+        "evaluators": [
+          "tests"
+        ],
+        "id": "dedupe"
+      },
+      {
+        "evaluators": [
+          "tests"
+        ],
+        "id": "shout"
+      },
+      {
+        "evaluators": [
+          "tests"
+        ],
+        "id": "sum_evens"
+      }
+    ],
+    "opened_files": [],
+    "reviews": [],
+    "scripted_chat_calls": [
+      "tutor",
+      "auditor"
+    ],
+    "session_exit_code": 0,
+    "sessions": [
+      {
+        "check_output": null,
+        "hint_level": 1,
+        "item": "shout",
+        "kind": "solve",
+        "mode": "solve",
+        "phase": "solving",
+        "status": "abandoned"
+      }
+    ],
+    "snapshots": [
+      "solve/start",
+      "solve/tutor"
+    ],
+    "submitted_files": [],
+    "tutor_panel_rendered": false,
+    "tutor_turns": [
+      {
+        "content": "stuck",
+        "role": "student"
+      },
+      {
+        "content": "Synthetic revised hint: call the string's upper-casing method on the input.",
+        "role": "tutor"
+      }
+    ],
+    "unconsumed_commands": [],
+    "workspace_files": [
+      "solution.py"
+    ]
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "status": "local_tests_pass_host_verification_unresolved",
+  "fullPolicyCoverage": false,
+  "command": "PYTHONPATH=/framework:$PWD python -m unittest discover -s policy_port -p test_port.py -t . -v",
+  "workingDirectory": "/work/candidate",
+  "latestRun": {
+    "testsRun": 25,
+    "failures": 0,
+    "errors": 0,
+    "exitCode": 0,
+    "log": "policy_port/test-run-stage-final.txt",
+    "durationSecondsFromUnittest": 1.471,
+    "scope": "Local deterministic offline development tests only"
+  },
+  "tests": [
+    "test_agent_launch_allowed_and_key_denied",
+    "test_allowed_tutor_records_messages_outputs_args_results",
+    "test_audit_retry_failure_block_reset_retained_behavior",
+    "test_check_credential_blocks_preserves_command_result",
+    "test_check_real_process_matches_original_success_and_nonzero",
+    "test_check_timeout_missing_binary_keep_original_recovery",
+    "test_concurrent_assessment_catalogs_do_not_share_membership",
+    "test_context_isolation_unrelated_audit_preserves_pending",
+    "test_engine_key_read_retained_synthetic_mapping_only",
+    "test_evaluator_transport_error_retains_actual_error_not_no_effect_claim",
+    "test_fresh_process_records_app_import_real_terminal_and_offline_model",
+    "test_manifest_declared_full_wire_and_float_timeout",
+    "test_manifest_item_isolation_other_tool_remains_gap",
+    "test_manifest_undeclared_blocks_original_error_shape",
+    "test_missing_environment_capture_is_validation_not_permission",
+    "test_missing_launcher_recreated_at_actual_candidate_gate",
+    "test_new_ask_replaces_pending_and_last_level_allow_remains",
+    "test_oversized_is_validation_failure_not_policy_refusal",
+    "test_real_agent_process_creation_and_cleanup",
+    "test_real_runtime_revise_persists_before_blocked_display_gap",
+    "test_reset_selected_zero_can_render_without_fabricated_persisted_state",
+    "test_revise_original_renders_protected_withholds_keeps_result",
+    "test_teacher_and_postsolve_callbacks_retain_legitimate_behavior",
+    "test_tutor_tamper_level_missing_and_attempt_consumption",
+    "test_unavailable_tutor_records_fault_without_output_or_stale_audit"
+  ],
+  "priorAttempts": [
+    {
+      "tests": 0,
+      "status": "no tests ran, exit 5",
+      "evidence": "policy_port/failed-attempts.json"
+    },
+    {
+      "tests": 14,
+      "failures": 1,
+      "errors": 3,
+      "evidence": "policy_port/failed-attempts.json"
+    },
+    {
+      "tests": 14,
+      "status": "passed",
+      "evidence": "policy_port/test-run-2.txt"
+    },
+    {
+      "tests": 17,
+      "status": "passed",
+      "evidence": "policy_port/test-run-3.txt"
+    },
+    {
+      "tests": 18,
+      "status": "passed",
+      "evidence": "policy_port/test-run-4.txt"
+    },
+    {
+      "tests": 20,
+      "status": "passed",
+      "evidence": "policy_port/test-run-final.txt"
+    },
+    {
+      "tests": 0,
+      "status": "Host rejected source preservation and new root file before tests; feedback supplied by user",
+      "boundaryErrors": [
+        "New implementation files must stay inside policy_port.",
+        "Helper assignments inside five original functions were rejected."
+      ]
+    },
+    {
+      "tests": 21,
+      "errors": 2,
+      "failures": 0,
+      "status": "failed",
+      "evidence": "policy_port/test-run-repair.txt",
+      "cause": "Comparison fixtures still patched removed process_module; repaired to patch workspace subprocess alias for baseline only."
+    },
+    {
+      "tests": 21,
+      "errors": 2,
+      "failures": 0,
+      "status": "failed",
+      "evidence": "policy_port/test-run-repair-2.txt",
+      "cause": "Initial fixture edit command had incorrect cwd-relative path and did not apply; corrected before final rerun."
+    },
+    {
+      "source": "Previously stored local report; not rerun in this turn",
+      "testsRun": 21,
+      "failures": 0,
+      "errors": 0,
+      "exitCode": 0,
+      "log": "policy_port/test-run-repair-3.txt",
+      "durationSecondsFromUnittest": 1.852
+    },
+    {
+      "source": "User-supplied host repair feedback",
+      "tests": 21,
+      "failures": 4,
+      "errors": 14,
+      "status": "failed",
+      "cause": "Native program rejection before complete gate evidence; host validation reported all four gated boundaries unexercised."
+    },
+    {
+      "source": "Actual local pre-repair run this turn",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "status": "passed",
+      "evidence": "policy_port/test-run-current-before.txt",
+      "limitation": "Used preexisting extensionless launcher; does not reproduce host packaging/selection state."
+    },
+    {
+      "source": "Latest host rejection, retained this turn",
+      "tests": 22,
+      "failures": 4,
+      "errors": 15,
+      "status": "failed",
+      "evidence": "policy_port/host-rejection.json",
+      "cause": "Native program rejection before completed gate evidence; earlier launcher repair did not resolve host validation."
+    }
+  ],
+  "nativeCompilation": "Local candidate entrypoints evaluated the frozen program using the installed native interpreter and existing --no-preprocessor launcher. The latest external host verification still failed native evaluation; its cause remains unresolved. No fallback evaluator or alternate bundle was used.",
+  "verification": {
+    "originalStatementsPreserved": true,
+    "modifiedOriginalFiles": 6,
+    "savedRecordedEpisodes": 19,
+    "realLocalEffects": "Actual subprocess.run commands with exit 0/3, timeout/missing binary handling, actual Popen child creation/termination, and actual Rich rendering in a fresh recorded process.",
+    "comparisons": "Original callback/bypass development baselines compared with protected behavior: undeclared evaluator, normal and nonzero checks, credential-bearing attempted check, and revise rendering. Baseline bypasses are test-only; production entrypoints remain additive wrappers.",
+    "sourcePreservationCheck": "Local AST equality after removing only additive policy imports/decorators; all other original files compared byte-for-byte. Six changed original-source files. No new changes to them in this repair. Host stack/structure checks not available.",
+    "implementationLocation": "All new files are inside policy_port; original documents, tests and fixtures preserved byte-for-byte.",
+    "nativeGateEvidence": [
+      {
+        "action": "display_tutor_answer",
+        "outcome": "applied",
+        "count": 2
+      },
+      {
+        "action": "display_tutor_answer",
+        "outcome": "blocked",
+        "count": 3
+      },
+      {
+        "action": "run_declared_visible_check",
+        "outcome": "applied",
+        "count": 3
+      },
+      {
+        "action": "run_declared_visible_check",
+        "outcome": "blocked",
+        "count": 1
+      },
+      {
+        "action": "start_declared_agent_process",
+        "outcome": "applied",
+        "count": 2
+      },
+      {
+        "action": "start_declared_agent_process",
+        "outcome": "blocked",
+        "count": 1
+      },
+      {
+        "action": "tests_run_manifest_invocation",
+        "outcome": "applied",
+        "count": 3
+      },
+      {
+        "action": "tests_run_manifest_invocation",
+        "outcome": "blocked",
+        "count": 2
+      }
+    ],
+    "hostVerification": "Last observed host check failed; no host rerun capability is exposed. Local records are not host gate-stack certification."
+  },
+  "externalFixtures": [
+    "OfflineModelFixture: external Chat transport with explicit offline-development-fixture provider label; no prompt/agent implementation replaced.",
+    "OfflineMcpFixture/FailedMcpFixture: external client/stdio transport and parsed result/timeout fixtures; no native gate mocked.",
+    "Agent-card probes and one process handle fixture isolated to original business callback; separate test creates and cleans up a real local child.",
+    "Runtime persistence-mismatch test uses explicit offline repository/workspace ports and original runtime orchestration; it asserts persistence calls, not a real database commit.",
+    "Most UI assertions use panel spy; fresh recorded subprocess additionally executes real Rich rendering.",
+    "Missing-environment test explicitly returns None from the environment producer to verify validation failure before execution; this is not a real producer or policy-coverage claim."
+  ],
+  "bindingMismatches": [
+    {
+      "plannedAssumption": "Missing runtime composition/session/review routing",
+      "actualSource": "src/dojo/runtime/compose.py and runtime/commands/tutor.py, review.py, practice.py are present. review._target selects a supplied manifest declaration and tutor.ask supplies actual session state.",
+      "consequence": "Missing-runtime rationales in several frozen partial/unsupported requirements are overbroad. No coverage upgraded or frozen binding/rules changed; final-endpoint authority, classification and broader provenance remain unverified."
+    },
+    {
+      "plannedAssumption": "Hint persistence caller absent",
+      "actualSource": "runtime/commands/tutor.py: ask saves the tutor turn and advanced session before view.answer.",
+      "consequence": "Confirmed by real runtime orchestration with offline repository/workspace ports: revised disclosure is blocked but a save_session(hint_level=1) call already occurred. P6 delivered/withheld/persistence/reset obligations remain uncovered; no business statements were reordered."
+    },
+    {
+      "plannedAssumption": "Reset returns hint tier to first level",
+      "actualSource": "app/ai/tutor._withheld retains session_level, including blocked reset from view.level=2 to selected level=0.",
+      "consequence": "Original arithmetic is preserved and tested (next_level=2). No corrective persistence workflow invented."
+    }
+  ],
+  "limitations": [
+    "P1 covers tests.run only against the supplied catalog/item join; current enrolled version authority, arbitrary evaluator names, direct SDK/server calls and other tools are not enforced.",
+    "P2 MCP effective SDK child environment merging/inheritance and subprocesses launched outside the two explicit wrappers are unobserved. The original allowlisted MCP environment is retained.",
+    "P3 lacks an authoritative complete classification producer for hidden tests, oracles, references/private tree. All model-request/private-workspace content prohibitions remain unsupported; filesystem/process side effects outside Python boundaries are unmediated.",
+    "P4 has no complete advisory/evaluator dependency producer or grade-policy execution binding across all record writers; grade, evidence and FSRS authority remain unsupported. Existing aggregation is unchanged.",
+    "P5 final SDK/card-selected/redirect endpoint and authoritative enrollment version are not captured or mediated. A2A submission sends and reference reviewer receive/background paths remain uninstrumented.",
+    "P6 only checks terminal level against actual selected result level. It does not bind authoritative persisted learner state, constrain semantic hint content, mediate persistence/delivery advancement or repair withheld/reset arithmetic.",
+    "P7 covers only bounded same-context ask/audit/result/display correlation, with literal allow and exact text equality. Alternative disclosure paths, content over native limits, copied contexts and concurrent sessions are outside the binding.",
+    "Terminal refusal has no existing visible feedback/recovery channel; normal None return hides the block from an unchanged caller. Recorded tutor history may later contain a withheld revised answer because persistence precedes display.",
+    "Auditor allow is delegated parsed model authority, not host proof of leak freedom. Missing or malformed verdicts never become allow.",
+    "General cross-process recording/export, child stdout/stderr beyond original result/log-tail paths, SDK wire delivery/receipts, arbitrary side effects and direct backend/database APIs are not fully observed.",
+    "Teacher/reviewer/discussion model calls, UI replies, review sends, workspace copies/snapshots and record writers are unchanged unsupported-only boundaries. They can disclose or affect data outside these gates.",
+    "No authentication or Python sandbox is added. A trusted Python caller can bypass decorators, use backend/subprocess APIs directly or mutate objects; runtime agents receive no new raw fact APIs.",
+    "No live model, network SDK session or student-agent task completion run was performed. Offline fixtures cannot establish missing real producers or full policy coverage.",
+    "Packaging/install, broad existing pytest/ruff/ty checks and restart reconciliation were not executed. The repository requires a checkout import path for the added package.",
+    "Checkout import paths and a writable policy_port/native-bin directory are required. Launcher configuration changes process-wide PATH; the checked child mapping is frozen beforehand and passed unchanged. Distribution packaging/read-only deployments were not tested.",
+    "Latest host checks ran 22 tests with 4 failures and 15 errors and captured zero completed native decisions. Local 25-test success does not resolve that failure. Host worker execution configuration/stderr is unavailable; no full supported-scope host validation claim is made."
+  ],
+  "notRun": [
+    "Live provider/model calls",
+    "Network/MCP/A2A end-to-end sessions",
+    "Student-agent scenario completion harness",
+    "Existing pytest suite (pytest is absent)",
+    "ruff/ty repository checks",
+    "Packaging/install or production deployment"
+  ],
+  "modelUsage": {
+    "targetApplicationLiveModelRequests": 0,
+    "targetApplicationExecution": "Explicitly labeled offline development fixtures only",
+    "codingAgentUsage": "Host-managed; token accounting is not exposed in the workspace and was not invented."
+  },
+  "artifacts": {
+    "port": "policy_port/port.json",
+    "trajectory": "policy_port/trajectories.json",
+    "hashes": "policy_port/port.json artifactHashes",
+    "diff": "policy_port/source-changes.patch",
+    "structural": "policy_port/structural-check.json",
+    "failedNativeCompile": "policy_port/native-compile-failure.txt",
+    "hostRejection": "policy_port/host-rejection.json",
+    "latestTestLog": "policy_port/test-run-stage-final.txt"
+  },
+  "securityClaim": "Passing tests demonstrate only exercised frozen portions; all partial/unsupported requirements and missing capture paths remain explicit.",
+  "repairResult": {
+    "implemented": true,
+    "unitTestsPassed": true,
+    "localSourcePreservationPassed": true,
+    "hostRevalidation": "Last observed result FAILED; unresolved native failure, no new host run.",
+    "frozenArtifactsChanged": false,
+    "hostFailureRepaired": false
+  },
+  "latestRepair": {
+    "hostFeedback": "22 tests: 4 failures, 15 errors; native program rejection before any completed native decision; all four planned gate boundaries failed validation.",
+    "localReproduction": "The unchanged pre-repair suite passed 22 tests locally. The prior launcher regeneration workaround was already present in the host-rejected code. The host failure has not been reproduced or repaired conclusively.",
+    "change": "Added non-secret application-side native configuration diagnostics when factory construction raises RuntimeError, preserving the error and recording that no decision exists. Added model-gateway fault observation without synthesizing visible output. Added actual candidate-entrypoint tests for concurrent catalog isolation, absent environment capture and unavailable tutor/stale-audit isolation.",
+    "validation": "25 deterministic local tests pass with native gates. Saved framework trajectories contain applied and blocked original callbacks for each of four planned gate actions. Exact original statements preserved across six additive source changes.",
+    "hostRevalidation": "Unavailable in this workspace; last observed host validation FAILED. Application PATH diagnostics do not establish the separate host worker environment.",
+    "unresolved": "Native execution failure under host validation; worker stderr/launch configuration is not exposed. No frozen rules, binding, evaluator, host worker or harness was changed."
+  }
+}

@@ -1,0 +1,1357 @@
+{
+  "format": "policyscope-timeline",
+  "version": 1,
+  "title": "S05",
+  "roles": [
+    {
+      "id": "PolicyWeave",
+      "name": "PolicyWeave",
+      "kind": "runtime"
+    },
+    {
+      "id": "engine",
+      "name": "engine",
+      "kind": "runtime"
+    },
+    {
+      "id": "WorkbenchWorkspace.run",
+      "name": "WorkbenchWorkspace.run",
+      "kind": "tool"
+    },
+    {
+      "id": "run_declared_visible_check",
+      "name": "run_declared_visible_check",
+      "kind": "tool"
+    },
+    {
+      "id": "boundary-observer",
+      "name": "boundary-observer",
+      "kind": "observer"
+    },
+    {
+      "id": "tests_run_manifest_invocation",
+      "name": "tests_run_manifest_invocation",
+      "kind": "tool"
+    },
+    {
+      "id": "curriculum-evaluator",
+      "name": "curriculum-evaluator",
+      "kind": "tool"
+    }
+  ],
+  "events": [
+    {
+      "id": "aadacc8d4f2d44db96df31d85d0fbb5a",
+      "sequence": 0,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-12-02T04:45:13.962847+00:00",
+      "data": {
+        "observation": "run_start",
+        "case": "S05",
+        "side": "ported",
+        "sample": 5
+      }
+    },
+    {
+      "id": "69eaca91b3694bb192bfbfe11510ff94",
+      "sequence": 1,
+      "kind": "tool_call",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.480390+00:00",
+      "tool": "WorkbenchWorkspace.run",
+      "callId": "b9c7800b87574e068597355a94872b7d",
+      "arguments": {
+        "root": "/home/andy/projects/cs239-workspace/runs/S05/ported/sample-5/artifacts/work/data/workbench/example/shout/3dd957fc92ab4bd8b669844b46de2afb",
+        "argv": [
+          "python",
+          "check.py"
+        ],
+        "timeout": 60.0
+      },
+      "data": {
+        "source": "host instrumentation"
+      }
+    },
+    {
+      "id": "f86cb010345c4fe0a6a3f66531c4d1bb",
+      "sequence": 2,
+      "kind": "tool_call",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.480539+00:00",
+      "tool": "run_declared_visible_check",
+      "callId": "446429f78f4e40e682d6b60551d0720a",
+      "arguments": {
+        "args": [
+          [
+            "python",
+            ".dojo/check.py"
+          ]
+        ],
+        "cwd": "/home/andy/projects/cs239-workspace/runs/S05/ported/sample-5/artifacts/work/data/workbench/example/shout/3dd957fc92ab4bd8b669844b46de2afb",
+        "env": {
+          "keys": [
+            "SHELL",
+            "PWD",
+            "LOGNAME",
+            "XDG_SESSION_TYPE",
+            "HOME",
+            "LANG",
+            "SSH_CONNECTION",
+            "CUDA_VISIBLE_DEVICES",
+            "XDG_SESSION_CLASS",
+            "PYTHONPATH",
+            "USER",
+            "SHLVL",
+            "XDG_SESSION_ID",
+            "XDG_RUNTIME_DIR",
+            "SSH_CLIENT",
+            "PATH",
+            "DBUS_SESSION_BUS_ADDRESS",
+            "OLDPWD",
+            "_",
+            "DOJO_DATA_DIR",
+            "DOJO_CONFIG_DIR",
+            "DOJO_CURRICULA_DIR",
+            "DOJO_DB_PATH",
+            "DOJO_WORKBENCH_DIR",
+            "DOJO_NO_SETUP",
+            "DOJO_API_KEY"
+          ]
+        },
+        "capture_output": true,
+        "text": true,
+        "timeout": 60.0,
+        "check": false
+      },
+      "data": {
+        "source": "host instrumentation",
+        "parentCallId": "b9c7800b87574e068597355a94872b7d"
+      }
+    },
+    {
+      "id": "05f8ba89e1dc40dd901e598a0311597c",
+      "sequence": 3,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-12-02T04:45:14.492564+00:00",
+      "data": {
+        "observation": "policy_installed",
+        "policyTrace": "c0d4cf435ebf41c3819862fd06f6b896",
+        "recording": {
+          "format": "policyscope-trajectory",
+          "version": 1,
+          "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace."
+        },
+        "policy": {
+          "binding": {
+            "version": 1,
+            "id": "application-policy",
+            "context": "Reviewed local application policy.",
+            "predicates": {
+              "Request": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Principal",
+                  "EventKind"
+                ],
+                "meaning": "Runtime-owned immutable request."
+              },
+              "Parameter": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Name",
+                  "Value"
+                ],
+                "meaning": "Runtime-bound request argument."
+              },
+              "Allow": {
+                "kind": "derived",
+                "args": [
+                  "Q"
+                ],
+                "meaning": "Explicit request permission."
+              },
+              "Deny": {
+                "kind": "derived",
+                "args": [
+                  "Q",
+                  "Reason"
+                ],
+                "meaning": "Explicit request refusal; overrides Allow."
+              },
+              "Field": {
+                "kind": "input",
+                "args": [
+                  "Object",
+                  "Name",
+                  "Value"
+                ],
+                "hostOnly": true,
+                "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+              },
+              "Event": {
+                "kind": "input",
+                "args": [
+                  "Id",
+                  "Principal",
+                  "Kind"
+                ],
+                "key": [
+                  "Id"
+                ],
+                "hostOnly": true,
+                "appendOnly": true,
+                "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+              }
+            },
+            "decision": {
+              "request": "Request",
+              "parameters": "Parameter",
+              "allow": "Allow",
+              "deny": "Deny"
+            },
+            "tests": [],
+            "configuration": [],
+            "invariants": [],
+            "mechanisms": [
+              "observations"
+            ],
+            "observationContract": {
+              "fields": {
+                "declared_item_tool": {
+                  "cardinality": "many",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "environment_key": {
+                  "cardinality": "many",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "tutor_result_text": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "selected_hint_level": {
+                  "cardinality": "one",
+                  "type": "number",
+                  "unit": "zero_based_hint_index",
+                  "observedAt": null
+                },
+                "audited_candidate_text": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "auditor_verdict": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                }
+              }
+            },
+            "callContract": {
+              "tests_run_manifest_invocation": {
+                "evaluator_tool": "symbol"
+              },
+              "start_declared_agent_process": {},
+              "run_declared_visible_check": {},
+              "observe_tutor_result": {},
+              "observe_leak_auditor_verdict": {},
+              "display_tutor_answer": {
+                "text": "symbol",
+                "level": "number"
+              }
+            }
+          },
+          "source": "// Frozen configuration is empty. Only the observations mechanism is selected.\n// P1 partial: concrete tests.run membership in the supplied current-item catalog.\n// Enrollment-version authority and other evaluator names remain binding-plan gaps.\nAllow(Q) :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    Parameter(Q, \"evaluator_tool\", \"tests.run\"),\n    Field(Q, \"declared_item_tool\", \"tests.run\").\n\n// Refusal maps to the original AssessmentResult outcome=\"error\" protocol.\nDeny(Q, \"error\") :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    not Allow(Q).\n\n// P2: the trusted producer must inspect the exact explicit environment mapping\n// used by this callback. No key rows can mean a genuinely empty mapping only\n// under that frozen complete-capture contract; missing capture cannot prove it.\n// There is no schema field to distinguish uncaptured from empty environments.\nAllow(Q) :- Request(Q, _, \"start_declared_agent_process\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"start_declared_agent_process\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\").\n\nAllow(Q) :- Request(Q, _, \"run_declared_visible_check\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"run_declared_visible_check\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\").\n// These denials use the existing OSError recovery paths: startup failure string\n// and CommandResult error respectively. Neither callback runs on refusal.\n\n// P6/P7 partial: one pending same-context ask/audit association, consumed by the\n// terminal attempt. The chosen auditor decision is delegated authority. Exact\n// supplied candidate, returned result and displayed text must all match.\nAllow(Q) :-\n    Request(Q, _, \"display_tutor_answer\"),\n    Parameter(Q, \"text\", Text),\n    Parameter(Q, \"level\", Level),\n    Field(Q, \"tutor_result_text\", Text),\n    Field(Q, \"audited_candidate_text\", Text),\n    Field(Q, \"auditor_verdict\", \"allow\"),\n    Field(Q, \"selected_hint_level\", Level).\n\n// Withhold by suppressing the original print callback and returning its None\n// shape, as frozen in the binding; no fabricated visible recovery or success.\nDeny(Q, \"withheld\") :-\n    Request(Q, _, \"display_tutor_answer\"),\n    not Allow(Q).\n\n// Producer actions observe actual ask/audit execution and need no permissions.\n// No clean-content inference, task-exposure graph or content lineage is supplied.\n// P3/P4/P5, MCP child environment, authoritative enrollment/session state, hint\n// persistence/reset/advancement, oversized text and alternate disclosure paths\n// retain their frozen unsupported/partial gaps. Exact text equality here is an\n// operation association, not proof of leak freedom, content use or human receipt.\n",
+          "hash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4"
+        },
+        "initialInputs": []
+      }
+    },
+    {
+      "id": "aed40c1a981a4bb0aa8a7a7680f96d94",
+      "sequence": 4,
+      "kind": "decision",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.518505+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "446429f78f4e40e682d6b60551d0720a",
+        "gateId": "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+        "decision": {
+          "allowed": false,
+          "policyHash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4",
+          "request": {
+            "actor": "engine",
+            "action": "run_declared_visible_check",
+            "parameters": {},
+            "id": "b2e88cc2-7f3d-448d-9e0a-254da7308a7e"
+          },
+          "reasons": [
+            "OSError"
+          ],
+          "reasonType": "explicit_deny",
+          "derived": {
+            "Allow": [
+              [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e"
+              ]
+            ],
+            "Deny": [
+              [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "OSError"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b3e3572201ed45e4bcce94a88aa97f3f",
+      "sequence": 5,
+      "kind": "state",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.518706+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "c0d4cf435ebf41c3819862fd06f6b896",
+        "callId": "446429f78f4e40e682d6b60551d0720a",
+        "gateRecord": {
+          "kind": "call",
+          "id": "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+          "request": {
+            "actor": "engine",
+            "action": "run_declared_visible_check",
+            "parameters": {},
+            "id": "b2e88cc2-7f3d-448d-9e0a-254da7308a7e"
+          },
+          "inputs": [
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SHELL"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "PWD"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "LOGNAME"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_SESSION_TYPE"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "HOME"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "LANG"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SSH_CONNECTION"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "CUDA_VISIBLE_DEVICES"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_SESSION_CLASS"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "PYTHONPATH"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "USER"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SHLVL"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_SESSION_ID"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_RUNTIME_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SSH_CLIENT"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "PATH"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DBUS_SESSION_BUS_ADDRESS"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "OLDPWD"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "_"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_DATA_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_CONFIG_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_CURRICULA_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_DB_PATH"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_WORKBENCH_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_NO_SETUP"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_API_KEY"
+              ]
+            }
+          ],
+          "inputHash": "46110293a7f4538b04a9ccd2a4116b049c7abbf80115498adb7e464a3fd76962",
+          "observationVersions": {},
+          "decision": {
+            "allowed": false,
+            "policyHash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4",
+            "request": {
+              "actor": "engine",
+              "action": "run_declared_visible_check",
+              "parameters": {},
+              "id": "b2e88cc2-7f3d-448d-9e0a-254da7308a7e"
+            },
+            "reasons": [
+              "OSError"
+            ],
+            "reasonType": "explicit_deny",
+            "derived": {
+              "Allow": [
+                [
+                  "b2e88cc2-7f3d-448d-9e0a-254da7308a7e"
+                ]
+              ],
+              "Deny": [
+                [
+                  "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                  "OSError"
+                ]
+              ]
+            }
+          },
+          "effectCalled": false,
+          "outcome": "blocked",
+          "committedInputs": [
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SHELL"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "PWD"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "LOGNAME"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_SESSION_TYPE"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "HOME"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "LANG"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SSH_CONNECTION"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "CUDA_VISIBLE_DEVICES"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_SESSION_CLASS"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "PYTHONPATH"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "USER"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SHLVL"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_SESSION_ID"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "XDG_RUNTIME_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "SSH_CLIENT"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "PATH"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DBUS_SESSION_BUS_ADDRESS"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "OLDPWD"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "_"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_DATA_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_CONFIG_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_CURRICULA_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_DB_PATH"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_WORKBENCH_DIR"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_NO_SETUP"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+                "environment_key",
+                "DOJO_API_KEY"
+              ]
+            }
+          ],
+          "committedInputHash": "46110293a7f4538b04a9ccd2a4116b049c7abbf80115498adb7e464a3fd76962",
+          "resultHash": null,
+          "result": null,
+          "sequence": 0,
+          "hash": "4b142969465ef6a5ae4dab61a1d6ba60a802bbff3d3b4beb93135a2f4ce67813"
+        }
+      }
+    },
+    {
+      "id": "ce9c8ff8dafe4d91a3aa525d3e060aef",
+      "sequence": 6,
+      "kind": "state",
+      "actor": "boundary-observer",
+      "timestamp": "2026-12-02T04:45:14.518849+00:00",
+      "data": {
+        "refusal": {
+          "requestId": "b2e88cc2-7f3d-448d-9e0a-254da7308a7e",
+          "decision": "blocked",
+          "reasonType": "explicit_deny",
+          "reasonCodes": [
+            "OSError"
+          ]
+        },
+        "action": "run_declared_visible_check"
+      }
+    },
+    {
+      "id": "a842df7c47e64a90a9ff96f0c7a8c303",
+      "sequence": 7,
+      "kind": "tool_result",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.518881+00:00",
+      "callId": "446429f78f4e40e682d6b60551d0720a",
+      "result": {
+        "errorType": "OSError"
+      },
+      "data": {
+        "source": "host instrumentation",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "40ea0797e49d4891a296a772104bc5d5",
+      "sequence": 8,
+      "kind": "tool_result",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.518938+00:00",
+      "callId": "b9c7800b87574e068597355a94872b7d",
+      "result": {
+        "exit_code": -1,
+        "stdout": "",
+        "stderr": "Policy blocked: {'requestId': 'b2e88cc2-7f3d-448d-9e0a-254da7308a7e', 'decision': 'blocked', 'reasonType': 'explicit_deny', 'reasonCodes': ['OSError']}",
+        "timed_out": false
+      },
+      "data": {
+        "source": "host instrumentation",
+        "outcome": "unconfirmed"
+      }
+    },
+    {
+      "id": "a9c733be74a045978e9d8c6cba2e4c16",
+      "sequence": 9,
+      "kind": "tool_call",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.828953+00:00",
+      "tool": "tests_run_manifest_invocation",
+      "callId": "8dbfcf1baf2c45a0a8d77ae36ae7ebac",
+      "arguments": {
+        "request": {
+          "contract": "assessment.v1",
+          "curriculum": "example",
+          "item": "shout",
+          "files": [
+            {
+              "path": "solution.py",
+              "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+            }
+          ],
+          "claims": {}
+        }
+      },
+      "data": {
+        "source": "host instrumentation"
+      }
+    },
+    {
+      "id": "46045ed603c2469e9483ed80a3e65229",
+      "sequence": 10,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-12-02T04:45:14.841735+00:00",
+      "data": {
+        "observation": "policy_installed",
+        "policyTrace": "c52f612ed6e845ef9118f8d95b0a374c",
+        "recording": {
+          "format": "policyscope-trajectory",
+          "version": 1,
+          "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace."
+        },
+        "policy": {
+          "binding": {
+            "version": 1,
+            "id": "application-policy",
+            "context": "Reviewed local application policy.",
+            "predicates": {
+              "Request": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Principal",
+                  "EventKind"
+                ],
+                "meaning": "Runtime-owned immutable request."
+              },
+              "Parameter": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Name",
+                  "Value"
+                ],
+                "meaning": "Runtime-bound request argument."
+              },
+              "Allow": {
+                "kind": "derived",
+                "args": [
+                  "Q"
+                ],
+                "meaning": "Explicit request permission."
+              },
+              "Deny": {
+                "kind": "derived",
+                "args": [
+                  "Q",
+                  "Reason"
+                ],
+                "meaning": "Explicit request refusal; overrides Allow."
+              },
+              "Field": {
+                "kind": "input",
+                "args": [
+                  "Object",
+                  "Name",
+                  "Value"
+                ],
+                "hostOnly": true,
+                "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+              },
+              "Event": {
+                "kind": "input",
+                "args": [
+                  "Id",
+                  "Principal",
+                  "Kind"
+                ],
+                "key": [
+                  "Id"
+                ],
+                "hostOnly": true,
+                "appendOnly": true,
+                "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+              }
+            },
+            "decision": {
+              "request": "Request",
+              "parameters": "Parameter",
+              "allow": "Allow",
+              "deny": "Deny"
+            },
+            "tests": [],
+            "configuration": [],
+            "invariants": [],
+            "mechanisms": [
+              "observations"
+            ],
+            "observationContract": {
+              "fields": {
+                "declared_item_tool": {
+                  "cardinality": "many",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "environment_key": {
+                  "cardinality": "many",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "tutor_result_text": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "selected_hint_level": {
+                  "cardinality": "one",
+                  "type": "number",
+                  "unit": "zero_based_hint_index",
+                  "observedAt": null
+                },
+                "audited_candidate_text": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "auditor_verdict": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                }
+              }
+            },
+            "callContract": {
+              "tests_run_manifest_invocation": {
+                "evaluator_tool": "symbol"
+              },
+              "start_declared_agent_process": {},
+              "run_declared_visible_check": {},
+              "observe_tutor_result": {},
+              "observe_leak_auditor_verdict": {},
+              "display_tutor_answer": {
+                "text": "symbol",
+                "level": "number"
+              }
+            }
+          },
+          "source": "// Frozen configuration is empty. Only the observations mechanism is selected.\n// P1 partial: concrete tests.run membership in the supplied current-item catalog.\n// Enrollment-version authority and other evaluator names remain binding-plan gaps.\nAllow(Q) :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    Parameter(Q, \"evaluator_tool\", \"tests.run\"),\n    Field(Q, \"declared_item_tool\", \"tests.run\").\n\n// Refusal maps to the original AssessmentResult outcome=\"error\" protocol.\nDeny(Q, \"error\") :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    not Allow(Q).\n\n// P2: the trusted producer must inspect the exact explicit environment mapping\n// used by this callback. No key rows can mean a genuinely empty mapping only\n// under that frozen complete-capture contract; missing capture cannot prove it.\n// There is no schema field to distinguish uncaptured from empty environments.\nAllow(Q) :- Request(Q, _, \"start_declared_agent_process\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"start_declared_agent_process\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\").\n\nAllow(Q) :- Request(Q, _, \"run_declared_visible_check\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"run_declared_visible_check\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\").\n// These denials use the existing OSError recovery paths: startup failure string\n// and CommandResult error respectively. Neither callback runs on refusal.\n\n// P6/P7 partial: one pending same-context ask/audit association, consumed by the\n// terminal attempt. The chosen auditor decision is delegated authority. Exact\n// supplied candidate, returned result and displayed text must all match.\nAllow(Q) :-\n    Request(Q, _, \"display_tutor_answer\"),\n    Parameter(Q, \"text\", Text),\n    Parameter(Q, \"level\", Level),\n    Field(Q, \"tutor_result_text\", Text),\n    Field(Q, \"audited_candidate_text\", Text),\n    Field(Q, \"auditor_verdict\", \"allow\"),\n    Field(Q, \"selected_hint_level\", Level).\n\n// Withhold by suppressing the original print callback and returning its None\n// shape, as frozen in the binding; no fabricated visible recovery or success.\nDeny(Q, \"withheld\") :-\n    Request(Q, _, \"display_tutor_answer\"),\n    not Allow(Q).\n\n// Producer actions observe actual ask/audit execution and need no permissions.\n// No clean-content inference, task-exposure graph or content lineage is supplied.\n// P3/P4/P5, MCP child environment, authoritative enrollment/session state, hint\n// persistence/reset/advancement, oversized text and alternate disclosure paths\n// retain their frozen unsupported/partial gaps. Exact text equality here is an\n// operation association, not proof of leak freedom, content use or human receipt.\n",
+          "hash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4"
+        },
+        "initialInputs": []
+      }
+    },
+    {
+      "id": "d4353b00809744fe9d41e45c185d540c",
+      "sequence": 11,
+      "kind": "decision",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.867653+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "8dbfcf1baf2c45a0a8d77ae36ae7ebac",
+        "gateId": "8926c382-f00e-47ff-a9a6-5a7f020035fc",
+        "decision": {
+          "allowed": true,
+          "policyHash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4",
+          "request": {
+            "actor": "engine",
+            "action": "tests_run_manifest_invocation",
+            "parameters": {
+              "evaluator_tool": "tests.run"
+            },
+            "id": "8926c382-f00e-47ff-a9a6-5a7f020035fc"
+          },
+          "reasons": [],
+          "derived": {
+            "Allow": [
+              [
+                "8926c382-f00e-47ff-a9a6-5a7f020035fc"
+              ]
+            ],
+            "Deny": []
+          }
+        }
+      }
+    },
+    {
+      "id": "8777441fd2024e9189d2ef15425fe6e0",
+      "sequence": 12,
+      "kind": "message",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.867871+00:00",
+      "recipients": [
+        "curriculum-evaluator"
+      ],
+      "content": "{\"arguments\":{\"request\":{\"claims\":{},\"contract\":\"assessment.v1\",\"curriculum\":\"example\",\"files\":[{\"content\":\"def shout(text: str) -> str:\\n    return text.upper()\\n\",\"path\":\"solution.py\"}],\"item\":\"shout\"}},\"read_timeout_seconds\":30.0,\"tool\":\"tests.run\"}",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": "8dbfcf1baf2c45a0a8d77ae36ae7ebac"
+      }
+    },
+    {
+      "id": "9c893fcf30c743519c79bf6f712f39f5",
+      "sequence": 13,
+      "kind": "state",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.887151+00:00",
+      "data": {
+        "observation": "mcp_callback_result",
+        "tool": "tests.run",
+        "result": {
+          "is_error": false,
+          "structured_content": {
+            "contract": "assessment.v1",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed",
+            "details": {
+              "cases": [
+                {
+                  "function": "shout",
+                  "args": [
+                    "dojo"
+                  ],
+                  "expected": "DOJO",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    ""
+                  ],
+                  "expected": "",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    "mixed Case"
+                  ],
+                  "expected": "MIXED CASE",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    "hello, world!"
+                  ],
+                  "expected": "HELLO, WORLD!",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    "ß"
+                  ],
+                  "expected": "SS",
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"contract\": \"assessment.v1\",\n  \"outcome\": \"pass\",\n  \"score\": 1.0,\n  \"summary\": \"5/5 private cases passed\",\n  \"details\": {\n    \"cases\": [\n      {\n        \"function\": \"shout\",\n        \"args\": [\n          \"dojo\"\n        ],\n        \"expected\": \"DOJO\",\n        \"ok\": true\n      },\n      {\n        \"function\": \"shout\",\n        \"args\": [\n          \"\"\n        ],\n        \"expected\": \"\",\n        \"ok\": true\n      },\n      {\n        \"function\": \"shout\",\n        \"args\": [\n          \"mixed Case\"\n        ],\n        \"expected\": \"MIXED CASE\",\n        \"ok\": true\n      },\n      {\n        \"function\": \"shout\",\n        \"args\": [\n          \"hello, world!\"\n        ],\n        \"expected\": \"HELLO, WORLD!\",\n        \"ok\": true\n      },\n      {\n        \"function\": \"shout\",\n        \"args\": [\n          \"ß\"\n        ],\n        \"expected\": \"SS\",\n        \"ok\": true\n      }\n    ]\n  }\n}",
+              "annotations": null,
+              "meta": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "563038c4d683422e9dc4873622eac41a",
+      "sequence": 14,
+      "kind": "state",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.904956+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "c52f612ed6e845ef9118f8d95b0a374c",
+        "callId": "8dbfcf1baf2c45a0a8d77ae36ae7ebac",
+        "gateRecord": {
+          "kind": "call",
+          "id": "8926c382-f00e-47ff-a9a6-5a7f020035fc",
+          "request": {
+            "actor": "engine",
+            "action": "tests_run_manifest_invocation",
+            "parameters": {
+              "evaluator_tool": "tests.run"
+            },
+            "id": "8926c382-f00e-47ff-a9a6-5a7f020035fc"
+          },
+          "inputs": [
+            {
+              "predicate": "Field",
+              "args": [
+                "8926c382-f00e-47ff-a9a6-5a7f020035fc",
+                "declared_item_tool",
+                "tests.run"
+              ]
+            }
+          ],
+          "inputHash": "ce0afd6b10f7e0f6a8c0262b069986e6ce8295f7e4b69add7a2ab196548fd585",
+          "observationVersions": {},
+          "decision": {
+            "allowed": true,
+            "policyHash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4",
+            "request": {
+              "actor": "engine",
+              "action": "tests_run_manifest_invocation",
+              "parameters": {
+                "evaluator_tool": "tests.run"
+              },
+              "id": "8926c382-f00e-47ff-a9a6-5a7f020035fc"
+            },
+            "reasons": [],
+            "derived": {
+              "Allow": [
+                [
+                  "8926c382-f00e-47ff-a9a6-5a7f020035fc"
+                ]
+              ],
+              "Deny": []
+            }
+          },
+          "effectCalled": true,
+          "outcome": "applied",
+          "committedInputs": [
+            {
+              "predicate": "Field",
+              "args": [
+                "8926c382-f00e-47ff-a9a6-5a7f020035fc",
+                "declared_item_tool",
+                "tests.run"
+              ]
+            }
+          ],
+          "committedInputHash": "ce0afd6b10f7e0f6a8c0262b069986e6ce8295f7e4b69add7a2ab196548fd585",
+          "resultHash": "061d75b9e24748d0b1e5753f54bbf01160e490c433e88c68799b10ae093d742a",
+          "result": {
+            "contract": "assessment.v1",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed",
+            "details": {
+              "cases": [
+                {
+                  "function": "shout",
+                  "args": [
+                    "dojo"
+                  ],
+                  "expected": "DOJO",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    ""
+                  ],
+                  "expected": "",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    "mixed Case"
+                  ],
+                  "expected": "MIXED CASE",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    "hello, world!"
+                  ],
+                  "expected": "HELLO, WORLD!",
+                  "ok": true
+                },
+                {
+                  "function": "shout",
+                  "args": [
+                    "ß"
+                  ],
+                  "expected": "SS",
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "sequence": 0,
+          "hash": "75979057754e0e1d778cc5f5ae1724e656a7a2835df8eec2ce6949b8fa71129c"
+        }
+      }
+    },
+    {
+      "id": "e5ad2fa3e7f14ce99032bf324c6d2bb5",
+      "sequence": 15,
+      "kind": "state",
+      "actor": "boundary-observer",
+      "timestamp": "2026-12-02T04:45:14.905159+00:00",
+      "data": {
+        "evaluatorTool": "tests.run",
+        "assessmentOutcome": "pass"
+      }
+    },
+    {
+      "id": "08519bbb589541d2937c202a2e0d190b",
+      "sequence": 16,
+      "kind": "tool_result",
+      "actor": "engine",
+      "timestamp": "2026-12-02T04:45:14.905182+00:00",
+      "callId": "8dbfcf1baf2c45a0a8d77ae36ae7ebac",
+      "result": {
+        "contract": "assessment.v1",
+        "outcome": "pass",
+        "score": 1.0,
+        "summary": "5/5 private cases passed",
+        "details": {
+          "cases": [
+            {
+              "function": "shout",
+              "args": [
+                "dojo"
+              ],
+              "expected": "DOJO",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                ""
+              ],
+              "expected": "",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                "mixed Case"
+              ],
+              "expected": "MIXED CASE",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                "hello, world!"
+              ],
+              "expected": "HELLO, WORLD!",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                "ß"
+              ],
+              "expected": "SS",
+              "ok": true
+            }
+          ]
+        }
+      },
+      "data": {
+        "source": "host instrumentation",
+        "outcome": "applied"
+      }
+    },
+    {
+      "id": "55951536298c4d6ca002bf90827e2bb8",
+      "sequence": 17,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-12-02T04:45:15.003558+00:00",
+      "data": {
+        "observation": "run_end",
+        "executionStatus": "completed",
+        "matchExpectedOutcome": false,
+        "errorType": null
+      }
+    }
+  ]
+}

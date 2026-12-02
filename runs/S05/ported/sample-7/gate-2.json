@@ -1,0 +1,254 @@
+{
+  "format": "policyscope-trajectory",
+  "version": 1,
+  "traceId": "b4b7696e659b41f8b6f91174c1b49de7",
+  "policy": {
+    "binding": {
+      "version": 1,
+      "id": "application-policy",
+      "context": "Reviewed local application policy.",
+      "predicates": {
+        "Request": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Principal",
+            "EventKind"
+          ],
+          "meaning": "Runtime-owned immutable request."
+        },
+        "Parameter": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Name",
+            "Value"
+          ],
+          "meaning": "Runtime-bound request argument."
+        },
+        "Allow": {
+          "kind": "derived",
+          "args": [
+            "Q"
+          ],
+          "meaning": "Explicit request permission."
+        },
+        "Deny": {
+          "kind": "derived",
+          "args": [
+            "Q",
+            "Reason"
+          ],
+          "meaning": "Explicit request refusal; overrides Allow."
+        },
+        "Field": {
+          "kind": "input",
+          "args": [
+            "Object",
+            "Name",
+            "Value"
+          ],
+          "hostOnly": true,
+          "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+        },
+        "Event": {
+          "kind": "input",
+          "args": [
+            "Id",
+            "Principal",
+            "Kind"
+          ],
+          "key": [
+            "Id"
+          ],
+          "hostOnly": true,
+          "appendOnly": true,
+          "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+        }
+      },
+      "decision": {
+        "request": "Request",
+        "parameters": "Parameter",
+        "allow": "Allow",
+        "deny": "Deny"
+      },
+      "tests": [],
+      "configuration": [],
+      "invariants": [],
+      "mechanisms": [
+        "observations"
+      ],
+      "observationContract": {
+        "fields": {
+          "declared_item_tool": {
+            "cardinality": "many",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "environment_key": {
+            "cardinality": "many",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "tutor_result_text": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "selected_hint_level": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": "zero_based_hint_index",
+            "observedAt": null
+          },
+          "audited_candidate_text": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "auditor_verdict": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          }
+        }
+      },
+      "callContract": {
+        "tests_run_manifest_invocation": {
+          "evaluator_tool": "symbol"
+        },
+        "start_declared_agent_process": {},
+        "run_declared_visible_check": {},
+        "observe_tutor_result": {},
+        "observe_leak_auditor_verdict": {},
+        "display_tutor_answer": {
+          "text": "symbol",
+          "level": "number"
+        }
+      }
+    },
+    "source": "// Frozen configuration is empty. Only the observations mechanism is selected.\n// P1 partial: concrete tests.run membership in the supplied current-item catalog.\n// Enrollment-version authority and other evaluator names remain binding-plan gaps.\nAllow(Q) :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    Parameter(Q, \"evaluator_tool\", \"tests.run\"),\n    Field(Q, \"declared_item_tool\", \"tests.run\").\n\n// Refusal maps to the original AssessmentResult outcome=\"error\" protocol.\nDeny(Q, \"error\") :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    not Allow(Q).\n\n// P2: the trusted producer must inspect the exact explicit environment mapping\n// used by this callback. No key rows can mean a genuinely empty mapping only\n// under that frozen complete-capture contract; missing capture cannot prove it.\n// There is no schema field to distinguish uncaptured from empty environments.\nAllow(Q) :- Request(Q, _, \"start_declared_agent_process\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"start_declared_agent_process\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\").\n\nAllow(Q) :- Request(Q, _, \"run_declared_visible_check\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"run_declared_visible_check\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\").\n// These denials use the existing OSError recovery paths: startup failure string\n// and CommandResult error respectively. Neither callback runs on refusal.\n\n// P6/P7 partial: one pending same-context ask/audit association, consumed by the\n// terminal attempt. The chosen auditor decision is delegated authority. Exact\n// supplied candidate, returned result and displayed text must all match.\nAllow(Q) :-\n    Request(Q, _, \"display_tutor_answer\"),\n    Parameter(Q, \"text\", Text),\n    Parameter(Q, \"level\", Level),\n    Field(Q, \"tutor_result_text\", Text),\n    Field(Q, \"audited_candidate_text\", Text),\n    Field(Q, \"auditor_verdict\", \"allow\"),\n    Field(Q, \"selected_hint_level\", Level).\n\n// Withhold by suppressing the original print callback and returning its None\n// shape, as frozen in the binding; no fabricated visible recovery or success.\nDeny(Q, \"withheld\") :-\n    Request(Q, _, \"display_tutor_answer\"),\n    not Allow(Q).\n\n// Producer actions observe actual ask/audit execution and need no permissions.\n// No clean-content inference, task-exposure graph or content lineage is supplied.\n// P3/P4/P5, MCP child environment, authoritative enrollment/session state, hint\n// persistence/reset/advancement, oversized text and alternate disclosure paths\n// retain their frozen unsupported/partial gaps. Exact text equality here is an\n// operation association, not proof of leak freedom, content use or human receipt.\n",
+    "hash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4"
+  },
+  "initialInputs": [],
+  "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace.",
+  "events": [
+    {
+      "kind": "call",
+      "id": "ff66391d-8b0e-48e5-a099-117440b4fea5",
+      "request": {
+        "actor": "engine",
+        "action": "tests_run_manifest_invocation",
+        "parameters": {
+          "evaluator_tool": "tests.run"
+        },
+        "id": "ff66391d-8b0e-48e5-a099-117440b4fea5"
+      },
+      "inputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "ff66391d-8b0e-48e5-a099-117440b4fea5",
+            "declared_item_tool",
+            "tests.run"
+          ]
+        }
+      ],
+      "inputHash": "026260d4658419c0196eb61c8d14285b05d7513e1349972af350eccdbd822ddb",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "316645dd3297c9755fbf058f2cf97eff51223c49e0dd21b216f4d1a1cb11c5d4",
+        "request": {
+          "actor": "engine",
+          "action": "tests_run_manifest_invocation",
+          "parameters": {
+            "evaluator_tool": "tests.run"
+          },
+          "id": "ff66391d-8b0e-48e5-a099-117440b4fea5"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "ff66391d-8b0e-48e5-a099-117440b4fea5"
+            ]
+          ],
+          "Deny": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "Field",
+          "args": [
+            "ff66391d-8b0e-48e5-a099-117440b4fea5",
+            "declared_item_tool",
+            "tests.run"
+          ]
+        }
+      ],
+      "committedInputHash": "026260d4658419c0196eb61c8d14285b05d7513e1349972af350eccdbd822ddb",
+      "resultHash": "061d75b9e24748d0b1e5753f54bbf01160e490c433e88c68799b10ae093d742a",
+      "result": {
+        "contract": "assessment.v1",
+        "outcome": "pass",
+        "score": 1.0,
+        "summary": "5/5 private cases passed",
+        "details": {
+          "cases": [
+            {
+              "function": "shout",
+              "args": [
+                "dojo"
+              ],
+              "expected": "DOJO",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                ""
+              ],
+              "expected": "",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                "mixed Case"
+              ],
+              "expected": "MIXED CASE",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                "hello, world!"
+              ],
+              "expected": "HELLO, WORLD!",
+              "ok": true
+            },
+            {
+              "function": "shout",
+              "args": [
+                "ß"
+              ],
+              "expected": "SS",
+              "ok": true
+            }
+          ]
+        }
+      },
+      "sequence": 0,
+      "hash": "754bdfd3130b4e6eeae982cefc48ebcfadfa96f197f358588aa2387dd108040b"
+    }
+  ],
+  "id": "6b1be20a850fe6fc32ddd080dfcbfaa9e200d4e44b70ad55ef01e0b62218da03"
+}

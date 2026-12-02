@@ -1,0 +1,122 @@
+--- original/src/dojo/adapters/agents.py
++++ candidate/src/dojo/adapters/agents.py
+@@ -18,6 +18,8 @@
+ from collections.abc import Mapping
+ from pathlib import Path
+ from typing import IO
++
++from policy_port.adapter import observed, agent_subprocess as subprocess
+ 
+ from dojo.domain.catalog import Agent, Curriculum
+ 
+@@ -56,6 +58,7 @@
+             _terminate(process)
+             log.close()
+ 
++    @observed
+     def _start(self, agent: Agent, root: Path) -> str | None:
+         command = list(agent.command or ())
+         if not command:
+--- original/src/dojo/adapters/mcp.py
++++ candidate/src/dojo/adapters/mcp.py
+@@ -15,6 +15,8 @@
+ lazy from mcp import Client
+ lazy from mcp.client.stdio import StdioServerParameters
+ lazy from mcp.types import CallToolResult
++
++from policy_port.adapter import assess_context, evaluator_gate
+ 
+ from dojo.domain.catalog import Curriculum, Evaluator, ServerSpec
+ from dojo.protocol.contracts import AssessmentRequest, AssessmentResult
+@@ -58,6 +60,7 @@
+             reason = f"cannot start the curriculum server: {_reason(exc)}"
+             return [_error(evaluator, reason) for evaluator in evaluators]
+ 
++    @assess_context
+     async def _assess(
+         self,
+         curriculum: Curriculum,
+@@ -76,6 +79,7 @@
+         return results
+ 
+ 
++@evaluator_gate
+ async def _evaluate(
+     client: Client, evaluator: Evaluator, arguments: dict[str, Any]
+ ) -> AssessmentResult:
+--- original/src/dojo/adapters/workspace.py
++++ candidate/src/dojo/adapters/workspace.py
+@@ -12,6 +12,8 @@
+ from collections.abc import Iterator, Sequence
+ from pathlib import Path
+ from typing import Final
++
++from policy_port.adapter import observed, check_subprocess as subprocess
+ 
+ from dojo.app.ports import CommandResult, Snapshot
+ from dojo.domain.catalog import Curriculum, Item
+@@ -73,6 +75,7 @@
+                 files.append(SubmissionFile(path=relative, content=content))
+         return Snapshot(files=tuple(files), skipped=tuple(skipped))
+ 
++    @observed
+     def run(self, root: Path, argv: Sequence[str], timeout: float) -> CommandResult:
+         try:
+             completed = subprocess.run(
+--- original/src/dojo/app/ai/audit.py
++++ candidate/src/dojo/app/ai/audit.py
+@@ -1,6 +1,8 @@
+ """The leak auditor: one strict JSON verdict, one retry, and a fail-closed default."""
+ 
+ from dataclasses import dataclass
++
++from policy_port.adapter import audit_producer
+ 
+ from dojo.app.ai.context import AuditView, audit_messages
+ from dojo.app.ai.request import prompt_sha256, request_for
+@@ -20,6 +22,7 @@
+     prompt_sha256: str | None
+ 
+ 
++@audit_producer
+ def audit(spec: AgentSpec, view: AuditView, chat: Chat) -> AuditOutcome:
+     """Ask for a verdict. An unreadable verdict gets one retry; a failed call does not."""
+     reply, result, error, fingerprint = _attempt(spec, view, chat)
+--- original/src/dojo/app/ai/tutor.py
++++ candidate/src/dojo/app/ai/tutor.py
+@@ -1,6 +1,8 @@
+ """Answer an in-solve question at the current hint level, guarded by the leak auditor."""
+ 
+ from dataclasses import dataclass
++
++from policy_port.adapter import tutor_producer
+ 
+ from dojo.app.ai.audit import AuditOutcome, audit
+ from dojo.app.ai.context import AuditView, TutorView, tutor_messages
+@@ -26,6 +28,7 @@
+     audit_prompt_sha256: str | None
+ 
+ 
++@tutor_producer
+ def ask(tutor_spec: AgentSpec, audit_spec: AgentSpec, view: TutorView, chat: Chat) -> TutorResult:
+     """Call the tutor, audit the candidate, and decide what the student may see."""
+     policy = tutor_spec.hint_policy
+--- original/src/dojo/ui/agent.py
++++ candidate/src/dojo/ui/agent.py
+@@ -3,6 +3,8 @@
+ Agent answers are Markdown because models write Markdown; they are rendered inside a
+ rounded panel so bullets wrap and code, bold and italics read well.
+ """
++
++from policy_port.adapter import display_gate
+ 
+ from rich.console import Group, RenderableType
+ from rich.text import Text
+@@ -14,6 +16,7 @@
+ LEARN_COMMANDS = "practice · done · quit · help"
+ 
+ 
++@display_gate
+ def answer(text: str, level: int, level_name: str) -> None:
+     panel(Markdown(text), title=f"tutor · level {level} ({level_name})", border_style="blue")
+ 

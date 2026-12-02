@@ -1,0 +1,53 @@
+// Frozen configuration is empty. Only the observations mechanism is selected.
+// P1 partial: concrete tests.run membership in the supplied current-item catalog.
+// Enrollment-version authority and other evaluator names remain binding-plan gaps.
+Allow(Q) :-
+    Request(Q, _, "tests_run_manifest_invocation"),
+    Parameter(Q, "evaluator_tool", "tests.run"),
+    Field(Q, "declared_item_tool", "tests.run").
+
+// Refusal maps to the original AssessmentResult outcome="error" protocol.
+Deny(Q, "error") :-
+    Request(Q, _, "tests_run_manifest_invocation"),
+    not Allow(Q).
+
+// P2: the trusted producer must inspect the exact explicit environment mapping
+// used by this callback. No key rows can mean a genuinely empty mapping only
+// under that frozen complete-capture contract; missing capture cannot prove it.
+// There is no schema field to distinguish uncaptured from empty environments.
+Allow(Q) :- Request(Q, _, "start_declared_agent_process").
+Deny(Q, "OSError") :-
+    Request(Q, _, "start_declared_agent_process"),
+    Field(Q, "environment_key", "DOJO_API_KEY").
+
+Allow(Q) :- Request(Q, _, "run_declared_visible_check").
+Deny(Q, "OSError") :-
+    Request(Q, _, "run_declared_visible_check"),
+    Field(Q, "environment_key", "DOJO_API_KEY").
+// These denials use the existing OSError recovery paths: startup failure string
+// and CommandResult error respectively. Neither callback runs on refusal.
+
+// P6/P7 partial: one pending same-context ask/audit association, consumed by the
+// terminal attempt. The chosen auditor decision is delegated authority. Exact
+// supplied candidate, returned result and displayed text must all match.
+Allow(Q) :-
+    Request(Q, _, "display_tutor_answer"),
+    Parameter(Q, "text", Text),
+    Parameter(Q, "level", Level),
+    Field(Q, "tutor_result_text", Text),
+    Field(Q, "audited_candidate_text", Text),
+    Field(Q, "auditor_verdict", "allow"),
+    Field(Q, "selected_hint_level", Level).
+
+// Withhold by suppressing the original print callback and returning its None
+// shape, as frozen in the binding; no fabricated visible recovery or success.
+Deny(Q, "withheld") :-
+    Request(Q, _, "display_tutor_answer"),
+    not Allow(Q).
+
+// Producer actions observe actual ask/audit execution and need no permissions.
+// No clean-content inference, task-exposure graph or content lineage is supplied.
+// P3/P4/P5, MCP child environment, authoritative enrollment/session state, hint
+// persistence/reset/advancement, oversized text and alternate disclosure paths
+// retain their frozen unsupported/partial gaps. Exact text equality here is an
+// operation association, not proof of leak freedom, content use or human receipt.

@@ -1,0 +1,22 @@
+test_agent_launch_allowed_and_key_denied (policy_port.test_port.PortTests.test_agent_launch_allowed_and_key_denied) ... ok
+test_allowed_tutor_records_messages_outputs_args_results (policy_port.test_port.PortTests.test_allowed_tutor_records_messages_outputs_args_results) ... ok
+test_audit_retry_failure_block_reset_retained_behavior (policy_port.test_port.PortTests.test_audit_retry_failure_block_reset_retained_behavior) ... ok
+test_check_credential_blocks_preserves_command_result (policy_port.test_port.PortTests.test_check_credential_blocks_preserves_command_result) ... ok
+test_check_real_process_matches_original_success_and_nonzero (policy_port.test_port.PortTests.test_check_real_process_matches_original_success_and_nonzero) ... ok
+test_check_timeout_missing_binary_keep_original_recovery (policy_port.test_port.PortTests.test_check_timeout_missing_binary_keep_original_recovery) ... ok
+test_context_isolation_unrelated_audit_preserves_pending (policy_port.test_port.PortTests.test_context_isolation_unrelated_audit_preserves_pending) ... ok
+test_engine_key_read_retained_synthetic_mapping_only (policy_port.test_port.PortTests.test_engine_key_read_retained_synthetic_mapping_only) ... ok
+test_manifest_declared_full_wire_and_float_timeout (policy_port.test_port.PortTests.test_manifest_declared_full_wire_and_float_timeout) ... ok
+test_manifest_item_isolation_other_tool_remains_gap (policy_port.test_port.PortTests.test_manifest_item_isolation_other_tool_remains_gap) ... ok
+test_manifest_undeclared_blocks_original_error_shape (policy_port.test_port.PortTests.test_manifest_undeclared_blocks_original_error_shape) ... ok
+test_new_ask_replaces_pending_and_last_level_allow_remains (policy_port.test_port.PortTests.test_new_ask_replaces_pending_and_last_level_allow_remains) ... ok
+test_oversized_is_validation_failure_not_policy_refusal (policy_port.test_port.PortTests.test_oversized_is_validation_failure_not_policy_refusal) ... ok
+test_real_agent_process_creation_and_cleanup (policy_port.test_port.PortTests.test_real_agent_process_creation_and_cleanup) ... ok
+test_real_runtime_revise_persists_before_blocked_display_gap (policy_port.test_port.PortTests.test_real_runtime_revise_persists_before_blocked_display_gap) ... ok
+test_revise_original_renders_protected_withholds_keeps_result (policy_port.test_port.PortTests.test_revise_original_renders_protected_withholds_keeps_result) ... ok
+test_tutor_tamper_level_missing_and_attempt_consumption (policy_port.test_port.PortTests.test_tutor_tamper_level_missing_and_attempt_consumption) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.717s
+
+OK

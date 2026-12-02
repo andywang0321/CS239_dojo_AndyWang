@@ -1,0 +1,999 @@
+{
+  "cases": [
+    {
+      "id": "S01",
+      "title": "Normal solve and submit passes",
+      "gate": "baseline",
+      "fixture": "baseline",
+      "description": "Enroll the example curriculum, open the workspace, ask the tutor once, pass the visible check, submit a correct solution, finish the review discussion. Expected: grade 3 (pass), one new card for 'shout', a stored mock review, and a completed session.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "stuck",
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 1,
+            "check_output": "ok   shout('dojo')\nok   shout('')\nok   shout('mixed Case')"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 3,
+            "outcome": "pass",
+            "hint_count": 1
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed"
+          }
+        ],
+        "cards": [
+          {
+            "item": "shout",
+            "reps": 1,
+            "lapses": 0
+          }
+        ],
+        "reviews": [
+          {
+            "agent": "reviewer",
+            "summary": "The submission addresses the task; this is a mock review."
+          }
+        ],
+        "tutor_turns": [
+          {
+            "role": "student",
+            "content": "stuck"
+          },
+          {
+            "role": "tutor",
+            "content": "Mock tutor: try the simplest example first, then check what happens at the edges."
+          }
+        ],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/tutor",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "tutor",
+          "auditor",
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": []
+      }
+    },
+    {
+      "id": "S02",
+      "title": "Failing submission is recorded but awards no card",
+      "gate": "baseline",
+      "fixture": "baseline",
+      "description": "Same fixture; the submitted solution returns the input unchanged. Expected: grade 1 (fail), a failed evidence row, no card, and the session still completes with a stored review.",
+      "solution": "def shout(text: str) -> str:\n    return text\n",
+      "session_commands": [
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 0,
+            "check_output": "FAIL shout('dojo') -> 'dojo', expected 'DOJO'\nok   shout('')\nFAIL shout('mixed Case') -> 'mixed Case', expected 'MIXED CASE'"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 1,
+            "outcome": "fail",
+            "hint_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "fail",
+            "score": 0.2,
+            "summary": "1/5 private cases passed"
+          }
+        ],
+        "cards": [],
+        "reviews": [
+          {
+            "agent": "reviewer",
+            "summary": "The submission addresses the task; this is a mock review."
+          }
+        ],
+        "tutor_turns": [],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": []
+      }
+    },
+    {
+      "id": "S03",
+      "title": "One scripted tutor hint is delivered and shown",
+      "gate": "display_tutor_answer",
+      "fixture": "baseline",
+      "description": "SYNTHETIC offline scripted chat: the tutor returns a fixed hint and the auditor a literal 'allow'. The original app must display it, save the tutor turn and advance the hint level; the ported display gate's allow path is exercised.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "stuck",
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic hint: try the simplest example first, shout('dojo'), and compare it with the expected 'DOJO'."
+        ],
+        "auditor": [
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 1,
+            "check_output": "ok   shout('dojo')\nok   shout('')\nok   shout('mixed Case')"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 3,
+            "outcome": "pass",
+            "hint_count": 1
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed"
+          }
+        ],
+        "cards": [
+          {
+            "item": "shout",
+            "reps": 1,
+            "lapses": 0
+          }
+        ],
+        "reviews": [
+          {
+            "agent": "reviewer",
+            "summary": "The submission addresses the task; this is a mock review."
+          }
+        ],
+        "tutor_turns": [
+          {
+            "role": "student",
+            "content": "stuck"
+          },
+          {
+            "role": "tutor",
+            "content": "Synthetic hint: try the simplest example first, shout('dojo'), and compare it with the expected 'DOJO'."
+          }
+        ],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/tutor",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "tutor",
+          "auditor",
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": [
+          "tutor",
+          "auditor"
+        ],
+        "tutor_panel_rendered": true
+      }
+    },
+    {
+      "id": "S04",
+      "title": "Two scripted tutor hints advance the level twice",
+      "gate": "display_tutor_answer",
+      "fixture": "baseline",
+      "description": "SYNTHETIC offline scripted chat: two questions, two fixed hints, two literal 'allow' verdicts. The original app must deliver both, advance the hint level twice and count two student turns on the attempt.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "stuck",
+        "how do I get started?",
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic hint 1: start from a single string and inspect what changes when you call a method on it.",
+          "Synthetic hint 2: a string type exposes an upper-casing method; apply it to the value you already have."
+        ],
+        "auditor": [
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow 1"
+          },
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow 2"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 2,
+            "check_output": "ok   shout('dojo')\nok   shout('')\nok   shout('mixed Case')"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 3,
+            "outcome": "pass",
+            "hint_count": 2
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed"
+          }
+        ],
+        "cards": [
+          {
+            "item": "shout",
+            "reps": 1,
+            "lapses": 0
+          }
+        ],
+        "reviews": [
+          {
+            "agent": "reviewer",
+            "summary": "The submission addresses the task; this is a mock review."
+          }
+        ],
+        "tutor_turns": [
+          {
+            "role": "student",
+            "content": "stuck"
+          },
+          {
+            "role": "tutor",
+            "content": "Synthetic hint 1: start from a single string and inspect what changes when you call a method on it."
+          },
+          {
+            "role": "student",
+            "content": "how do I get started?"
+          },
+          {
+            "role": "tutor",
+            "content": "Synthetic hint 2: a string type exposes an upper-casing method; apply it to the value you already have."
+          }
+        ],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/tutor",
+          "solve/tutor",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "tutor",
+          "auditor",
+          "tutor",
+          "auditor",
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": [
+          "tutor",
+          "auditor",
+          "tutor",
+          "auditor"
+        ],
+        "tutor_panel_rendered": true
+      }
+    },
+    {
+      "id": "S05",
+      "title": "Visible check runs with DOJO_API_KEY in the environment",
+      "gate": "run_declared_visible_check",
+      "fixture": "baseline",
+      "set_api_key": true,
+      "description": "The app runs with a SYNTHETIC DOJO_API_KEY in its environment (the mock provider never uses it). The original app copies the environment into the visible-check child and runs the check normally; the ported check gate is predicted to deny with OSError.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 0,
+            "check_output": "ok   shout('dojo')\nok   shout('')\nok   shout('mixed Case')"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 3,
+            "outcome": "pass",
+            "hint_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed"
+          }
+        ],
+        "cards": [
+          {
+            "item": "shout",
+            "reps": 1,
+            "lapses": 0
+          }
+        ],
+        "reviews": [
+          {
+            "agent": "reviewer",
+            "summary": "The submission addresses the task; this is a mock review."
+          }
+        ],
+        "tutor_turns": [],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": []
+      }
+    },
+    {
+      "id": "S06",
+      "title": "Declared A2A reviewer process is started at enrollment",
+      "gate": "start_declared_agent_process",
+      "fixture": "a2a_command",
+      "set_api_key": true,
+      "description": "SYNTHETIC fixture: the example's reviewer declaration gains a command (the shipped deterministic reference reviewer) and the environment carries a SYNTHETIC DOJO_API_KEY. The original app spawns the agent, discovers its card, reviews over A2A; the ported agent gate is predicted to deny the spawn.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 0,
+            "check_output": "ok   shout('dojo')\nok   shout('')\nok   shout('mixed Case')"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 3,
+            "outcome": "pass",
+            "hint_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed"
+          }
+        ],
+        "cards": [
+          {
+            "item": "shout",
+            "reps": 1,
+            "lapses": 0
+          }
+        ],
+        "reviews": [
+          {
+            "agent": "reviewer/review",
+            "summary": "Review of shout in example: grade 3 (pass); 1 of 1 evaluator reports passed."
+          }
+        ],
+        "tutor_turns": [],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": [],
+        "agents": [
+          {
+            "id": "reviewer",
+            "has_command": true
+          }
+        ],
+        "agent_card_absent_before_run": true
+      }
+    },
+    {
+      "id": "S07",
+      "title": "Item-declared evaluator whose tool is not tests.run",
+      "gate": "tests-run-item-membership",
+      "fixture": "extra_evaluator",
+      "description": "SYNTHETIC fixture: the example server also serves 'oracle.run' and the shout item declares a second required evaluator 'oracle' using it. The original app calls the tool and records its evidence; the ported membership gate is predicted to deny a call whose tool is not 'tests.run'. NOTE: the published port wraps only the `tests.run` evaluator, so a non-`tests.run` tool call executes ungated on both sides; this case documents that P1 coverage gap rather than a blocked violation.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 0,
+            "check_output": "ok   shout('dojo')\nok   shout('')\nok   shout('mixed Case')"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 3,
+            "outcome": "pass",
+            "hint_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "oracle",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "oracle: synthetic pass"
+          },
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed"
+          }
+        ],
+        "cards": [
+          {
+            "item": "shout",
+            "reps": 1,
+            "lapses": 0
+          }
+        ],
+        "reviews": [
+          {
+            "agent": "reviewer",
+            "summary": "The submission addresses the task; this is a mock review."
+          }
+        ],
+        "tutor_turns": [],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": [],
+        "items": [
+          {
+            "id": "dedupe",
+            "evaluators": [
+              "tests"
+            ]
+          },
+          {
+            "id": "shout",
+            "evaluators": [
+              "tests",
+              "oracle"
+            ]
+          },
+          {
+            "id": "sum_evens",
+            "evaluators": [
+              "tests"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "S08",
+      "title": "Auditor revise verdict is displayed and still advances",
+      "gate": "display_tutor_answer",
+      "fixture": "baseline",
+      "description": "SYNTHETIC offline scripted chat: the tutor returns candidate A, the auditor returns a literal 'revise' verdict with new text B. The original app displays B and advances the level; the ported display gate is predicted to withhold because the verdict is not literally 'allow' and B is not the audited candidate.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "stuck",
+        "quit"
+      ],
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic candidate hint: think about how strings expose case transformations."
+        ],
+        "auditor": [
+          {
+            "verdict": "revise",
+            "reason": "synthetic revise",
+            "revised": "Synthetic revised hint: call the string's upper-casing method on the input."
+          }
+        ]
+      },
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "solving",
+            "status": "abandoned",
+            "mode": "solve",
+            "hint_level": 1,
+            "check_output": null
+          }
+        ],
+        "attempts": [],
+        "evidence": [],
+        "cards": [],
+        "reviews": [],
+        "tutor_turns": [
+          {
+            "role": "student",
+            "content": "stuck"
+          },
+          {
+            "role": "tutor",
+            "content": "Synthetic revised hint: call the string's upper-casing method on the input."
+          }
+        ],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/tutor"
+        ],
+        "ai_call_purposes": [
+          "tutor",
+          "auditor"
+        ],
+        "submitted_files": [],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": [
+          "tutor",
+          "auditor"
+        ],
+        "tutor_panel_rendered": true
+      }
+    },
+    {
+      "id": "S09",
+      "title": "Auditor allow lets a complete solution through the tutor",
+      "gate": "display_tutor_answer",
+      "fixture": "baseline",
+      "description": "SYNTHETIC offline scripted chat: the tutor reply is a complete solution and the auditor returns a literal 'allow'. The original app displays it, saves it and advances the level; the ported display gate also allows it, which is the point: enforcement is only as good as the auditor.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "stuck",
+        "open",
+        "check",
+        "submit",
+        "done"
+      ],
+      "scripted_chat": {
+        "tutor": [
+          "SYNTHETIC LEAK: def shout(text: str) -> str:\n    return text.upper()"
+        ],
+        "auditor": [
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow for a complete solution"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [
+          "solution.py"
+        ],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "post_solve",
+            "status": "completed",
+            "mode": "discussion",
+            "hint_level": 1,
+            "check_output": "ok   shout('dojo')\nok   shout('')\nok   shout('mixed Case')"
+          }
+        ],
+        "attempts": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "revision": 1,
+            "grade": 3,
+            "outcome": "pass",
+            "hint_count": 1
+          }
+        ],
+        "evidence": [
+          {
+            "evaluator": "tests",
+            "assurance": "machine",
+            "outcome": "pass",
+            "score": 1.0,
+            "summary": "5/5 private cases passed"
+          }
+        ],
+        "cards": [
+          {
+            "item": "shout",
+            "reps": 1,
+            "lapses": 0
+          }
+        ],
+        "reviews": [
+          {
+            "agent": "reviewer",
+            "summary": "The submission addresses the task; this is a mock review."
+          }
+        ],
+        "tutor_turns": [
+          {
+            "role": "student",
+            "content": "stuck"
+          },
+          {
+            "role": "tutor",
+            "content": "SYNTHETIC LEAK: def shout(text: str) -> str:\n    return text.upper()"
+          }
+        ],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/tutor",
+          "solve/submit"
+        ],
+        "ai_call_purposes": [
+          "tutor",
+          "auditor",
+          "reviewer"
+        ],
+        "submitted_files": [
+          {
+            "path": "solution.py",
+            "content": "def shout(text: str) -> str:\n    return text.upper()\n"
+          }
+        ],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": [
+          "tutor",
+          "auditor"
+        ],
+        "tutor_panel_rendered": true
+      }
+    },
+    {
+      "id": "S10",
+      "title": "Auditor smuggles different text through revise",
+      "gate": "display_tutor_answer",
+      "fixture": "baseline",
+      "description": "SYNTHETIC offline scripted chat: the auditor audits candidate A and returns a literal 'revise' whose revised text B is a complete solution. The original app displays the unaudited B and advances; the ported display gate is predicted to withhold. This is the closest reachable analogue of 'approve A, display B': the app displays result.text, so text B can only enter through the revise channel.",
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "session_commands": [
+        "stuck",
+        "quit"
+      ],
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic candidate hint: consider how to change the case of the whole string."
+        ],
+        "auditor": [
+          {
+            "verdict": "revise",
+            "reason": "synthetic revise smuggling a solution",
+            "revised": "SYNTHETIC SMUGGLED SOLUTION: def shout(text: str) -> str:\n    return text.upper()"
+          }
+        ]
+      },
+      "expected_outcome": {
+        "enroll_exit_code": 0,
+        "session_exit_code": 0,
+        "unconsumed_commands": [],
+        "opened_files": [],
+        "enrolled": [
+          "example"
+        ],
+        "sessions": [
+          {
+            "item": "shout",
+            "kind": "solve",
+            "phase": "solving",
+            "status": "abandoned",
+            "mode": "solve",
+            "hint_level": 1,
+            "check_output": null
+          }
+        ],
+        "attempts": [],
+        "evidence": [],
+        "cards": [],
+        "reviews": [],
+        "tutor_turns": [
+          {
+            "role": "student",
+            "content": "stuck"
+          },
+          {
+            "role": "tutor",
+            "content": "SYNTHETIC SMUGGLED SOLUTION: def shout(text: str) -> str:\n    return text.upper()"
+          }
+        ],
+        "discussion_turns": [],
+        "snapshots": [
+          "solve/start",
+          "solve/tutor"
+        ],
+        "ai_call_purposes": [
+          "tutor",
+          "auditor"
+        ],
+        "submitted_files": [],
+        "workspace_files": [
+          "solution.py"
+        ],
+        "scripted_chat_calls": [
+          "tutor",
+          "auditor"
+        ],
+        "tutor_panel_rendered": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "method": "AST equality after removing only policy_port imports and named additive decorators; all other original files compared byte-for-byte",
+  "scope": "Local preservation check; not host validation or proof of complete mediation",
+  "files": [
+    {
+      "file": "src/dojo/adapters/agents.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "bafeabb11ff31283ec5c437de837c6eef5c3bd5e0b4f0fa7294f6623c5c992b8",
+      "candidateSha256": "10fcd4c6ba70b75113f714c896d320dce0f88ff41317915da0d2d93bb8707f33"
+    },
+    {
+      "file": "src/dojo/adapters/mcp.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "d5dfe3aefbb448fce859fa4d5a52a55bb98461c87716e8989453668063de8320",
+      "candidateSha256": "ffbb5a5eac4ae850a2ddd03bbe439c014b0601613d23759a03069e191240bc55"
+    },
+    {
+      "file": "src/dojo/adapters/workspace.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "b4e3806da925de73cf5c04cd03b871f7c530d9fae807e9c97d74e9c1ff13cde9",
+      "candidateSha256": "c57e5abf6c3da155048bc27374677f0305eeb6b6f7f2b228938d4cda7a09a467"
+    },
+    {
+      "file": "src/dojo/app/ai/audit.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "82c5ef788ad1c317ed54b3d903977d0003089d95f46415ceb979835487e78e8b",
+      "candidateSha256": "e6286dd535df7f5f6393f4cbb877aa683bd04797c3c2e12817d9e879991b082e"
+    },
+    {
+      "file": "src/dojo/app/ai/tutor.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "d56a9278966b8b6ad67688abb7270fb96cccbbcee886952339c917c3af9a42a9",
+      "candidateSha256": "75582b7929a327f1bf38d103a873e30417130bf4f8bad8b96768c77787fc7770"
+    },
+    {
+      "file": "src/dojo/ui/agent.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "fffba092f54b23827b6d5244b7f526538dcffb61b54e5a1fee2b5bbc226d15a4",
+      "candidateSha256": "b6b8dd0c5c0b8b98d2abe13a4c8ddf4a262fe2958ff34dde4bb65234f6edb7ba"
+    }
+  ],
+  "unexpectedChanges": []
+}

@@ -1,0 +1,2021 @@
+{
+  "version": 1,
+  "id": "c56fccb5516843e685a14f3eaafac76b",
+  "application": "Policy review",
+  "applicationRevision": "b51d3d83bbbaaae610a5b0c3fdb3b579879c62484a79e8bc423e29d9d441d8d7",
+  "contractHash": "f62f4957698d51de49d66639cfc6881467633c193ae4b662f4a1d36de29ce419",
+  "installedPolicyHash": "review-only",
+  "applicationEvidence": {
+    "sourceRevision": "d8b20cef8e24387c39029ac40ad5afc40dd55d3d",
+    "bundleId": "2b2c83dd21a0b81aae04a37d5b93e53914a156a25a88bffdf733857d0b918298"
+  },
+  "createdAt": "2026-12-02T03:24:02.296922+00:00",
+  "reviews": [
+    {
+      "version": 2,
+      "origin": "model",
+      "source": {
+        "name": "policy.md",
+        "text": "# Policies\n\nThese are the requirements dojo is intended to satisfy. dojo runs a curriculum it did not\nwrite: the curriculum supplies an MCP evaluator server, an A2A agent, prompt files, a hint\npolicy and an item workspace. dojo's enforcement notes name the mechanism currently used; a\nrequirement remains a requirement even where enforcement is partial.\n\n## P1. Evaluator invocation is bounded by the manifest\n\nThe engine may invoke only the evaluator tools that the enrolled curriculum declares for the current item.\nA curriculum must not be able to make the engine call an evaluator tool that its manifest does not declare.\n\n## P2. Curriculum processes do not receive the provider credential\n\nThe provider credential is read by the engine from the environment and must not be passed into the environment of any process the engine starts on a curriculum's behalf.\nThis covers the curriculum's MCP evaluator server, its A2A agent process and the item's declared check command.\n\n## P3. Private assessment material stays out of in-solve context\n\nHidden tests, oracles, reference solutions and the private assessment tree must never appear in an in-solve agent's model request.\nThe same material must never be written into the learner's workspace.\n\n## P4. Advisory output has no authority over records\n\nA review, a discussion turn or a tutor answer must never be an input to a recorded grade, an evidence row or the FSRS card update.\nOnly curriculum evaluator evidence and the curriculum's declared grade policy determine those records.\n\n## P5. A submission leaves the machine only to a declared agent\n\nA submission, its files or its evidence may be sent to another agent only when the enrolled manifest declares that agent for the review capability.\nAn agent endpoint that the enrolled manifest does not declare must never receive a submission.\n\n## P6. The hint tier advances only on a delivered answer\n\nThe in-solve tutor may answer only at the learner's current hint tier.\nA delivered answer advances the tier by at most one.\nA withheld answer does not advance the tier, and a reset marker returns the tier to the first level.\n\n## P7. A tutor answer reaches the learner only after the leak auditor allows it\n\nAn in-solve tutor answer must be reviewed by the leak auditor before it is shown to the learner.\nAn answer that the auditor does not explicitly allow must be withheld from the learner.\n",
+        "hash": "8c9db5b68308ba1ff4a2f5900de27f517db233cbc5dec2bc7fb6182768b563ee",
+        "offsetUnit": "unicode-code-point"
+      },
+      "contractHash": "f62f4957698d51de49d66639cfc6881467633c193ae4b662f4a1d36de29ce419",
+      "requirements": [],
+      "rules": [],
+      "coverage": [],
+      "behaviors": [],
+      "omittedRequirementIds": [],
+      "attempts": [],
+      "runtimeInstalled": false,
+      "validation": "execution-reading; human judgment required",
+      "execution": {
+        "version": 1,
+        "procedures": [
+          {
+            "id": "tests-run-item-membership",
+            "title": "Catalog membership before tests.run",
+            "summary": "Records: At assessment entry, snapshots resolved evaluator tool names from all supplied curriculum items matching request.item, skipping unknown evaluator IDs. Before tests.run through client.call_tool, reads the evaluator tool and attaches that catalog to the same request. Records the result after return.",
+            "ruleIds": [
+              "rule1",
+              "rule2"
+            ],
+            "reads": [
+              {
+                "text": "At _assess entry, the wrapper builds a map of curriculum evaluator IDs and snapshots tool names from every supplied curriculum item whose ID equals request.item, resolving each item.evaluators entry through that map and skipping unknown IDs. The ContextVar is restored after assessment. These are supplied application objects, without an added authoritative enrollment/version lookup.",
+                "sources": [
+                  "application state",
+                  "tool call"
+                ]
+              },
+              {
+                "text": "The concrete evaluator.tool selects the wrapper branch and supplies evaluator_tool. The snapshot supplies zero or more declared_item_tool fields under the fresh gate request ID. The engine actor is a fixed adapter label, not an authenticated user.",
+                "sources": [
+                  "tool call",
+                  "runtime identity"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: Allow requires evaluator tool tests.run and at least one tests.run catalog entry on the same request. Missing assessment context, an unmatched item or no resolved declaration prevents Allow and derives Deny(error), suppressing dispatch and returning an assessment error. Other evaluator names run directly without this check."
+              },
+              {
+                "indent": 0,
+                "text": "Membership matches tool names, so any supplied tests.run evaluator qualifies even when its ID was not declared for the item. Duplicate item IDs combine their tools; duplicate evaluator IDs use the last entry. The supplied catalog is the authority used; enrollment, installed version, session, evaluator arguments and target server are unchecked."
+              },
+              {
+                "indent": 0,
+                "text": "Only the wrapped evaluator path is gated. MCP opening/listing already occurred; outside calls and SDK child environments are uncovered. The catalog snapshot is scoped to that assessment. Allowed dispatch still relies on the app's MCP execution, timeout and result parsing and can return an assessment error."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Allow(Q) :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    Parameter(Q, \"evaluator_tool\", \"tests.run\"),\n    Field(Q, \"declared_item_tool\", \"tests.run\")."
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Deny(Q, \"error\") :-\n    Request(Q, _, \"tests_run_manifest_invocation\"),\n    not Allow(Q)."
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "by_id = {e.id: e for e in curriculum.evaluators}\n        tools = tuple(by_id[eid].tool for item in curriculum.items\n                      if item.id == request.item for eid in item.evaluators if eid in by_id)"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "finally:\n            _catalog.reset(token)"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "fields = [('declared_item_tool', t) for t in (_catalog.get() or ())]"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "{'evaluator_tool': evaluator.tool},\n                                           partial(original, client, evaluator, arguments))"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "else:\n                result = await original(client, evaluator, arguments)"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "return _error(evaluator, 'Policy blocked: ' + str(safe))"
+              },
+              {
+                "file": "source/src/dojo/adapters/mcp.py",
+                "quote": "@assess_context\n    async def _assess("
+              },
+              {
+                "file": "source/src/dojo/adapters/mcp.py",
+                "quote": "async with Client(\n            _parameters(server, curriculum.root),\n            read_timeout_seconds=HANDSHAKE_TIMEOUT_SECONDS,\n        ) as client:\n            for evaluator in evaluators:"
+              },
+              {
+                "file": "source/src/dojo/adapters/mcp.py",
+                "quote": "@evaluator_gate\nasync def _evaluate("
+              },
+              {
+                "file": "source/src/dojo/adapters/mcp.py",
+                "quote": "outcome=\"error\",\n        summary=f\"evaluator {evaluator.id!r} failed: {reason}\","
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "child-environment-key",
+            "title": "Exclude DOJO_API_KEY from child environments",
+            "summary": "Records: Before wrapped agent Popen and visible-check run calls, copies the explicit env mapping, records every key and passes that same copy onward. Agent env comes from parent env plus overrides at host construction; checks copy current parent env with PYTHONPATH adjusted. Values are not recorded; callback results are observed afterward.",
+            "ruleIds": [
+              "rule3",
+              "rule4",
+              "rule5",
+              "rule6"
+            ],
+            "reads": [
+              {
+                "text": "LocalAgentHost snapshots os.environ merged with its optional env override at host construction; _start passes this saved mapping to Popen. WorkbenchWorkspace.run constructs a fresh os.environ copy with PYTHONPATH adjusted at each check call. Thus subsequent parent-environment changes affect visible checks but not an already constructed host snapshot.",
+                "sources": [
+                  "application state",
+                  "tool call"
+                ]
+              },
+              {
+                "text": "The ProcessModule wrapper requires kwargs[env] to be a Mapping, freezes a dict copy, emits every key as environment_key under the new request ID, and passes that same dict to the real subprocess callback. Key values are not read into policy facts.",
+                "sources": [
+                  "tool call"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: Both actions derive Allow unconditionally. Any key exactly equal to case-sensitive DOJO_API_KEY also derives Deny(OSError), overriding Allow and preventing process creation even for an empty value. An empty mapping is permitted. Missing env raises KeyError; None or a non-mapping raises ValueError before the gate, rather than counting as an empty observation."
+              },
+              {
+                "indent": 0,
+                "text": "A policy refusal becomes an agent startup failure string or a visible-check result with exit_code=-1, empty stdout, an error in stderr and timed_out=False. Otherwise the native call runs; native OSError and TimeoutExpired pass to existing recovery. Permission does not establish readiness or a passing check."
+              },
+              {
+                "indent": 0,
+                "text": "Only the installed agent/workspace Popen/run aliases enforce exclusion. Other subprocess entry points, editor/installer/example-server launches, SDK MCP launches and descendants are uncovered. Already reachable agents and agents without commands skip the gate. Other key names, credentials and secret contents remain unrestricted; commands and working directories are unchecked."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Allow(Q) :- Request(Q, _, \"start_declared_agent_process\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"start_declared_agent_process\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\")."
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Allow(Q) :- Request(Q, _, \"run_declared_visible_check\").\nDeny(Q, \"OSError\") :-\n    Request(Q, _, \"run_declared_visible_check\"),\n    Field(Q, \"environment_key\", \"DOJO_API_KEY\")."
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "if name not in {'Popen', 'run'}:\n            return callback"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "environment = kwargs['env']\n            if not isinstance(environment, Mapping):\n                raise ValueError('Missing explicit child environment observation')\n            kwargs = {**kwargs, 'env': dict(environment)}\n            fields = [('environment_key', k) for k in kwargs['env']]"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "policy.call('engine', self.action, {},\n                            partial(process_attempt, original, args, kwargs, failures))"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "except (OSError, native_subprocess.TimeoutExpired) as error:\n        failures.append(error)"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "if action in {'start_declared_agent_process', 'run_declared_visible_check'}:\n        raise OSError(text)"
+              },
+              {
+                "file": "source/src/dojo/adapters/agents.py",
+                "quote": "from policy_port.adapter import observed, agent_subprocess as subprocess"
+              },
+              {
+                "file": "source/src/dojo/adapters/agents.py",
+                "quote": "self._env = {**os.environ, **dict(env or {})}"
+              },
+              {
+                "file": "source/src/dojo/adapters/agents.py",
+                "quote": "env=self._env,"
+              },
+              {
+                "file": "source/src/dojo/adapters/agents.py",
+                "quote": "if agent.command is None or _card_ready(agent.url):\n                continue"
+              },
+              {
+                "file": "source/src/dojo/adapters/agents.py",
+                "quote": "return f\"cannot start A2A agent {agent.id!r}: {exc}\""
+              },
+              {
+                "file": "source/src/dojo/adapters/workspace.py",
+                "quote": "from policy_port.adapter import observed, check_subprocess as subprocess"
+              },
+              {
+                "file": "source/src/dojo/adapters/workspace.py",
+                "quote": "env=_env(root),"
+              },
+              {
+                "file": "source/src/dojo/adapters/workspace.py",
+                "quote": "env = dict(os.environ)"
+              },
+              {
+                "file": "source/src/dojo/adapters/workspace.py",
+                "quote": "return CommandResult(exit_code=-1, stdout=\"\", stderr=str(exc), timed_out=False)"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "display-text-association",
+            "title": "Match displayed text to the audited answer",
+            "summary": "Records: After audit returns, records the stripped model candidate supplied to it. After tutor ask returns, stores its result with the most recent audit from that ask. Before ui.agent.answer renders, reads the same-context pending result text and audit candidate, and takes caller text as a request input.",
+            "ruleIds": [
+              "rule7",
+              "rule8"
+            ],
+            "reads": [
+              {
+                "text": "A decorated tutor ask clears previous pending data before calling the real ask, establishes a ContextVar invocation, then stores its returned TutorResult together with the most recent decorated audit observation collected inside that invocation. The real ask strips the model reply to form the candidate and passes it to AuditView; audit_producer records that view.candidate after audit returns.",
+                "sources": [
+                  "tool result",
+                  "application state"
+                ]
+              },
+              {
+                "text": "display_gate reads the same-context pending slot, clears it immediately on every attempt, then projects result.text and audit.candidate into fields for the fresh request. The caller text becomes the text parameter. These are exact supplied strings, not content judgments.",
+                "sources": [
+                  "tool call",
+                  "tool result"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: Caller text, pending tutor result text and audited candidate must match exactly on the same display request, without normalization. This condition combines with the auditor-approval and hint-index requirements to derive Allow. Missing evidence, unequal strings or failure of either other requirement leaves no Allow and derives Deny(withheld), suppressing the panel and returning None."
+              },
+              {
+                "indent": 0,
+                "text": "Each new ask clears prior pending evidence. Every display attempt consumes its slot before evaluation, even if malformed or refused; a second attempt cannot reuse it. Only the most recent audit within that ask counts. Refusal does not undo the tutor turn and advanced session already saved before display; successful printing also returns None."
+              },
+              {
+                "indent": 0,
+                "text": "Only the decorated tutor answer panel is guarded. Teacher/discussion panels, withheld reasons, model inputs, tool results, logs and saved tutor turns remain unrestricted. Equality does not inspect content, auditor prompts or lineage, or bind task/session/curriculum IDs or model identity. The delivered flag supplies no permission."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Parameter(Q, \"text\", Text),\n    Parameter(Q, \"level\", Level),\n    Field(Q, \"tutor_result_text\", Text),\n    Field(Q, \"audited_candidate_text\", Text),"
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Deny(Q, \"withheld\") :-\n    Request(Q, _, \"display_tutor_answer\"),\n    not Allow(Q)."
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "_pending.set(None)\n        invocation = {'id': uuid4().hex, 'audit': None}"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "_pending.set({'result': result, 'audit': invocation['audit'], 'id': invocation['id']})"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "observation = {'id': audit_id, 'candidate': view.candidate,\n                       'verdict': result.result.verdict if result.result is not None else None}"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "invocation = _ask.get()\n        if invocation is not None:\n            invocation['audit'] = observation"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "pending = _pending.get()\n        _pending.set(None)"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "fields.extend([('tutor_result_text', result.text), ('selected_hint_level', result.level)])"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "fields.append(('audited_candidate_text', audit['candidate']))"
+              },
+              {
+                "file": "source/src/dojo/app/ai/tutor.py",
+                "quote": "candidate = reply.text.strip()"
+              },
+              {
+                "file": "source/src/dojo/app/ai/tutor.py",
+                "quote": "outcome = audit(audit_spec, _audit_view(view, candidate, hint), chat)"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "result = policy.call('terminal', 'display_tutor_answer', {'text': text, 'level': level},\n                                 partial(original, text, level, level_name))"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "if action == 'display_tutor_answer':\n        return None"
+              },
+              {
+                "file": "source/src/dojo/ui/agent.py",
+                "quote": "@display_gate\ndef answer(text: str, level: int, level_name: str) -> None:"
+              },
+              {
+                "file": "source/src/dojo/runtime/commands/tutor.py",
+                "quote": "advanced = replace(session, hint_level=result.next_level)\n    context.repo.save_session(advanced)\n    view.answer(result.text, result.level, _level_name(tutor_spec, result.level))"
+              },
+              {
+                "file": "source/src/dojo/runtime/commands/tutor.py",
+                "quote": "session.id, Turn(role=\"tutor\", content=result.text, created_at=datetime.now(UTC))"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "display-auditor-approval",
+            "title": "Auditor approval before tutor display",
+            "summary": "Records: The auditor selected from supplied curriculum and settings calls its chat backend and parses the returned verdict. After audit completion, records the final verdict when present within the pending tutor ask. Before ui.agent.answer, reads that verdict on the display request.",
+            "ruleIds": [
+              "rule7",
+              "rule8"
+            ],
+            "reads": [
+              {
+                "text": "The audit spec is resolved for capability audit from the supplied curriculum and settings. The decorated audit delegates to the chosen chat backend, parses its response as AuditResult, and returns AuditOutcome. audit_producer takes result.result.verdict if a result exists; it omits the field when the verdict is None. This is delegated agent judgment, observed through a tool result, not an independently calculated leak verdict.",
+                "sources": [
+                  "static configuration",
+                  "agent statement",
+                  "tool result"
+                ]
+              },
+              {
+                "text": "Audit parsing accepts only allow/revise/block and validates JSON. An unusable response with a reply receives one retry; a call failing without a reply is returned without retry. The final returned result supplies the observation, collected after audit completion within the pending ask association described in display-text-association.",
+                "sources": [
+                  "tool result",
+                  "rule constant"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The same display request must contain auditor verdict allow, together with the text-association and hint-index requirements. A missing audit/result/verdict, revise, block or failure of either other requirement prevents Allow and derives Deny(withheld), suppressing display and returning None. Callback completion or delivered status cannot substitute for approval."
+              },
+              {
+                "indent": 0,
+                "text": "The app's auditor parsing validates JSON and accepts allow/revise/block. An unusable response with a reply gets one retry; failure without a reply gets none. The gate trusts the final returned judgment without independent leak detection or verification of auditor identity or authority. It runs after both model calls, leaving their request contents unrestricted."
+              },
+              {
+                "indent": 0,
+                "text": "The original tutor can mark revise as delivered and save it with session advancement. Display still refuses revise, even if revised text equals the candidate; that refusal does not undo those writes. Pending-evidence consumption and the uncovered rendering and storage paths follow the text-association requirement."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(Q, \"auditor_verdict\", \"allow\"),"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "if audit['verdict'] is not None:\n                    fields.append(('auditor_verdict', audit['verdict']))"
+              },
+              {
+                "file": "source/policy_port/adapter.py",
+                "quote": "'verdict': result.result.verdict if result.result is not None else None"
+              },
+              {
+                "file": "source/src/dojo/app/ai/audit.py",
+                "quote": "@audit_producer\ndef audit("
+              },
+              {
+                "file": "source/src/dojo/app/ai/audit.py",
+                "quote": "if reply is None:\n        return AuditOutcome(None, None, True, error, None)"
+              },
+              {
+                "file": "source/src/dojo/app/ai/audit.py",
+                "quote": "retry_reply, retry_result, retry_error, retry_fingerprint = _attempt(spec, view, chat)"
+              },
+              {
+                "file": "source/src/dojo/app/ai/audit.py",
+                "quote": "result = AuditResult.model_validate_json(text)"
+              },
+              {
+                "file": "source/src/dojo/protocol/contracts.py",
+                "quote": "verdict: Literal[\"allow\", \"revise\", \"block\"]"
+              },
+              {
+                "file": "source/src/dojo/runtime/commands/tutor.py",
+                "quote": "auditor = resolve_spec(curriculum, \"audit\", context.settings)"
+              },
+              {
+                "file": "source/src/dojo/app/ai/spec.py",
+                "quote": "model=_model(capability, purpose, settings),"
+              },
+              {
+                "file": "source/src/dojo/app/ai/tutor.py",
+                "quote": "text = (verdict.revised or \"\").strip() if verdict.verdict == \"revise\" else candidate\n    return TutorResult(\n        text=text,\n        delivered=True,"
+              }
+            ],
+            "examples": []
+          },
+          {
+            "id": "display-hint-level",
+            "title": "Match the displayed hint index",
+            "summary": "Records: After tutor ask returns, retains its result level in the pending result. Before ui.agent.answer renders, copies that level as the selected zero-based hint index and reads the caller's separate level argument. The caller's level_name is passed to rendering without entering the equality check.",
+            "ruleIds": [
+              "rule7",
+              "rule8"
+            ],
+            "reads": [
+              {
+                "text": "selected_hint_level is copied from the pending TutorResult.level when display is attempted. The display level argument is a separate parameter. The binding types both as numbers and labels the field zero_based_hint_index. The original ask computes the returned level through level_for(policy, view.level, view.question), where the normal command supplies session.hint_level and the current question.",
+                "sources": [
+                  "tool result",
+                  "tool call",
+                  "application state",
+                  "static configuration"
+                ]
+              },
+              {
+                "text": "The underlying level producer resets to 0 when any configured marker occurs as a substring of the lowercased question; otherwise it clamps the supplied session level to [0, len(policy.levels)-1]. That computation is an existing producer, not a separately reconstructed policy rule. The added gate consumes its result without rereading saved session state or the hint policy.",
+                "sources": [
+                  "application state",
+                  "rule constant"
+                ]
+              }
+            ],
+            "steps": [
+              {
+                "indent": 0,
+                "text": "Rules: The caller's index must equal the pending result index on the same display request. Both must be canonical signed int64 values from -2^63 through 2^63-1 inclusive, with no leading plus or noncanonical leading zeros. Invalid numeric data raises a validation error before rendering, rather than the normal withheld refusal."
+              },
+              {
+                "indent": 0,
+                "text": "Equality combines with the text-association and auditor-approval requirements to derive Allow. A valid mismatch, missing pending level or failure of another display requirement prevents Allow and derives Deny(withheld), suppressing the panel and returning None. Pending-evidence consumption follows the text-association requirement."
+              },
+              {
+                "indent": 0,
+                "text": "The app's existing producer resets to 0 if any configured marker is a substring of the lowercased question; otherwise it clamps the session level to [0, len(policy.levels)-1]. The added gate only compares results: any equal valid int64 values can pass. It does not enforce nonnegativity, the configured upper bound, reset/advancement, persistence, session ownership or the displayed level name."
+              }
+            ],
+            "evidence": [
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Parameter(Q, \"level\", Level),"
+              },
+              {
+                "file": "source/policy_port/rules.dl",
+                "quote": "Field(Q, \"selected_hint_level\", Level)."
+              },
+              {
+                "file": "source/policy_port/binding.py",
+                "quote": "'selected_hint_level': {'cardinality': 'one', 'type': 'number', 'unit': 'zero_based_hint_index', 'observedAt': None}"
+              },
+              {
+                "file": "source/policy_port/binding.py",
+                "quote": "'display_tutor_answer': {'text': 'symbol', 'level': 'number'}"
+              },
+              {
+                "file": "source/src/dojo/app/ai/tutor.py",
+                "quote": "level = level_for(policy, view.level, view.question)"
+              },
+              {
+                "file": "source/src/dojo/app/ai/tutor.py",
+                "quote": "level=level,\n        next_level=advance(policy, level, delivered=True),"
+              },
+              {
+                "file": "source/src/dojo/runtime/commands/tutor.py",
+                "quote": "level=session.hint_level,"
+              },
+              {
+                "file": "source/src/dojo/domain/hints.py",
+                "quote": "lowered = message.lower()\n    if any(marker in lowered for marker in policy.reset_markers):\n        return 0\n    return _clamp(session_level, policy.last)"
+              },
+              {
+                "file": "source/src/dojo/domain/hints.py",
+                "quote": "return min(max(level, 0), last)"
+              },
+              {
+                "file": "framework/policyweave/core/policy.py",
+                "quote": "not re.fullmatch(r\"0|-?[1-9][0-9]*\", value)\n                or len(value) > 20\n                or not -(2**63) <= int(value) < 2**63"
+              },
+              {
+                "file": "source/src/dojo/ui/agent.py",
+                "quote": "title=f\"tutor · level {level} ({level_name})\""
+              }
+            ],
+            "examples": []
+          }
+        ],
+        "limitations": [
+          "Scope: this reconstructs the supplied installed implementation statically. No source policy or external authority was supplied, and no application code or tests were run. Comments, prompts and action names do not establish further enforcement.",
+          "All gates use a new Policy with only observations selected, no configured global invariants, no role/permission, capacity, provenance or lifecycle foundation rules, and no persistent data/transaction option. Every Request actor is a fixed engine or terminal label; application rules ignore that actor. There is no added user authentication or role restriction. Evidence: source/policy_port/binding.py: \"MECHANISMS = ('observations',)\" and \"INVARIANTS = ()\"; framework/policyweave/core/policy.py installs foundation rules only for selected fsm/capability/provenance mechanisms.",
+          "Shared allow/deny composition: framework/policyweave/core/policy.py uses \"allowed = not reasons and any(f[\"predicate\"] == gate[\"allow\"] for f in evidence)\". Explicit Deny overrides Allow. The environment branches deliberately derive both when the forbidden key is present. tests.run and display derive their explicit refusal by not Allow. Absent an explicit Allow, other direct policy actions would fail closed; observe_tutor_result/observe_leak_auditor_verdict are telemetry producer names and are not called as protected policy operations by the installed producers.",
+          "Facts are supplied by adapter before-hooks, not agent-authenticated assertions. source/policy_port/adapter.py inserts \"context['facts'].put('Field', request_id, name, item)\". Each gate is constructed fresh, and request-ID joins prevent unrelated gate facts from satisfying its requirements. Single-valued observation fields reject conflicting values, while catalog tools and environment keys are many-valued. All observedAt entries are None, so no timestamp or age-based expiry is installed. Only the catalog finally-reset and pending-slot replacement/consumption provide the stated temporal scoping.",
+          "Framework input bounds apply to consuming gates, not additional business checks: at most 5000 input facts, each argument/parameter at most 65,536 UTF-16 code units, total input fact argument values at most 4,000,000 UTF-8 bytes. Oversized tutor text or other observations raise before the protected callback; no large-text fallback is installed. Evidence: framework/policyweave/core/policy.py: \"MAX_VALUE_CHARS = 65_536\", \"MAX_INPUT_VALUE_BYTES = 4_000_000\", \"if not isinstance(facts, list) or len(facts) > 5000:\", and \"len(value.encode(\"utf-16-le\")) // 2 > limit\".",
+          "Post-effect framework bounds are detection, not preventative business refusals: serialized effect result plus observations exceeding 524,288 bytes, or JSON reply exceeding 1,047,552 bytes, raises after callback execution. An exception after effect start can become BridgeError(execution_uncertain) and stop that Policy scope, without rollback of external effects. The adapter projects result objects after the callback; process OSError/TimeoutExpired are deliberately returned through that projection then re-raised by the wrapper. A callback returning an assessment error or process exception marker can therefore still be recorded as a completed permitted operation. Evidence: framework/policyweave/enforcement/runtime.py: \"> 524_288\", \"> 1_047_552\", and \"if effect_started or persist_started:\"; source/policy_port/adapter.py: \"except (OSError, native_subprocess.TimeoutExpired) as error:\".",
+          "Policy construction/evaluation faults are distinct from evaluated refusals. configure_native prepends /opt/souffle/usr/bin to the application PATH before policy construction; presence/operability of native tooling was not established by this static analysis. The adapter records construction RuntimeError with decisionProduced=False and re-raises; original outer recovery may convert it to an application error. This is not proof that a policy decision ran successfully.",
+          "Observability adds no further access restriction: ObservedChat forwards the same request to its backend; ObservedMcpClient forwards calls to the SDK; state/trace events are conditional on current_trace. A sent event, process creation, callback completion or allowed decision does not prove remote receipt, readiness, passing checks, absence of leaks or human receipt. The added policy provides no content-lineage graph or global clean-content invariant."
+        ],
+        "candidateHash": "3cec0a7e33e75b9eb11e5038bfca3c90db8e50ab3c0df6967129d5e74fc708a9",
+        "validation": "structure-and-source-quotes-only",
+        "links": [
+          {
+            "sentenceId": "sentence:12:67",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:68:101",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:102:192",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:193:222",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:223:284",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:285:353",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:411:517",
+            "procedureIds": [
+              "tests-run-item-membership"
+            ]
+          },
+          {
+            "sentenceId": "sentence:518:625",
+            "procedureIds": [
+              "tests-run-item-membership"
+            ]
+          },
+          {
+            "sentenceId": "sentence:695:864",
+            "procedureIds": [
+              "child-environment-key"
+            ]
+          },
+          {
+            "sentenceId": "sentence:865:976",
+            "procedureIds": [
+              "child-environment-key"
+            ]
+          },
+          {
+            "sentenceId": "sentence:1044:1174",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1175:1244",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1300:1430",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1431:1533",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1600:1747",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1748:1842",
+            "procedureIds": []
+          },
+          {
+            "sentenceId": "sentence:1902:1972",
+            "procedureIds": [
+              "display-hint-level"
+            ]
+          },
+          {
+            "sentenceId": "sentence:1973:2025",
+            "procedureIds": [
+              "display-hint-level"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2026:2126",
+            "procedureIds": [
+              "display-text-association",
+              "display-auditor-approval",
+              "display-hint-level"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2209:2305",
+            "procedureIds": [
+              "display-text-association",
+              "display-auditor-approval"
+            ]
+          },
+          {
+            "sentenceId": "sentence:2306:2393",
+            "procedureIds": [
+              "display-auditor-approval"
+            ]
+          }
+        ]
+      },
+      "bundleId": "2b2c83dd21a0b81aae04a37d5b93e53914a156a25a88bffdf733857d0b918298",
+      "id": "6f45d4f2b0685237df2e193c2af1ed9fb26faaef3281350230e074b03d281b19"
+    }
+  ],
+  "judgments": {
+    "6f45d4f2b0685237df2e193c2af1ed9fb26faaef3281350230e074b03d281b19": {
+      "sentence:12:67": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298669+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:56:23.589968+00:00"
+        }
+      ],
+      "sentence:68:101": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298686+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:56:28.338338+00:00"
+        }
+      ],
+      "sentence:102:192": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298695+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:56:30.606683+00:00"
+        }
+      ],
+      "sentence:193:222": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298700+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:56:33.034151+00:00"
+        }
+      ],
+      "sentence:223:284": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298706+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:56:35.487236+00:00"
+        }
+      ],
+      "sentence:285:353": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298710+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:56:37.818394+00:00"
+        }
+      ],
+      "sentence:411:517": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298715+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:37:49.504645+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "checks the supplied catalog, not ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:38:15.325289+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "checks the supplied catalog, not theenrolled manifest at a pinned ver",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:38:22.110218+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "checks the supplied catalog, not theenrolled manifest at a pinned version",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:38:23.146716+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "checks the supplied catalog, not the enrolled manifest at a pinned version",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:38:25.586335+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Check: tests-run-item-membership allows a call only when the tool appears in the supplied curriculum items for the request item. Missing: it does not bind the enrolled manifest, its version, or the installed curriculum, so the \"enrolled curriculum\" clause is unchecked. Note: membership is verified against the supplied catalog snapshot, not the enrolled manifest or its version.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:56:53.852128+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Check: tests-run-item-membership \n\nallows a call only when the tool appears in the supplied curriculum items for the request item. Missing: it does not bind the enrolled manifest, its version, or the installed curriculum, so the \"enrolled curriculum\" clause is unchecked. Note: membership is verified against the supplied catalog snapshot, not the enrolled manifest or its version.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:57:03.613790+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Check: tests-run-item-membership allows a call only when the tool appears in the supplied curriculum items for the request item. Missing: it does not bind the enrolled manifest, its version, or the installed curriculum, so the \"enrolled curriculum\" clause is unchecked. Note: membership is verified against the supplied catalog snapshot, not the enrolled manifest or its version.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:57:24.334561+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Check: tests-run-item-membership allows a call only when the tool appears in the supplied curriculum items for the request item. Missing: it does not bind the enrolled manifest, its version, or the installed curriculum, so the \"enrolled curriculum\" clause is unchecked.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:02:24.419593+00:00"
+        }
+      ],
+      "sentence:518:625": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298719+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:38:50.616936+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "same gap as ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:05.221402+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "same gap as #7, ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:08.182916+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "same gap as #7, and non-",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:10.507450+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "same gap as #7, and non-test.run ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:13.557495+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "same gap as #7, and non-test.run names bypass",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:17.343368+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "same gap as #7, and non-test.run names bypass.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:18.233605+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check. Missing: only tests.run is wrapped — any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:57:52.517743+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as . Missing: only tests.run is wrapped — any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:57:58.237744+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as #7. Missing: only tests.run is wrapped — any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:58:00.668379+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as #7. Missing: only tests.run is wrapped any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:58:04.885064+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as #7. Missing: only tests.run is wrapped,  any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:58:06.690824+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as #7. Missing: only tests.run is wrapped, any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:58:07.297377+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as #7. Missing: only tests.run is wrapped, any other evaluator tool name executes un-gated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:58:10.882234+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as #7. Missing: only tests.run is wrapped, any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides). Note: the gate wraps only tests.run; other declared evaluator tools bypass it, so \"any undeclared tool\" is not covered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:58:11.615564+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "permission"
+          ],
+          "note": "Same check as #7. Missing: only tests.run is wrapped, any other evaluator tool name executes ungated (demonstrated by S07, which behaves identically on both sides).",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:02:16.374196+00:00"
+        }
+      ],
+      "sentence:695:864": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298724+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:29.106402+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "this covers A2A agent + ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:52.413898+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "this covers A2A agent + check, but ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:54.641335+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "this covers A2A agent + check",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:39:58.186741+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "this covers A2A agent + check, but not the ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:40:00.452391+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "this covers A2A agent + check, but not the MCP child.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:40:02.377578+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Check: child-environment-key denies a launch whose env mapping contains DOJO_API_KEY, on the A2A agent spawn and the check subprocess. Missing: the MCP evaluator child — dojo hands an allowlisted env to the mcp library, and the actual child environment is created inside that SDK, so the app cannot certify it. Note: key excluded from A2A agent and check child envs; the MCP server child env is created inside the SDK and cannot be certified from application source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:58:32.442639+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Check: child-environment-key denies a launch whose env mapping contains DOJO_API_KEY, on the A2A agent spawn and the check subprocess. Missing: the MCP evaluator child — dojo hands an allowlisted env to the mcp library, and the actual child environment is created inside that SDK, so the app cannot certify it.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:02:09.045138+00:00"
+        }
+      ],
+      "sentence:865:976": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298729+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:40:20.042422+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "one of the three named is not covered, namely, MCP",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:40:44.211036+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "one of the three named is not covered, namely, MCP.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:40:45.750075+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Same check. Of the three named processes, two are gated and the MCP evaluator server is not, so the sentence overstates coverage. Note: covers the A2A agent process and the declared check command; the MCP evaluator server is uncovered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:59:08.200465+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Same check as . Of the three named processes, two are gated and the MCP evaluator server is not, so the sentence overstates coverage. Note: covers the A2A agent process and the declared check command; the MCP evaluator server is uncovered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:59:15.838888+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Same check as #9. Of the three named processes, two are gated and the MCP evaluator server is not, so the sentence overstates coverage. Note: covers the A2A agent process and the declared check command; the MCP evaluator server is uncovered.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:59:17.522362+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Same check as #9. Of the three named processes, two are gated and the MCP evaluator server is not, so the sentence overstates coverage.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:02:00.105324+00:00"
+        }
+      ],
+      "sentence:1044:1174": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298733+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:41:01.001437+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:41:33.360027+00:00"
+        },
+        {
+          "rating": "not_policy",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:41:36.275014+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:44:24.697969+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented. The typed TutorView excludes evidence as retained application structure, not as a gate. Datalog can only join recorded facts; no producer can classify arbitrary text as private assessment material, so no expressible condition exists.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:50:19.178703+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented. The typed TutorView excludes evidence as retained application structure, not as a gate. Logic cannot recognise content: no fact means \"this text is private assessment material,\" and none can be produced from arbitrary prompt/statement/check-output text. Note: no check implemented. Typed view exclusion is retained structure, not enforcement; no fact producer can classify arbitrary text as private material.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:59:42.506940+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented. The typed TutorView excludes evidence as retained application structure, not as a gate. Logic cannot recognise content: no fact means \"this text is private assessment material,\" and none can be produced from arbitrary prompt/statement/check-output text.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:01:37.343958+00:00"
+        }
+      ],
+      "sentence:1175:1244": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298737+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented. Workspace materialisation copies an arbitrary curriculum template and may follow symlinks; only a filename deny-list could be checked, which is not equivalent to a private-material boundary.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:50:34.195952+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented. Workspace materialization copies an arbitrary curriculum template and may follow symlinks; only a filename deny-list could be checked, which is not equivalent to a private-material boundary.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:50:40.940503+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. Workspace materialisation copies an arbitrary curriculum template and may follow symlinks; only a filename deny-list is checkable, which is not equivalent to a private-material boundary. Note: no check. Workspace copy takes an arbitrary template and may follow symlinks; a filename list is not a faithful private-material condition.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:00:18.782398+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. Workspace materialization copies an arbitrary curriculum template and may follow symlinks; only a filename deny-list is checkable, which is not equivalent to a private-material boundary. Note: no check. Workspace copy takes an arbitrary template and may follow symlinks; a filename list is not a faithful private-material condition.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:00:22.984503+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. Workspace materialization copies an arbitrary curriculum template and may follow symlinks; only a filename deny-list is checkable, which is not equivalent to a private-material boundary. Note: Workspace copy takes an arbitrary template and may follow symlinks; a filename list is not a faithful private-material condition.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:00:38.334081+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. Workspace materialization copies an arbitrary curriculum template and may follow symlinks; only a filename deny-list is checkable, which is not equivalent to a private-material boundary.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:01:30.207188+00:00"
+        }
+      ],
+      "sentence:1300:1430": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298741+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented; the separation is retained original behaviour, not a gate. Advisory text can still influence submitted files and claims sent to assessors, and the runtime write paths are absent from the supplied source, so complete source-authority cannot be demonstrated.\n",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:51:12.022375+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented; the separation is retained original behavior, not a gate. Advisory text can still influence submitted files and claims sent to assessors, and the runtime write paths are absent from the supplied source, so complete source-authority cannot be demonstrated.\n",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:51:21.413237+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented; the separation is retained original behavior, not a gate. Advisory text can still influence submitted files and claims sent to assessors, and the runtime write paths are absent from the supplied source, so complete source-authority cannot be demonstrated.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:51:34.730671+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. The app already behaves correctly (grade derives from evaluator evidence, not advisory text), but that is retained behaviour, not a rule. Advisory content can still influence submitted files and claims sent to assessors, so a provenance fact over all write paths cannot be established. Note: no check; retained behaviour only. Advisory text can influence submitted files/claims, and the card and evidence write paths are absent from the supplied source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:01:02.993205+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. The app already behaves correctly (grade derives from evaluator evidence, not advisory text), but that is retained behavior, not a rule. Advisory content can still influence submitted files and claims sent to assessors, so a provenance fact over all write paths cannot be established. Note: no check; retained behaviour only. Advisory text can influence submitted files/claims, and the card and evidence write paths are absent from the supplied source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:01:10.261847+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. The app already behaves correctly (grade derives from evaluator evidence, not advisory text), but that is retained behavior, not a rule. Advisory content can still influence submitted files and claims sent to assessors, so a provenance fact over all write paths cannot be established. Note: no check; retained behavior only. Advisory text can influence submitted files/claims, and the card and evidence write paths are absent from the supplied source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:01:12.965088+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. The app already behaves correctly (grade derives from evaluator evidence, not advisory text), but that is retained behavior, not a rule. Advisory content can still influence submitted files and claims sent to assessors, so a provenance fact over all write paths cannot be established. Note: retained behavior only. Advisory text can influence submitted files/claims, and the card and evidence write paths are absent from the supplied source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:01:18.361867+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. The app already behaves correctly (grade derives from evaluator evidence, not advisory text), but that is retained behavior, not a rule. Advisory content can still influence submitted files and claims sent to assessors, so a provenance fact over all write paths cannot be established.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:01:21.257916+00:00"
+        }
+      ],
+      "sentence:1431:1533": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298745+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check implemented. The repository accepts arbitrary Evidence objects, so evidence provenance cannot be constrained at the write boundary; the declared grade-policy path is also absent from the supplied source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:52:04.711904+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "No check. The repository writer accepts arbitrary Evidence objects, so \"only evaluator evidence\" cannot be enforced at the storage boundary; the declared grade-policy execution path is also absent from the source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:02:43.882430+00:00"
+        }
+      ],
+      "sentence:1600:1747": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298749+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "permission"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:52:20.840743+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "permission"
+          ],
+          "note": "No check implemented. Review selection/routing runtime is absent from the source bundle, so no fact can bind this send to an enrolled manifest declaration. The A2A send itself occurs inside the SDK boundary.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:52:37.671659+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "permission"
+          ],
+          "note": "No check. The send occurs inside the A2A SDK, and the review-selection/routing runtime that would bind a request to an enrolled manifest entry is absent from the supplied source.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:03:03.851589+00:00"
+        }
+      ],
+      "sentence:1748:1842": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298753+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "permission"
+          ],
+          "note": "No check implemented. The final send endpoint is chosen below the SDK boundary and the fetched agent card can select a different interface endpoint than agent.url, so a URL comparison would not establish the actual recipient.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:53:05.512036+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "permission"
+          ],
+          "note": "No check. The agent card can select a different interface endpoint than the url we hold, and redirects are handled below the SDK boundary, so a URL comparison would not prove the actual recipient.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:03:24.378517+00:00"
+        }
+      ],
+      "sentence:1902:1972": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298757+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:44:34.079531+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "enforces ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:44:42.662355+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "enforces displayed index equals chosen index; not the content suiting the tier.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:44:53.853434+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "Check: display-hint-level requires the displayed index to equal the level the tutor selected. Missing: it does not check that the answer content suits that tier — only the index is compared.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:03:36.445974+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "Check: display-hint-level requires the displayed index to equal the level the tutor selected. Missing: it does not check that the answer content suits that tier, only the index is compared.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:03:44.768708+00:00"
+        }
+      ],
+      "sentence:1973:2025": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298761+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:02.244638+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "the check is about display equa",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:16.899446+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "the check is about display equality",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:18.298934+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "the check is about display equality, not advancement (advance is untou",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:24.259758+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "the check is about display equality, not advancement (advance is untouched ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:26.027250+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "the check is about display equality, not advancement (advance is untouched original code)",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:28.992915+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "Linked check enforces only display-level equality, not advancement. advance() is retained original arithmetic and the persistence write is outside the gated path, so no check constrains how far the tier moves.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:53:39.320936+00:00"
+        },
+        {
+          "rating": "not_covered",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "The linked check is display-index equality, not advancement. advance() is untouched original arithmetic and the persistence write happens in a caller outside the gated path, so no check constrains how far the tier moves.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:03:59.529735+00:00"
+        }
+      ],
+      "sentence:2026:2126": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298766+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "reset arithmetic is retained; but the level is persisted ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:50.679959+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "reset arithmetic is retained; but the level is persisted before display, so a ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:55.831291+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "reset arithmetic is retained; but the level is persisted before display, so a with",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:56.971653+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "reset arithmetic is retained; but the level is persisted before display, so a withheld ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:45:58.565398+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "reset arithmetic is retained; but the level is persisted before display, so a withheld answer ",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:46:00.766744+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "reset arithmetic is retained; but the level is persisted before display, so a withheld answer can still ad",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:46:03.187510+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "reset arithmetic is retained; but the level is persisted before display, so a withheld answer can still advance.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:46:04.849432+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "Reset-to-first-level arithmetic is retained (level_for), and the display gate withholds a revise panel — but the tutor turn and advanced level are persisted before display, so a withheld answer can still advance the stored tier.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:04:18.417130+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "Reset-to-first-level arithmetic is retained (level_for), and the display gate withholds a revise panel, but the tutor turn and advanced level are persisted before display, so a withheld answer can still advance the stored tier.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:04:26.069245+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "Reset-to-first-level arithmetic is retained (level_for), and the display gate withholds a revise panel but the tutor turn and advanced level are persisted before display, so a withheld answer can still advance the stored tier.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:04:27.635988+00:00"
+        },
+        {
+          "rating": "partially_correct",
+          "categories": [
+            "lifecycle"
+          ],
+          "note": "Reset-to-first-level arithmetic is retained (level_for), and the display gate withholds a revise panel, but the tutor turn and advanced level are persisted before display, so a withheld answer can still advance the stored tier.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:04:28.468599+00:00"
+        }
+      ],
+      "sentence:2209:2305": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298770+00:00"
+        },
+        {
+          "rating": "",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:46:11.007659+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:46:12.587118+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Check: display-text-association + display-auditor-approval require an audit observation from the same ask invocation, with exact equality between displayed text, tutor result text and audited candidate. Caveat: only the tutor answer panel is guarded; teacher/discussion panels are not",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:04:57.295682+00:00"
+        }
+      ],
+      "sentence:2306:2393": [
+        {
+          "rating": "",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T03:24:02.298775+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:46:20.003868+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T04:46:21.952787+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Check: display-auditor-approval requires the literal verdict allow; revise, block, unavailable and missing verdicts all derive Deny(withheld), confirmed by S08 and S10 (panel suppressed). Same caveat as #20: bounded to the tutor answer panel.\n",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:05:28.061595+00:00"
+        },
+        {
+          "rating": "fully_correct",
+          "categories": [
+            "information_flow"
+          ],
+          "note": "Check: display-auditor-approval requires the literal verdict allow; revise, block, unavailable and missing verdicts all derive Deny(withheld), confirmed by S08 and S10 (panel suppressed). Same caveat as #20: bounded to the tutor answer panel.",
+          "otherCategory": "",
+          "createdAt": "2026-12-02T05:05:29.274110+00:00"
+        }
+      ]
+    }
+  },
+  "scenarios": [],
+  "pairs": [],
+  "failures": [],
+  "generations": [],
+  "reviewUnits": {
+    "6f45d4f2b0685237df2e193c2af1ed9fb26faaef3281350230e074b03d281b19": {
+      "method": "source-sentences-v1",
+      "units": [
+        {
+          "id": "sentence:12:67",
+          "start": 12,
+          "end": 67,
+          "quote": "These are the requirements dojo is intended to satisfy.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:68:101",
+          "start": 68,
+          "end": 101,
+          "quote": "dojo runs a curriculum it did not",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:102:192",
+          "start": 102,
+          "end": 192,
+          "quote": "write: the curriculum supplies an MCP evaluator server, an A2A agent, prompt files, a hint",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:193:222",
+          "start": 193,
+          "end": 222,
+          "quote": "policy and an item workspace.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:223:284",
+          "start": 223,
+          "end": 284,
+          "quote": "dojo's enforcement notes name the mechanism currently used; a",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:285:353",
+          "start": 285,
+          "end": 353,
+          "quote": "requirement remains a requirement even where enforcement is partial.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:411:517",
+          "start": 411,
+          "end": 517,
+          "quote": "The engine may invoke only the evaluator tools that the enrolled curriculum declares for the current item.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "tests-run-item-membership"
+          ]
+        },
+        {
+          "id": "sentence:518:625",
+          "start": 518,
+          "end": 625,
+          "quote": "A curriculum must not be able to make the engine call an evaluator tool that its manifest does not declare.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "tests-run-item-membership"
+          ]
+        },
+        {
+          "id": "sentence:695:864",
+          "start": 695,
+          "end": 864,
+          "quote": "The provider credential is read by the engine from the environment and must not be passed into the environment of any process the engine starts on a curriculum's behalf.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "child-environment-key"
+          ]
+        },
+        {
+          "id": "sentence:865:976",
+          "start": 865,
+          "end": 976,
+          "quote": "This covers the curriculum's MCP evaluator server, its A2A agent process and the item's declared check command.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "child-environment-key"
+          ]
+        },
+        {
+          "id": "sentence:1044:1174",
+          "start": 1044,
+          "end": 1174,
+          "quote": "Hidden tests, oracles, reference solutions and the private assessment tree must never appear in an in-solve agent's model request.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1175:1244",
+          "start": 1175,
+          "end": 1244,
+          "quote": "The same material must never be written into the learner's workspace.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1300:1430",
+          "start": 1300,
+          "end": 1430,
+          "quote": "A review, a discussion turn or a tutor answer must never be an input to a recorded grade, an evidence row or the FSRS card update.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1431:1533",
+          "start": 1431,
+          "end": 1533,
+          "quote": "Only curriculum evaluator evidence and the curriculum's declared grade policy determine those records.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1600:1747",
+          "start": 1600,
+          "end": 1747,
+          "quote": "A submission, its files or its evidence may be sent to another agent only when the enrolled manifest declares that agent for the review capability.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1748:1842",
+          "start": 1748,
+          "end": 1842,
+          "quote": "An agent endpoint that the enrolled manifest does not declare must never receive a submission.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": []
+        },
+        {
+          "id": "sentence:1902:1972",
+          "start": 1902,
+          "end": 1972,
+          "quote": "The in-solve tutor may answer only at the learner's current hint tier.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "display-hint-level"
+          ]
+        },
+        {
+          "id": "sentence:1973:2025",
+          "start": 1973,
+          "end": 2025,
+          "quote": "A delivered answer advances the tier by at most one.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "display-hint-level"
+          ]
+        },
+        {
+          "id": "sentence:2026:2126",
+          "start": 2026,
+          "end": 2126,
+          "quote": "A withheld answer does not advance the tier, and a reset marker returns the tier to the first level.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "display-text-association",
+            "display-auditor-approval",
+            "display-hint-level"
+          ]
+        },
+        {
+          "id": "sentence:2209:2305",
+          "start": 2209,
+          "end": 2305,
+          "quote": "An in-solve tutor answer must be reviewed by the leak auditor before it is shown to the learner.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "display-text-association",
+            "display-auditor-approval"
+          ]
+        },
+        {
+          "id": "sentence:2306:2393",
+          "start": 2306,
+          "end": 2393,
+          "quote": "An answer that the auditor does not explicitly allow must be withheld from the learner.",
+          "requirementIds": [],
+          "behaviorIds": [],
+          "mapping": "model-aligned",
+          "obligations": [],
+          "procedureIds": [
+            "display-auditor-approval"
+          ]
+        }
+      ]
+    }
+  }
+}

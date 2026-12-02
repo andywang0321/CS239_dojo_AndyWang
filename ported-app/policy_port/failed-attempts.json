@@ -1,0 +1,42 @@
+{
+  "nativeCompilation": {
+    "status": "failed",
+    "message": "failed to locate mcpp or gcc pre-processors",
+    "evidence": "native-compile-failure.txt",
+    "repair": "Native launcher --no-preprocessor; rules unchanged"
+  },
+  "testInvocation0": {
+    "exitCode": 5,
+    "testsRun": 0,
+    "error": "The first heredoc destination included candidate/ while cwd was already /work/candidate. No test file was created; discovery ran zero tests. Repaired destination before claiming any tests."
+  },
+  "testInvocation1": {
+    "testsRun": 14,
+    "failures": 1,
+    "errors": 3,
+    "status": "failed",
+    "findings": [
+      {
+        "test": "test_agent_launch_allowed_and_key_denied",
+        "error": "TypeError: unittest.mock.Mock object does not support the context manager protocol (missed __exit__ method)",
+        "cause": "Global Popen mock intercepted native engine subprocesses. Repaired fixture binding to business callback only."
+      },
+      {
+        "test": "test_check_real_process_matches_original_success_and_nonzero",
+        "error": "BridgeError: Execution was not confirmed; this session is stopped.",
+        "cause": "Python CompletedProcess was not JSON data for native result recording. After-hook projection now restores the original object for caller."
+      },
+      {
+        "test": "test_check_timeout_missing_binary_keep_original_recovery",
+        "error": "BridgeError: Execution was not confirmed; this session is stopped.",
+        "cause": "Expected subprocess exceptions needed observation/rethrow at original recovery boundary, preserving actual error objects."
+      },
+      {
+        "test": "test_manifest_declared_full_wire_and_float_timeout",
+        "error": "AssertionError: 'error' != 'pass'",
+        "cause": "AssessmentResult required JSON result projection; original object is now restored unchanged."
+      }
+    ],
+    "rawOutputLimit": "Initial full unittest output was returned by the command tool; this file retains its outcomes and diagnoses. Subsequent complete run logs are retained as files."
+  }
+}

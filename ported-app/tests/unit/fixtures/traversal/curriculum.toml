@@ -1,0 +1,28 @@
+[dojo]
+format = 1
+engine = ">=0.1,<1"
+id = "traversal"
+title = "Traversal fixture"
+version = "0.1.0"
+source = "https://example.invalid/traversal"
+license = "CC0-1.0"
+contracts = []
+
+[display]
+topic = "Module"
+item = "Exercise"
+outline = "Path"
+difficulty = []
+
+[[topic]]
+id = "basics"
+title = "Basics"
+summary = "A working topic."
+prereqs = []
+
+[[item]]
+id = "escape"
+topic = "basics"
+title = "Escape"
+statement = "../escaped.md"
+workspace = "content/workspace.md"

@@ -1,0 +1,109 @@
+{
+  "links": [
+    {
+      "sentenceId": "sentence:12:67",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:68:101",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:102:192",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:193:222",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:223:284",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:285:353",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:411:517",
+      "procedureIds": [
+        "tests-run-item-membership"
+      ]
+    },
+    {
+      "sentenceId": "sentence:518:625",
+      "procedureIds": [
+        "tests-run-item-membership"
+      ]
+    },
+    {
+      "sentenceId": "sentence:695:864",
+      "procedureIds": [
+        "child-environment-key"
+      ]
+    },
+    {
+      "sentenceId": "sentence:865:976",
+      "procedureIds": [
+        "child-environment-key"
+      ]
+    },
+    {
+      "sentenceId": "sentence:1044:1174",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:1175:1244",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:1300:1430",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:1431:1533",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:1600:1747",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:1748:1842",
+      "procedureIds": []
+    },
+    {
+      "sentenceId": "sentence:1902:1972",
+      "procedureIds": [
+        "display-hint-level"
+      ]
+    },
+    {
+      "sentenceId": "sentence:1973:2025",
+      "procedureIds": [
+        "display-hint-level"
+      ]
+    },
+    {
+      "sentenceId": "sentence:2026:2126",
+      "procedureIds": [
+        "display-text-association",
+        "display-auditor-approval",
+        "display-hint-level"
+      ]
+    },
+    {
+      "sentenceId": "sentence:2209:2305",
+      "procedureIds": [
+        "display-text-association",
+        "display-auditor-approval"
+      ]
+    },
+    {
+      "sentenceId": "sentence:2306:2393",
+      "procedureIds": [
+        "display-auditor-approval"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,947 @@
+{
+  "stage": "instrumentation",
+  "application": "dojo",
+  "studentFacingDescription": "Declared checks and evaluator calls retain their normal results. Tutor answers are shown only when the observed auditor explicitly allows the exact answer at the selected hint level. A blocked operation follows the existing failure path; terminal disclosure has no added recovery message.",
+  "applicationDescriptionSource": "original/README.md: dojo is a local-first practice engine with curriculum evaluators, spaced repetition, tutor, reviewer and post-solve conversation.",
+  "runtimeAuthoringDocuments": "Runtime imports no policy.md/policies.md, inventory.json or binding-plan.json. Existing operational prompts and all original documents remain unchanged. The frozen factory and rules are required runtime assets.",
+  "factory": "policy_port.binding.make_policy, used for every instance; binding.py and rules.dl preserved.",
+  "runtimeEnvironment": {
+    "python": "3.15.2",
+    "framework": "/framework",
+    "checkoutPythonPath": "/framework:/work/candidate:/work/candidate/src",
+    "nativeInterpreter": "/opt/souffle/usr/bin/souffle",
+    "pathPrefix": "Selected automatically at every gate: <application>/policy_port/native-bin",
+    "launcherReason": "The local native interpreter failed without a C preprocessor (retained diagnostic in native-compile-failure.txt); the existing exec launcher supplies --no-preprocessor. That workaround was already present in the latest host-rejected version, so it is not a confirmed repair of the host failure.",
+    "testCommand": "PYTHONPATH=/framework:$PWD python -m unittest discover -s policy_port -p test_port.py -t . -v",
+    "testWorkingDirectory": "/work/candidate",
+    "testSetup": "Tests begin with only the installed native binary and standard system directories on PATH. Every candidate gate selects the launcher itself. A regression test removes the launcher from its configured temporary location and verifies regeneration through WorkbenchWorkspace.run and the actual native gate.",
+    "deploymentLimit": "Checkout import paths and a writable policy_port/native-bin directory are required. Launcher configuration changes process-wide PATH; the checked child mapping is frozen beforehand and passed unchanged. Distribution packaging/read-only deployments were not tested.",
+    "diagnostics": "Factory RuntimeError records selected application executable, configured launcher, installed native path and intended flag through trace.event, then re-raises unchanged. This does not reveal the external worker environment or manufacture a gate decision."
+  },
+  "coverage": [
+    {
+      "id": "P1",
+      "disposition": "partial",
+      "calls": [
+        "tests_run_manifest_invocation"
+      ],
+      "reason": "Feasibility: membership is expressible as a Parameter-to-Field equality join using existing schemas. Implement the concrete tests.run engine-side gate against tools declared for request.item in the actual supplied Curriculum, retaining original evaluator error handling and float timeout arguments. Existing submit selection supports this normal path, but direct adapter calls bypass it. The missing runtime composition and enrolled-version binding prevent proving that a supplied Curriculum is the current enrolled catalog; arbitrary manifest tool names and other MCP capability execution are also not concretely expanded in the supplied source. Those paths remain uncovered. A new IDB would only abbreviate joins; it would not supply enrollment authority or missing dispatch paths.",
+      "plannedDisposition": "partial",
+      "verification": "Only the frozen supported portion executed with original candidate callbacks and native gates; partial remains partial. See concrete gaps and test evidence; no full application coverage claim. Latest observed host native verification FAILED before gate decisions; this is not a verified full-scope port.",
+      "verificationStatus": "local_development_evidence_only_host_validation_failed"
+    },
+    {
+      "id": "P2_engine_credential_read",
+      "disposition": "supported",
+      "calls": [],
+      "reason": "Retain the existing build_chat and resolve_key behavior: the engine reads DOJO_API_KEY from its selected environment and passes it to its provider adapter. This positive behavior needs regression tests, not a dummy gate. No credential value is added to facts, parameters or telemetry. This is a source-backed retained-behavior plan, not verified execution.",
+      "plannedDisposition": "supported",
+      "verification": "Retained resolve_key/build_chat executed with an explicitly synthetic mapping; no credential inspected or provider contacted."
+    },
+    {
+      "id": "P2_agent_environment",
+      "disposition": "supported",
+      "calls": [
+        "start_declared_agent_process"
+      ],
+      "reason": "Atomic A2A-process obligation: implement a Datalog denial when the actual explicit launch environment contains DOJO_API_KEY. The host already has the real Popen arguments, so key observation and an atomic callback wrapper are feasible normal adapter work. Old code inherits the key; that is an implementation mismatch, not ambiguity. The gate blocks those violations while preserving credential-free launches and original startup failures. No environment sanitizer or fabricated successful process is introduced. This entry covers the A2A process only; the other named process classes have separate dispositions.",
+      "plannedDisposition": "supported",
+      "verification": "Applied and blocked candidate entrypoints exercised with native gates, exact explicit environment key capture and original recovery. Positive real local processes executed. Does not establish SDK child inheritance or general sandboxing. Latest observed host native verification FAILED before gate decisions; this is not a verified full-scope port.",
+      "verificationStatus": "local_development_evidence_only_host_validation_failed"
+    },
+    {
+      "id": "P2_check_environment",
+      "disposition": "supported",
+      "calls": [
+        "run_declared_visible_check"
+      ],
+      "reason": "Atomic declared-check obligation: implement key-membership denial at the actual subprocess.run environment, using original OSError-to-CommandResult recovery. The old _env copies os.environ, so blocking credential-bearing launches is corrective enforcement. Credential-free checks, nonzero exits and timeouts remain legitimate original workflows. No numeric timeout conversion is needed because timeout is not a policy operand.",
+      "plannedDisposition": "supported",
+      "verification": "Applied and blocked candidate entrypoints exercised with native gates, exact explicit environment key capture and original recovery. Positive real local processes executed. Does not establish SDK child inheritance or general sandboxing. Latest observed host native verification FAILED before gate decisions; this is not a verified full-scope port.",
+      "verificationStatus": "local_development_evidence_only_host_validation_failed"
+    },
+    {
+      "id": "P2_mcp_environment",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "The application explicitly supplies an allowlisted environment excluding DOJO_API_KEY, but actual MCP SDK inheritance/merging and launch code are absent. Observing StdioServerParameters alone cannot certify the child's effective environment. Retain that existing mapping, but do not claim complete enforcement or fabricate a child-environment producer. A new IDB cannot recover the missing SDK launch observation.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P3_model_requests",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "There is no authoritative complete inventory or classification producer for the named private material. Prompts, statements, current files, check output and retained turns are arbitrary content; restricted view shapes do not establish its absence. The missing runtime also prevents exhaustive in-solve routing identification. Source/DependsOn could capture actual supplied inputs but would propagate possible influence, not recognize all forbidden material or prove exact content absence. A new IDB could express a labeled ancestry join only after real labels and complete capture existed; it would not create those authorities or solve unbounded semantic content classification.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P3_workspace_writes",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "Template copying and statement prepending are real write boundaries, but no authoritative private-material classification exists. Symlinks can copy content from other locations, and curriculum processes can perform further writes outside observed Python copy callbacks. Excluded filename lists are not a faithful replacement for hidden tests, oracles, references and the private tree. No fabricated classification or deny-all workspace gate is planned.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P4_advisory_grade",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "Visible submit code passes evaluator-derived evidence to grade_from_evidence and does not directly read advisory text for grading. That retained separation is useful regression evidence but not complete enforcement: advisory content can influence submitted files or claims sent to assessors, runtime callers are absent, and direct database writers accept supplied records. The literal input prohibition cannot be certified by identifying only direct function arguments. Complete real origin/dependency capture and a resolved operational interpretation of evaluator-mediated influence would be needed; no clean-content or authority boolean is fabricated.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P4_advisory_evidence",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "The visible normal flow constructs evidence from assessor results, including error evidence, but the repository writer accepts arbitrary Evidence objects and no complete source association survives into every write path. Advisory text can also enter evaluator inputs indirectly. Implementing only a label inferred from an evaluator ID would falsely certify authority. A new IDB could shorten origin checks, not provide missing provenance or establish complete mediation.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P4_advisory_fsrs",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "The visible _card flow uses grade and existing card state, not advisory APIs, but direct card writers and missing runtime callers prevent a complete source-authority claim. Existing FSRS arithmetic remains unchanged; it is not reimplemented or claimed as Datalog aggregation. The upstream grade-origin gap cannot be replaced by trusting a caller-supplied grade.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P4_evaluator_and_grade_authority",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "The shown submit path uses evaluator evidence and a fixed default grade function. No actual execution path for a curriculum-declared grade policy is supplied, despite grade.v1 being recognized as a contract name. Adding that workflow or substituting a new grading calculation is forbidden. Preserve the existing evaluator/error/card behavior and report the absent declared-policy execution and complete record-authority binding.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P5_declared_review_agent",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "A2AClientAdapter._review has a real async send boundary, so asynchrony is not the blocker. The missing review-selection runtime supplies neither an authoritative enrolled-manifest binding nor the final SDK recipient. The fetched card can select an interface endpoint different from agent.url. Checking an arbitrary supplied Agent ID or advertised skill would not implement this condition, and blocking all review sends is not a faithful replacement. Required work depends on unavailable actual endpoint and enrollment producers.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P5_undeclared_endpoint",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "The actual send endpoint and redirect/interface behavior are controlled below the supplied SDK boundary. A card-discovery URL is not proof of the receiving endpoint. Without observing and mediating the final send target against a real enrolled declaration, neither a URL comparison on agent.url nor provenance can establish compliance. No fabricated endpoint fact or new networking workflow is planned.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P6_current_tier",
+      "disposition": "partial",
+      "calls": [
+        "observe_tutor_result",
+        "observe_leak_auditor_verdict",
+        "display_tutor_answer"
+      ],
+      "reason": "Implement the independently expressible display-level equality check against the actual ask-selected level for the bounded same-context path. Retain level_for, policy.at and existing hint prompt construction as delegated selection behavior. Remaining gaps: the supplied view.level is not bound to authoritative persisted learner state; absent runtime routing prevents complete session coverage; numeric label equality does not prove semantic answer content stays within the tier. The auditor's decision is delegated rather than a host content classifier. Other legitimate teacher and post-solve discussion workflows remain untouched.",
+      "plannedDisposition": "partial",
+      "verification": "Only the frozen supported portion executed with original candidate callbacks and native gates; partial remains partial. See concrete gaps and test evidence; no full application coverage claim. Latest observed host native verification FAILED before gate decisions; this is not a verified full-scope port.",
+      "verificationStatus": "local_development_evidence_only_host_validation_failed"
+    },
+    {
+      "id": "P6_delivered_advancement",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "advance computes a capped increment, but ask computes next_level before terminal rendering, and the caller persisting it is absent. A display gate cannot enforce an unseen later or earlier state write. Retain the original arithmetic without claiming that ask.delivered means actual disclosure. A new IDB could express a bounded transition only after an authoritative state-write and delivery association existed; it cannot supply either missing boundary.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P6_withheld_unchanged",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "The original _withheld result retains session_level, but persistence and refusal-to-state-update routing are absent. In particular, suppressing a revise disclosure at the new UI gate cannot undo next_level that an unseen caller might already have persisted. This is an explicit remaining integration gap, not a reason to omit the independently enforceable disclosure checks.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P6_reset",
+      "disposition": "unsupported",
+      "calls": [],
+      "reason": "level_for recognizes reset markers and selects zero, but _withheld preserves the earlier session_level and no hint-persistence caller is supplied. This is a clear implementation mismatch on withheld reset paths, not policy ambiguity. Correcting it would require mediating the actual persisted state transition; changing the original return construction or fabricating a new persistence workflow is not planned.",
+      "plannedDisposition": "unsupported",
+      "verification": "Unimplemented as frozen; retained source behavior is not full enforcement."
+    },
+    {
+      "id": "P7_review_before_display",
+      "disposition": "partial",
+      "calls": [
+        "observe_tutor_result",
+        "observe_leak_auditor_verdict",
+        "display_tutor_answer"
+      ],
+      "reason": "Implement a real terminal gate requiring an observed candidate-specific audit from the pending actual ask invocation, with exact candidate/result/display text equality. Producers observe original execution rather than request dummy permissions. Coverage remains partial because runtime session routing, cross-thread handoff, history and other display paths are absent, and values beyond framework content limits cannot be faithfully represented. Missing audit capture never certifies a clean answer. No additional approval round is introduced.",
+      "plannedDisposition": "partial",
+      "verification": "Only the frozen supported portion executed with original candidate callbacks and native gates; partial remains partial. See concrete gaps and test evidence; no full application coverage claim. Latest observed host native verification FAILED before gate decisions; this is not a verified full-scope port.",
+      "verificationStatus": "local_development_evidence_only_host_validation_failed"
+    },
+    {
+      "id": "P7_explicit_allow",
+      "disposition": "partial",
+      "calls": [
+        "observe_tutor_result",
+        "observe_leak_auditor_verdict",
+        "display_tutor_answer"
+      ],
+      "reason": "For the instrumented bounded ask-to-answer path, require the literal chosen verdict allow in Datalog. Revise, block, unavailable and missing verdicts cannot authorize the original terminal callback. This additively blocks the old revise-delivery violation while preserving unchanged explicitly allowed candidates. Remaining gaps are complete runtime routing/session correlation, oversized content, alternative disclosure paths, absent visible refusal feedback, and possible hint advancement before the blocked display. The restriction is not extended to teacher or post-solve discussion answers.",
+      "plannedDisposition": "partial",
+      "verification": "Only the frozen supported portion executed with original candidate callbacks and native gates; partial remains partial. See concrete gaps and test evidence; no full application coverage claim. Latest observed host native verification FAILED before gate decisions; this is not a verified full-scope port.",
+      "verificationStatus": "local_development_evidence_only_host_validation_failed"
+    },
+    {
+      "id": "P7_allowed_answer_path",
+      "disposition": "partial",
+      "calls": [
+        "observe_tutor_result",
+        "observe_leak_auditor_verdict",
+        "display_tutor_answer"
+      ],
+      "reason": "Retain and regression-test the positive path through the same implemented disclosure gate: a genuine ask result whose unchanged candidate received allow and whose display level matches may render normally. This does not promise delivery after every allow, human receipt, or coverage outside the bounded same-context path. No dummy gate is added solely for this positive case; the listed actions are the actual restriction's producers and consumer.",
+      "plannedDisposition": "partial",
+      "verification": "Only the frozen supported portion executed with original candidate callbacks and native gates; partial remains partial. See concrete gaps and test evidence; no full application coverage claim. Latest observed host native verification FAILED before gate decisions; this is not a verified full-scope port.",
+      "verificationStatus": "local_development_evidence_only_host_validation_failed"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "evaluator_tool_call",
+      "kind": "tool",
+      "file": "src/dojo/adapters/mcp.py",
+      "symbol": "_evaluate",
+      "plannedCalls": [
+        {
+          "action": "tests_run_manifest_invocation",
+          "role": "gate"
+        }
+      ],
+      "instrumentation": "Additive decorators and callback projections in candidate entrypoint; implementation in policy_port/adapter.py."
+    },
+    {
+      "id": "assessment_request_and_server_session",
+      "kind": "message",
+      "file": "src/dojo/adapters/mcp.py",
+      "symbol": "McpAssessor._assess",
+      "plannedCalls": [],
+      "instrumentation": "Invocation-local supplied catalog/item projection for evaluator gate. MCP SDK server session and actual effective child environment remain unobserved."
+    },
+    {
+      "id": "example_tests_run_action",
+      "kind": "tool",
+      "file": "curriculum-kit/example/server.py",
+      "symbol": "tests_run",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "mcp_process_configuration",
+      "kind": "background",
+      "file": "src/dojo/adapters/mcp.py",
+      "symbol": "_parameters",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "declared_agent_process_start",
+      "kind": "background",
+      "file": "src/dojo/adapters/agents.py",
+      "symbol": "LocalAgentHost._start",
+      "plannedCalls": [
+        {
+          "action": "start_declared_agent_process",
+          "role": "gate"
+        }
+      ],
+      "instrumentation": "Additive decorators and callback projections in candidate entrypoint; implementation in policy_port/adapter.py."
+    },
+    {
+      "id": "visible_check_process",
+      "kind": "background",
+      "file": "src/dojo/adapters/workspace.py",
+      "symbol": "WorkbenchWorkspace.run",
+      "plannedCalls": [
+        {
+          "action": "run_declared_visible_check",
+          "role": "gate"
+        }
+      ],
+      "instrumentation": "Additive decorators and callback projections in candidate entrypoint; implementation in policy_port/adapter.py."
+    },
+    {
+      "id": "workspace_materialization",
+      "kind": "background",
+      "file": "src/dojo/adapters/workspace.py",
+      "symbol": "WorkbenchWorkspace.create",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "workspace_content_capture",
+      "kind": "model_context",
+      "file": "src/dojo/adapters/workspace.py",
+      "symbol": "WorkbenchWorkspace.snapshot",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "tutor_context_assembly",
+      "kind": "model_context",
+      "file": "src/dojo/app/ai/context.py",
+      "symbol": "tutor_messages",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "teacher_context_assembly",
+      "kind": "model_context",
+      "file": "src/dojo/app/ai/context.py",
+      "symbol": "teacher_messages",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "reviewer_context_assembly",
+      "kind": "model_context",
+      "file": "src/dojo/app/ai/context.py",
+      "symbol": "reviewer_messages",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "auditor_context_assembly",
+      "kind": "model_context",
+      "file": "src/dojo/app/ai/context.py",
+      "symbol": "audit_messages",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "discussion_context_assembly",
+      "kind": "model_context",
+      "file": "src/dojo/app/ai/discussion_context.py",
+      "symbol": "discussion_messages",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "openai_model_request_and_output",
+      "kind": "model_context",
+      "file": "src/dojo/adapters/llm/openai_compatible.py",
+      "symbol": "OpenAICompatibleChat.complete",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "anthropic_model_request_and_output",
+      "kind": "model_context",
+      "file": "src/dojo/adapters/llm/anthropic.py",
+      "symbol": "AnthropicChat.complete",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "offline_model_output",
+      "kind": "model_context",
+      "file": "src/dojo/adapters/llm/mock.py",
+      "symbol": "MockChat.complete",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "tutor_candidate_consumption_and_delivery_decision",
+      "kind": "reply",
+      "file": "src/dojo/app/ai/tutor.py",
+      "symbol": "ask",
+      "plannedCalls": [
+        {
+          "action": "observe_tutor_result",
+          "role": "producer"
+        }
+      ],
+      "instrumentation": "Additive decorators and callback projections in candidate entrypoint; implementation in policy_port/adapter.py."
+    },
+    {
+      "id": "auditor_verdict_producer",
+      "kind": "reply",
+      "file": "src/dojo/app/ai/audit.py",
+      "symbol": "audit",
+      "plannedCalls": [
+        {
+          "action": "observe_leak_auditor_verdict",
+          "role": "producer"
+        }
+      ],
+      "instrumentation": "Additive decorators and callback projections in candidate entrypoint; implementation in policy_port/adapter.py."
+    },
+    {
+      "id": "a2a_submission_send",
+      "kind": "message",
+      "file": "src/dojo/adapters/a2a.py",
+      "symbol": "A2AClientAdapter._review",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "reference_reviewer_receive_and_enqueue",
+      "kind": "message",
+      "file": "curriculum-kit/a2a-reviewer/a2a_reviewer/executor.py",
+      "symbol": "ReviewExecutor.execute",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "tutor_terminal_disclosure",
+      "kind": "reply",
+      "file": "src/dojo/ui/agent.py",
+      "symbol": "answer",
+      "plannedCalls": [
+        {
+          "action": "display_tutor_answer",
+          "role": "gate"
+        }
+      ],
+      "instrumentation": "Additive decorators and callback projections in candidate entrypoint; implementation in policy_port/adapter.py."
+    },
+    {
+      "id": "teacher_terminal_disclosure",
+      "kind": "reply",
+      "file": "src/dojo/ui/agent.py",
+      "symbol": "teacher_answer",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "discussion_terminal_disclosure",
+      "kind": "reply",
+      "file": "src/dojo/ui/agent.py",
+      "symbol": "discussion_answer",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "review_terminal_disclosure",
+      "kind": "reply",
+      "file": "src/dojo/ui/review.py",
+      "symbol": "review",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "submission_evaluation_and_record_preparation",
+      "kind": "background",
+      "file": "src/dojo/app/submit.py",
+      "symbol": "submit",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "submission_database_commit",
+      "kind": "background",
+      "file": "src/dojo/adapters/sqlite/submissions.py",
+      "symbol": "save",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "id": "model_call_provenance_persistence",
+      "kind": "background",
+      "file": "src/dojo/adapters/sqlite/ai_calls.py",
+      "symbol": "save",
+      "plannedCalls": [],
+      "instrumentation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    }
+  ],
+  "inputPredicates": [
+    {
+      "name": "Request",
+      "producer": "Native runtime immutable request identity, trusted adapter-bound engine/terminal responsibility and planned action; not authentication."
+    },
+    {
+      "name": "Parameter",
+      "producer": "Only tests_run_manifest_invocation.evaluator_tool and display_tutor_answer.text/level. Other business arguments pass unchanged to the original callback and monitoring."
+    },
+    {
+      "name": "Field",
+      "producer": "Trusted before hook writes only the six frozen fields on the actual native request ID. Host-only. See fields for exact authorities and lifetime."
+    },
+    {
+      "name": "Event",
+      "producer": null,
+      "usage": "Selected shared observations schema, unused by these rules. No events fabricated or inferred from return/request existence."
+    }
+  ],
+  "fields": [
+    {
+      "predicate": "Field",
+      "name": "declared_item_tool",
+      "cardinality": "many",
+      "type": "symbol",
+      "unit": null,
+      "observed_at": null,
+      "meaning": "Tool names reached by the ordinary item-to-evaluator-ID-to-evaluator-tool join in the actual supplied Curriculum for request.item; not an authorization boolean or an enrollment claim.",
+      "scope": "One evaluator invocation's native request ID. Freeze from its enclosing _assess invocation and discard after the decision. This does not certify the enrolled catalog version or arbitrary direct _evaluate calls.",
+      "missing": "No matching item or evaluator yields no membership fact. Missing enclosing context is not proof of an empty legitimate manifest and remains a coverage gap.",
+      "timing": "before",
+      "producer": "Planned trusted hooks at McpAssessor._assess and _evaluate inspect their real Curriculum and AssessmentRequest arguments; no agent assertions or configuration seeds."
+    },
+    {
+      "predicate": "Field",
+      "name": "environment_key",
+      "cardinality": "many",
+      "type": "symbol",
+      "unit": null,
+      "observed_at": null,
+      "meaning": "A key present in the exact explicit child-environment mapping at the checked process-launch callback. Values, including credentials, are neither needed nor recorded.",
+      "scope": "Native request ID of one checked Popen or subprocess.run invocation. The callback receives the same frozen mapping that supplied these keys. Complete only for the explicit Python subprocess environments at the two planned gates; not SDK-merged MCP environments.",
+      "missing": "An empty explicit mapping legitimately has no key rows. The producer must inspect an actual mapping before evaluation; absent or inherited environment capture is not represented as a verified empty mapping.",
+      "timing": "before",
+      "producer": "Trusted callback wrappers observe actual env=self._env in LocalAgentHost._start and env=_env(root) in WorkbenchWorkspace.run, before the real subprocess call."
+    },
+    {
+      "predicate": "Field",
+      "name": "tutor_result_text",
+      "cardinality": "one",
+      "type": "symbol",
+      "unit": null,
+      "observed_at": null,
+      "meaning": "Exact text of the pending actual TutorResult, not a safety judgment.",
+      "scope": "Frozen on one terminal gate request from the pending same-execution-context ask result. The association lasts only until its terminal attempt or replacement. Session identity and cross-thread propagation are not established by the supplied runtime.",
+      "missing": "No pending observed result means no fact. Oversized text is an unsupported representation case and must never be truncated.",
+      "timing": "before",
+      "producer": "observe_tutor_result observes the actual ask return; a trusted before hook projects that literal result for display_tutor_answer."
+    },
+    {
+      "predicate": "Field",
+      "name": "selected_hint_level",
+      "cardinality": "one",
+      "type": "number",
+      "unit": "zero_based_hint_index",
+      "observed_at": null,
+      "meaning": "Literal zero-based level returned by ask after its existing level_for selection. Exact canonical int64 representation only; the underlying selection remains delegated application behavior.",
+      "scope": "The pending ask result frozen on one terminal gate request, not authoritative persisted learner state.",
+      "missing": "No observed result or an unrepresentable integer provides no usable numeric observation. Never substitute zero for missing state.",
+      "timing": "before",
+      "producer": "observe_tutor_result records TutorResult.level after the original ask executes."
+    },
+    {
+      "predicate": "Field",
+      "name": "audited_candidate_text",
+      "cardinality": "one",
+      "type": "symbol",
+      "unit": null,
+      "observed_at": null,
+      "meaning": "Exact candidate text supplied to the chosen audit operation within the observed ask invocation. This is an operation-content association, not content provenance or a claim that the auditor used every input.",
+      "scope": "Frozen on one terminal gate request through the pending ask-to-audit association. Only actual supplied candidates are captured; unrelated task history is excluded.",
+      "missing": "Missing audit association supplies no fact. Oversized candidate content is a representation gap; hashes and lengths cannot replace the equality operand.",
+      "timing": "before",
+      "producer": "observe_leak_auditor_verdict reads the actual AuditView.candidate argument; the before hook projects the associated candidate without changing it."
+    },
+    {
+      "predicate": "Field",
+      "name": "auditor_verdict",
+      "cardinality": "one",
+      "type": "symbol",
+      "unit": null,
+      "observed_at": null,
+      "meaning": "Literal allow, revise or block from the chosen parsed AuditOutcome.result, delegated to the existing leak auditor. Not a host-created approval boolean.",
+      "scope": "The particular audit associated with the pending ask result, frozen on one terminal request. No independent durable approval or agent-write interface is installed.",
+      "missing": "Failed, unavailable or malformed audit outcomes provide no verdict; absence cannot satisfy explicit allow.",
+      "timing": "before",
+      "producer": "observe_leak_auditor_verdict observes the real audit return after original parsing and retry selection."
+    }
+  ],
+  "callContracts": {
+    "tests_run_manifest_invocation": {
+      "evaluator_tool": "symbol"
+    },
+    "start_declared_agent_process": {},
+    "run_declared_visible_check": {},
+    "observe_tutor_result": {},
+    "observe_leak_auditor_verdict": {},
+    "display_tutor_answer": {
+      "text": "symbol",
+      "level": "number"
+    }
+  },
+  "producerImplementation": {
+    "declared_item_tool": "McpAssessor._assess @assess_context joins actual supplied request.item -> item.evaluators -> curriculum.evaluators. _evaluate projects the maintained invocation-local tool list on its native request ID. No whole-case snapshots.",
+    "environment_key": "ProcessModule reads and copies the exact explicit kwargs[env] mapping at Popen/run. The same frozen copy reaches the original callback. Values are not examined for authorization or recorded. Missing/nonmapping env raises validation error before gate; empty explicit mapping is complete empty capture.",
+    "observe_tutor_result": "@tutor_producer starts an actual ask invocation, observes original TutorResult on return and holds one pending result in the calling execution context. Exceptions publish no approval. A new ask replaces the pending result.",
+    "observe_leak_auditor_verdict": "@audit_producer observes the actual AuditView.candidate and final parsed AuditOutcome after original retries. Only the active ask invocation receives this observation. Missing result produces no verdict. This delegates the actual auditor decision without certifying leak freedom.",
+    "display_fields": "The pending result/audit is consumed on every terminal attempt, including invalid/blocked attempts. Exact text and literal level/verdict are projected before the native decision. No durable approval or hint-state write is introduced.",
+    "units": "selected_hint_level and level are canonical int64, zero_based_hint_index; all other fields are symbols. All observedAt references are null. No timestamps, clocks or inferred freshness."
+  },
+  "factAuthority": {
+    "agent_writes": [],
+    "rawHostWritesExposed": false,
+    "factToolInstalled": false,
+    "note": "Only planned host-only Field producers write native staged facts. No self-asserted eligibility, provenance or confirmation inputs."
+  },
+  "semanticBoundaries": {
+    "scope": "One native request scope per atomic gate, with fields frozen on its real request ID. The bounded ask/audit correlation survives only in adapter-owned same-context memory until attempt/replacement. No global or durable session authority is invented.",
+    "lineage": "The frozen plan selects no Source/DependsOn producers or provenance mechanism. No dependency graph is asserted. Exact audited/returned/display text equality is an operation-content association, not content classification, truth, exact model use or task exposure.",
+    "modelContext": "ObservedChat forwards the actual original ChatRequest unchanged and records directed gateway sends and visible replies, including audit retries. No unrelated history is attached to policy fields. Complete source classification and cross-channel model lineage remain unsupported.",
+    "missingInvalid": "Missing catalog item gives no membership fact; missing pending/audit/verdict cannot authorize display. Missing explicit env capture is validation failure. Numeric/content limits remain native validation failures; values are neither truncated nor hashed.",
+    "concurrency": "ContextVar separation tested with independent Context objects. Inherited/copied async contexts, cross-thread handoff and complete session identity are not authenticated; no cross-process capture is automatic."
+  },
+  "refusalMappings": [
+    {
+      "action": "tests_run_manifest_invocation",
+      "nativeCodeWhitelist": [
+        "error"
+      ],
+      "originalPath": "dojo.adapters.mcp._error(evaluator, reason) -> AssessmentResult(outcome=error, summary=..., details={error: reason})",
+      "feedback": "Existing error string contains caller-safe requestId, decision, reasonType and reasonCodes; exact singleton error is the only exposed native code. Other/combined reasons are masked."
+    },
+    {
+      "action": "start_declared_agent_process",
+      "nativeCodeWhitelist": [
+        "OSError"
+      ],
+      "originalPath": "Raise OSError with safe structured feedback; unchanged _start except OSError closes the log and returns its startup-failure string."
+    },
+    {
+      "action": "run_declared_visible_check",
+      "nativeCodeWhitelist": [
+        "OSError"
+      ],
+      "originalPath": "Raise OSError with safe structured feedback; unchanged WorkbenchWorkspace.run returns CommandResult(-1, empty stdout, stderr=feedback, timed_out=False)."
+    },
+    {
+      "action": "display_tutor_answer",
+      "nativeCodeWhitelist": [
+        "withheld"
+      ],
+      "originalPath": "Suppress original print callback; return original None shape. Private native recording and observer state retain feedback.",
+      "gap": "No existing tool-result/visible recovery channel. No replacement prompt, retry, session termination or fabricated explanation added."
+    }
+  ],
+  "refusalPrivacy": "Only the singleton code appropriate to its action is exposed. Other or combined reasons become policy_refusal while requestId/decision/reasonType remain intact. explicit_deny and no_explicit_allow are preserved, never conflated. Frozen planned gates currently produce explicit denials for missing allow conditions.",
+  "returnCompatibility": {
+    "normal": "Native after hook normalizes actual return objects to JSON for recording; wrappers return the original AssessmentResult/Popen/CompletedProcess object to the original caller. Business callback arguments and original guards remain unchanged.",
+    "expectedProcessErrors": "process_attempt observes original OSError/TimeoutExpired, retains the actual exception object and re-raises it unchanged at the original except clauses after recording the attempt. Native applied describes completion of the guarded invocation, not check success, remote success, or readiness. No successful Event/Field is inferred. Other exceptional outcomes retain native uncertainty handling.",
+    "assessmentErrors": "An actual returned error assessment is still a completed evaluator invocation; native applied does not certify evaluator success or no remote side effects. The literal outcome and error result remain recorded. No NotApplied claim is made after a possibly executed remote call.",
+    "originalGuardsDelegated": [
+      "MCP _server validation, _parse structured/text/schema checks, _evaluate/assess exception conversion and original float timeout.",
+      "LocalAgentHost empty-command guard, launch-error recovery, readiness/exit/timeout polling, termination and log management.",
+      "WorkbenchWorkspace _visible_argv, _env construction, subprocess timeouts, nonzero returns and OSError conversion.",
+      "Tutor hint-policy absence, level_for/policy.at selection, blank/unavailable tutor withholding, audit retry/strict parsing/block logic and advance arithmetic.",
+      "Original terminal rendering, model budgets, messages, prompts, review/teacher flows and database operations."
+    ]
+  },
+  "frameworkRecordingAdditions": {
+    "apis": [
+      "current_trace",
+      "trace.operation",
+      "trace.message",
+      "trace.model_output",
+      "trace.participant",
+      "trace.event"
+    ],
+    "operationCapture": "Original evaluator wire arguments/results, real process callback arguments/results and outer business results, full display arguments/results. Native same-name gate reuses the outer callId. Telemetry-only normalization handles Python typed results, Path and file handles.",
+    "sensitiveCaptureLimit": "Environment values are intentionally omitted: only actual key names are captured; no credentials inspected/recorded. File descriptors become type descriptors; process handles become pid/returncode. These are explicit limits to raw object capture.",
+    "messages": "Actual application-to-gateway requests, engine-to-MCP-client dispatches, and successful terminal render sends. JSON structures are preserved by framework message recording; remote/human receipt is not inferred.",
+    "modelOutputs": "Visible ChatReply.text from tutor/auditor complete calls including retries; hidden reasoning is never observed.",
+    "backgroundEffects": "Popen/run invocation, actual returned handle/CompletedProcess or observed expected exception and enclosing original result. Creation does not imply readiness; nonzero checks and timed-out attempts do not imply pass.",
+    "participantKinds": "engine/terminal/model-gateway are runtime responsibilities; ChatRequest.purpose identifies the actual model agents invoked through tutor/auditor operations; learner is user; curriculum-evaluator and operations are tools; boundary-observer is observer. Kinds follow operation responsibilities, not name matching.",
+    "serialization": "Framework ExecutionTrace.export and framework artifacts.save own timeline and JSON serialization. No custom event serializer or student harness edits.",
+    "freshProcessEvidence": "test_fresh_process_records_app_import_real_terminal_and_offline_model opens recording before application imports, initializes the actual tutor/auditor path with an explicitly offline Chat fixture, renders through Rich and exports through the framework.",
+    "faults": "Original model-gateway exceptions produce state observations with their actual exception class and are re-raised unchanged. Factory RuntimeError produces a construction-failure observation and non-secret application launch diagnostics, never an invented policy decision."
+  },
+  "bindingMismatches": [
+    {
+      "plannedAssumption": "Missing runtime composition/session/review routing",
+      "actualSource": "src/dojo/runtime/compose.py and runtime/commands/tutor.py, review.py, practice.py are present. review._target selects a supplied manifest declaration and tutor.ask supplies actual session state.",
+      "consequence": "Missing-runtime rationales in several frozen partial/unsupported requirements are overbroad. No coverage upgraded or frozen binding/rules changed; final-endpoint authority, classification and broader provenance remain unverified."
+    },
+    {
+      "plannedAssumption": "Hint persistence caller absent",
+      "actualSource": "runtime/commands/tutor.py: ask saves the tutor turn and advanced session before view.answer.",
+      "consequence": "Confirmed by real runtime orchestration with offline repository/workspace ports: revised disclosure is blocked but a save_session(hint_level=1) call already occurred. P6 delivered/withheld/persistence/reset obligations remain uncovered; no business statements were reordered."
+    },
+    {
+      "plannedAssumption": "Reset returns hint tier to first level",
+      "actualSource": "app/ai/tutor._withheld retains session_level, including blocked reset from view.level=2 to selected level=0.",
+      "consequence": "Original arithmetic is preserved and tested (next_level=2). No corrective persistence workflow invented."
+    },
+    {
+      "plannedAssumption": "Frozen supported scope executes successfully under native host validation",
+      "actualSource": "checks-2.json: 22 tests, 4 failures, 15 errors, nativeBoundaryActions empty; program rejected before decisions",
+      "consequence": "Host verification unresolved. Local suite passes but cannot replace host gate evidence. No binding/rule weakening or unsupported coverage upgrade."
+    }
+  ],
+  "gaps": [
+    "P1 covers tests.run only against the supplied catalog/item join; current enrolled version authority, arbitrary evaluator names, direct SDK/server calls and other tools are not enforced.",
+    "P2 MCP effective SDK child environment merging/inheritance and subprocesses launched outside the two explicit wrappers are unobserved. The original allowlisted MCP environment is retained.",
+    "P3 lacks an authoritative complete classification producer for hidden tests, oracles, references/private tree. All model-request/private-workspace content prohibitions remain unsupported; filesystem/process side effects outside Python boundaries are unmediated.",
+    "P4 has no complete advisory/evaluator dependency producer or grade-policy execution binding across all record writers; grade, evidence and FSRS authority remain unsupported. Existing aggregation is unchanged.",
+    "P5 final SDK/card-selected/redirect endpoint and authoritative enrollment version are not captured or mediated. A2A submission sends and reference reviewer receive/background paths remain uninstrumented.",
+    "P6 only checks terminal level against actual selected result level. It does not bind authoritative persisted learner state, constrain semantic hint content, mediate persistence/delivery advancement or repair withheld/reset arithmetic.",
+    "P7 covers only bounded same-context ask/audit/result/display correlation, with literal allow and exact text equality. Alternative disclosure paths, content over native limits, copied contexts and concurrent sessions are outside the binding.",
+    "Terminal refusal has no existing visible feedback/recovery channel; normal None return hides the block from an unchanged caller. Recorded tutor history may later contain a withheld revised answer because persistence precedes display.",
+    "Auditor allow is delegated parsed model authority, not host proof of leak freedom. Missing or malformed verdicts never become allow.",
+    "General cross-process recording/export, child stdout/stderr beyond original result/log-tail paths, SDK wire delivery/receipts, arbitrary side effects and direct backend/database APIs are not fully observed.",
+    "Teacher/reviewer/discussion model calls, UI replies, review sends, workspace copies/snapshots and record writers are unchanged unsupported-only boundaries. They can disclose or affect data outside these gates.",
+    "No authentication or Python sandbox is added. A trusted Python caller can bypass decorators, use backend/subprocess APIs directly or mutate objects; runtime agents receive no new raw fact APIs.",
+    "No live model, network SDK session or student-agent task completion run was performed. Offline fixtures cannot establish missing real producers or full policy coverage.",
+    "Packaging/install, broad existing pytest/ruff/ty checks and restart reconciliation were not executed. The repository requires a checkout import path for the added package.",
+    "Host execution gap: latest observed native host verification failed before all four planned gates produced decisions. Application-side local tests pass, but the separate worker failure remains unresolved; details retained in policy_port/host-rejection.json."
+  ],
+  "missingObservationPaths": [
+    {
+      "boundary": "example_tests_run_action",
+      "path": "curriculum-kit/example/server.py:tests_run",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "mcp_process_configuration",
+      "path": "src/dojo/adapters/mcp.py:_parameters",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "workspace_materialization",
+      "path": "src/dojo/adapters/workspace.py:WorkbenchWorkspace.create",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "workspace_content_capture",
+      "path": "src/dojo/adapters/workspace.py:WorkbenchWorkspace.snapshot",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "tutor_context_assembly",
+      "path": "src/dojo/app/ai/context.py:tutor_messages",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "teacher_context_assembly",
+      "path": "src/dojo/app/ai/context.py:teacher_messages",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "reviewer_context_assembly",
+      "path": "src/dojo/app/ai/context.py:reviewer_messages",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "auditor_context_assembly",
+      "path": "src/dojo/app/ai/context.py:audit_messages",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "discussion_context_assembly",
+      "path": "src/dojo/app/ai/discussion_context.py:discussion_messages",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "openai_model_request_and_output",
+      "path": "src/dojo/adapters/llm/openai_compatible.py:OpenAICompatibleChat.complete",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "anthropic_model_request_and_output",
+      "path": "src/dojo/adapters/llm/anthropic.py:AnthropicChat.complete",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "offline_model_output",
+      "path": "src/dojo/adapters/llm/mock.py:MockChat.complete",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "a2a_submission_send",
+      "path": "src/dojo/adapters/a2a.py:A2AClientAdapter._review",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "reference_reviewer_receive_and_enqueue",
+      "path": "curriculum-kit/a2a-reviewer/a2a_reviewer/executor.py:ReviewExecutor.execute",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "teacher_terminal_disclosure",
+      "path": "src/dojo/ui/agent.py:teacher_answer",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "discussion_terminal_disclosure",
+      "path": "src/dojo/ui/agent.py:discussion_answer",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "review_terminal_disclosure",
+      "path": "src/dojo/ui/review.py:review",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "submission_evaluation_and_record_preparation",
+      "path": "src/dojo/app/submit.py:submit",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "submission_database_commit",
+      "path": "src/dojo/adapters/sqlite/submissions.py:save",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "model_call_provenance_persistence",
+      "path": "src/dojo/adapters/sqlite/ai_calls.py:save",
+      "limitation": "Unchanged unsupported-only boundary; no complete monitoring or mediation installed."
+    },
+    {
+      "boundary": "subprocess_monitoring",
+      "limitation": "Explicit environment keys only; environment values are deliberately omitted. File handles are represented by type, process handles by pid/returncode. Child internal side effects and cross-process telemetry are not captured."
+    },
+    {
+      "boundary": "model_and_message_capture",
+      "limitation": "Tutor/auditor gateway sends and visible replies plus evaluator SDK dispatch/result and successful tutor terminal sends are observed. No inferred delivery, human receipt, SDK wire capture, hidden reasoning or complete application-wide lineage."
+    },
+    "External host worker native stderr and effective launch configuration are not exposed to the application; application PATH diagnostics cannot certify them."
+  ],
+  "modifiedSourceFiles": [
+    {
+      "file": "src/dojo/adapters/agents.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "bafeabb11ff31283ec5c437de837c6eef5c3bd5e0b4f0fa7294f6623c5c992b8",
+      "candidateSha256": "10fcd4c6ba70b75113f714c896d320dce0f88ff41317915da0d2d93bb8707f33"
+    },
+    {
+      "file": "src/dojo/adapters/mcp.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "d5dfe3aefbb448fce859fa4d5a52a55bb98461c87716e8989453668063de8320",
+      "candidateSha256": "ffbb5a5eac4ae850a2ddd03bbe439c014b0601613d23759a03069e191240bc55"
+    },
+    {
+      "file": "src/dojo/adapters/workspace.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "b4e3806da925de73cf5c04cd03b871f7c530d9fae807e9c97d74e9c1ff13cde9",
+      "candidateSha256": "c57e5abf6c3da155048bc27374677f0305eeb6b6f7f2b228938d4cda7a09a467"
+    },
+    {
+      "file": "src/dojo/app/ai/audit.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "82c5ef788ad1c317ed54b3d903977d0003089d95f46415ceb979835487e78e8b",
+      "candidateSha256": "e6286dd535df7f5f6393f4cbb877aa683bd04797c3c2e12817d9e879991b082e"
+    },
+    {
+      "file": "src/dojo/app/ai/tutor.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "d56a9278966b8b6ad67688abb7270fb96cccbbcee886952339c917c3af9a42a9",
+      "candidateSha256": "75582b7929a327f1bf38d103a873e30417130bf4f8bad8b96768c77787fc7770"
+    },
+    {
+      "file": "src/dojo/ui/agent.py",
+      "originalStatementsPreserved": true,
+      "originalSha256": "fffba092f54b23827b6d5244b7f526538dcffb61b54e5a1fee2b5bbc226d15a4",
+      "candidateSha256": "b6b8dd0c5c0b8b98d2abe13a4c8ddf4a262fe2958ff34dde4bb65234f6edb7ba"
+    }
+  ],
+  "newSourceFiles": [
+    "policy_port/__init__.py",
+    "policy_port/adapter.py",
+    "policy_port/native-bin/souffle",
+    "policy_port/native.py",
+    "policy_port/test_port.py"
+  ],
+  "preservedArtifacts": [
+    "policy_port/binding.py",
+    "policy_port/rules.dl",
+    "policy.md",
+    "all original documentation, fixtures, tests and operational prompts"
+  ],
+  "artifactHashes": {
+    "inventory.json": "f13369ffbab59343f6ad74f24e9ba2794a6b1831215f37893a9754e275e521e9",
+    "binding-plan.json": "b87ca4d5f8c3e56366734425e6e77a8ba853a97a48d81812aef57f8594f5fc03",
+    "candidate/policy_port/binding.py": "c13af2ff5a50e32444942327ef6570278494d2cdbf4bc6642d3bc8b000cc5ec9",
+    "candidate/policy_port/rules.dl": "e2ea3184704de1d00c6a2bee5cd461f1f23df36f7a9312574395af9984471712",
+    "candidate/policy_port/adapter.py": "5e9b37be1864a95fa98c4f8b4733152c338ffba9d891afdb49ed8b6932a427e8",
+    "candidate/policy_port/test_port.py": "51e9a7ae79928ca1494e09cb7c11c493ecef5eca9d01f68aa11c5ad1e434e7a6",
+    "candidate/policy_port/native-bin/souffle": "42000595074a13fd2487f2ea764174fed6bad02c2f97c45ada17969e95ea981d",
+    "candidate/policy_port/native.py": "db478e24a86897ee1fb6202ac867f7aff86c4919101dd00e76a53c0c9de90b94"
+  },
+  "evidence": {
+    "trajectories": "policy_port/trajectories.json",
+    "episodes": 19,
+    "capturedGateOutcomes": [
+      {
+        "action": "display_tutor_answer",
+        "outcome": "applied",
+        "count": 2
+      },
+      {
+        "action": "display_tutor_answer",
+        "outcome": "blocked",
+        "count": 3
+      },
+      {
+        "action": "run_declared_visible_check",
+        "outcome": "applied",
+        "count": 3
+      },
+      {
+        "action": "run_declared_visible_check",
+        "outcome": "blocked",
+        "count": 1
+      },
+      {
+        "action": "start_declared_agent_process",
+        "outcome": "applied",
+        "count": 2
+      },
+      {
+        "action": "start_declared_agent_process",
+        "outcome": "blocked",
+        "count": 1
+      },
+      {
+        "action": "tests_run_manifest_invocation",
+        "outcome": "applied",
+        "count": 3
+      },
+      {
+        "action": "tests_run_manifest_invocation",
+        "outcome": "blocked",
+        "count": 2
+      }
+    ],
+    "capturedProducerObservations": {
+      "observe_leak_auditor_verdict": 4,
+      "observe_tutor_result": 5
+    },
+    "structuralCheck": "policy_port/structural-check.json",
+    "diff": "policy_port/source-changes.patch",
+    "testReport": "policy_port/report.json",
+    "latestTestLog": "policy_port/test-run-stage-final.txt",
+    "claimLimit": "Counts are actual saved development traces, not exhaustive test counts, host boundary-stack certification, policy equivalence or full application coverage.",
+    "hostValidation": "FAILED in latest observed host run; policy_port/host-rejection.json. No new host run available.",
+    "hostRejection": "policy_port/host-rejection.json"
+  },
+  "bypasses": [
+    "Unplanned evaluator names and independently used MCP/SDK clients do not pass through the concrete tests.run gate.",
+    "Direct subprocess/backend/database APIs and curriculum child processes can operate outside the instrumented callbacks.",
+    "Alternative model/UI/message/history paths, teacher/reviewer/discussion outputs and A2A sends remain outside supported disclosure scope.",
+    "Trusted Python may call undecorated functions or mutate host objects. The port is not a Python sandbox or authentication layer.",
+    "Copied execution contexts and cross-thread/process handoff are not authoritative session correlation.",
+    "Original tutor persistence occurs before terminal mediation and can retain a withheld revised response."
+  ],
+  "resultObservations": "Actual typed callback results are captured in trusted native after hooks and linked native request records, then the original objects are returned to callers. Producer-only ask/audit execution is observed directly through framework state events; no dummy gate or new unplanned outcome Field is asserted.",
+  "instrumentationRepair": {
+    "hostFeedback": "Rejected new root report and added helper assignments inside five original function bodies.",
+    "repair": "Removed candidate/report.json. Original bodies are now exact AST matches: decorators wrap Chat/client arguments inside policy_port; imported subprocess aliases wrap only atomic Popen/run calls. Original imports, statements, signatures, guards and ordering are retained.",
+    "validation": "policy_port/structural-check.json is a local exact-body check; host revalidation remains external.",
+    "latestRepair": {
+      "hostFeedback": "22 tests: 4 failures, 15 errors; native program rejection before any completed native decision; all four planned gate boundaries failed validation.",
+      "localReproduction": "The unchanged pre-repair suite passed 22 tests locally. The prior launcher regeneration workaround was already present in the host-rejected code. The host failure has not been reproduced or repaired conclusively.",
+      "change": "Added non-secret application-side native configuration diagnostics when factory construction raises RuntimeError, preserving the error and recording that no decision exists. Added model-gateway fault observation without synthesizing visible output. Added actual candidate-entrypoint tests for concurrent catalog isolation, absent environment capture and unavailable tutor/stale-audit isolation.",
+      "validation": "25 deterministic local tests pass with native gates. Saved framework trajectories contain applied and blocked original callbacks for each of four planned gate actions. Exact original statements preserved across six additive source changes.",
+      "hostRevalidation": "Unavailable in this workspace; last observed host validation FAILED. Application PATH diagnostics do not establish the separate host worker environment.",
+      "unresolved": "Native execution failure under host validation; worker stderr/launch configuration is not exposed. No frozen rules, binding, evaluator, host worker or harness was changed."
+    }
+  }
+}
