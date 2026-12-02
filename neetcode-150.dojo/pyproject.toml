@@ -1,0 +1,48 @@
+[project]
+name = "neetcode-150.dojo"
+version = "0.1.0"
+description = "The NeetCode 150 as a dojo curriculum."
+readme = "README.md"
+authors = [
+    { name = "Andy Wang", email = "andywang0321@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "a2a-sdk[fastapi]>=1.3,<2",
+    "mcp>=2.3",
+    "pydantic>=2.14.1",
+    "radon>=6.0",
+    "uvicorn>=0.34",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "neetcode_dojo"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.3",
+    "ty>=0.0.92",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "C4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "reviewer/tests"]
+addopts = "-q --strict-markers"
+
+[tool.ty.src]
+# The copied curriculum corpus and its private assessment modules are content, not new
+# typed package code. They are kept verbatim for parity and excluded from the type
+# checker; the evaluator core, server, tests, prompts and reviewer are all checked.
+exclude = ["content", "src/neetcode_dojo/assessment"]

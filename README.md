@@ -18,10 +18,27 @@ The branch holds the deliverables.
 | `run.py` | Original harness: drives dojo, checks each sample |
 | `translated_harness.py` | Generated runner: `--side`, recording, results, summary |
 | `runs/` | 200 `result.json`, 100 ported trajectories, gates, `run.json` |
+| `traces/README.md` | How to read a trace, the three required traces, which policy each scenario exercises |
+| `requirements.md` | What the app does: purpose, tasks, boundaries, agents, tool surface |
+| `phase1/` | The Phase 1 requirements, policy and three recorded traces |
+| `neetcode-150.dojo/` | The curriculum, included so the project runs end to end |
+| `porting/Dockerfile.dojo315` | The Python 3.15 porting image the port requires |
+| `LICENSE` | MIT |
 | `README.md` | This guide |
-| `report.md` | Tables, match counts, answers |
+| `report.md` | Quantitative tables, match counts, qualitative answers |
 
 It does not show provenance: except `policy.md` and `review.json`, the files are generated or recorded; the venvs, image and connection file live outside the branch.
+
+### How the course deliverables map to this repository
+
+| Course deliverable | Where it is |
+|---|---|
+| `requirements.md` | `requirements.md` |
+| `policy.md` | `policy.md` |
+| Phase 1 source and traces | `phase1/` for the documents and recorded sessions; the application source is this repository at `55056d7`; the curriculum is `neetcode-150.dojo/` |
+| Phase 2A source | `ported-app/` |
+| Phase 2A traces | `runs/`, described in `traces/README.md` |
+| Phase 2B assessment | `report.md` |
 
 ## Commits
 

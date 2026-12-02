@@ -8,7 +8,9 @@ PolicyWeave is the course tool that translates natural-language safety policies 
 
 I assessed the seven policies in `policy.md` two ways. For translation, the tool back-translated its generated rules into English and I rated each back-translated sentence against the original text: 21 sentences in `review.json` [V]. For runtime behaviour, the tool translated my harness, which drives dojo through a scripted session and compares the saved final state with an expected outcome; it ran ten scenarios ten times each on both versions, 200 runs [V, `runs/`]. I inspected individual gate decisions in the Inspector's QA tab, and the same QA backend answered written questions about them [V].
 
-## Translation summary
+## 4. Quantitative results
+
+### Translation summary
 
 The table counts my `review.json` ratings by category. I rated each of the 21 back-translated sentences fully, partly or not at all and tagged the policy sentences with a category. Of the 21, 2 are fully correct, 6 partly correct, 7 not covered and 6 are not a checkable policy [V, `review.json`]. Sentence numbers follow the order of entries in `review.json`.
 
@@ -24,7 +26,7 @@ The table does not show that the app misbehaves. It rates back-translated proced
 
 Three constraints explain the split. First, the app cannot observe every boundary a policy names: sentence 10 covers the curriculum's MCP evaluator server, its A2A agent and the item's check command, but the check subprocess and the A2A spawn are gated while the MCP child environment is created inside the `mcp` library, so no fact records it [V, sentence 10]. Second, the translator cannot classify content: sentence 11 requires hidden tests, oracles and reference solutions never to enter an in-solve model request, but no fact means "this text is private assessment material" [V, sentence 11]. Third, the fact vocabulary is fixed by the four boundaries, so a requirement outside it cannot be expressed: sentence 8 asks that no undeclared evaluator tool be called, yet only `tests.run` is wrapped, and S07 shows another tool name running ungated [V, sentence 8]. Where a policy names a string equality or an environment key the rules match it; where it names a property the recorded facts do not carry, they cannot.
 
-## Enforcement summary
+### Enforcement summary
 
 The harness printed these lines verbatim [V, `translated_harness.py`]:
 
@@ -60,7 +62,7 @@ Replaying the S05 gate file with `policyweave analyze runs/S05/ported/sample-1/g
 
 The table does not show coverage. S07 matches 10/10 on both sides because the port gates only `tests.run`, so the table records a known capability gap as agreement, and the display gate guards only the tutor answer panel, not teacher or discussion output [V]. It does not show content judgement: in S09 the scripted auditor allows a complete solution and both versions display it, so a match can hide an accepted leak [V]. It compares a partial view of saved final state, so a decision that left no persisted change is invisible [V, harness README], and it records no cost: I measured no latency, memory or process count. And it covers ten scenarios, five of which script the model output (S03, S04, S08, S09, S10).
 
-## Qualitative Results
+## 5. Qualitative results
 
 Each answer cites a policy, scenario, sample and event.
 
