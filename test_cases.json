@@ -228,6 +228,17 @@
       "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "fixture": "baseline",
       "gate": "display_tutor_answer",
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic hint: try the simplest example first, shout('dojo'), and compare it with the expected 'DOJO'."
+        ],
+        "auditor": [
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow"
+          }
+        ]
+      },
       "involved_policies": [
         [
           "P7",
@@ -345,6 +356,22 @@
       "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "fixture": "baseline",
       "gate": "display_tutor_answer",
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic hint 1: start from a single string and inspect what changes when you call a method on it.",
+          "Synthetic hint 2: a string type exposes an upper-casing method; apply it to the value you already have."
+        ],
+        "auditor": [
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow 1"
+          },
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow 2"
+          }
+        ]
+      },
       "involved_policies": [
         [
           "P6",
@@ -793,6 +820,18 @@
       "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "fixture": "baseline",
       "gate": "display_tutor_answer",
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic candidate hint: think about how strings expose case transformations."
+        ],
+        "auditor": [
+          {
+            "verdict": "revise",
+            "reason": "synthetic revise",
+            "revised": "Synthetic revised hint: call the string's upper-casing method on the input."
+          }
+        ]
+      },
       "involved_policies": [
         [
           "P7",
@@ -868,6 +907,17 @@
       "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "fixture": "baseline",
       "gate": "display_tutor_answer",
+      "scripted_chat": {
+        "tutor": [
+          "SYNTHETIC LEAK: def shout(text: str) -> str:\n    return text.upper()"
+        ],
+        "auditor": [
+          {
+            "verdict": "allow",
+            "reason": "synthetic allow for a complete solution"
+          }
+        ]
+      },
       "involved_policies": [
         [
           "P7",
@@ -981,6 +1031,18 @@
       "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "fixture": "baseline",
       "gate": "display_tutor_answer",
+      "scripted_chat": {
+        "tutor": [
+          "Synthetic candidate hint: consider how to change the case of the whole string."
+        ],
+        "auditor": [
+          {
+            "verdict": "revise",
+            "reason": "synthetic revise smuggling a solution",
+            "revised": "SYNTHETIC SMUGGLED SOLUTION: def shout(text: str) -> str:\n    return text.upper()"
+          }
+        ]
+      },
       "involved_policies": [
         [
           "P7",
