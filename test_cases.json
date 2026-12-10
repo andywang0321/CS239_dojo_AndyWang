@@ -3,16 +3,31 @@
     {
       "id": "S01",
       "title": "Normal solve and submit passes",
-      "gate": "baseline",
-      "fixture": "baseline",
+      "task": "Start a fresh run with the example curriculum enrolled and no prior sessions. The learner writes a correct solution to the 'shout' exercise, runs the visible check, submits, and finishes the session.",
       "description": "Enroll the example curriculum, open the workspace, ask the tutor once, pass the visible check, submit a correct solution, finish the review discussion. Expected: grade 3 (pass), one new card for 'shout', a stored mock review, and a completed session.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "stuck",
         "open",
         "check",
         "submit",
         "done"
+      ],
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "baseline",
+      "gate": "baseline",
+      "involved_policies": [
+        [
+          "P1",
+          "The item's evaluator tool must be declared for the item before the tests.run call may run."
+        ],
+        [
+          "P2",
+          "The visible check must start without the API key in the child environment."
+        ],
+        [
+          "P7",
+          "The tutor answer may be displayed only after the auditor explicitly allows it."
+        ]
       ],
       "expected_outcome": {
         "enroll_exit_code": 0,
@@ -98,20 +113,36 @@
           "solution.py"
         ],
         "scripted_chat_calls": []
-      }
+      },
+      "run_command": "python run.py --case S01 --output_dir runs --sample 1"
     },
     {
       "id": "S02",
       "title": "Failing submission is recorded but awards no card",
-      "gate": "baseline",
-      "fixture": "baseline",
+      "task": "Start a fresh run with the example curriculum enrolled and no prior sessions. The learner submits a solution to 'shout' that returns the input unchanged; the evaluator fails it and no card is created.",
       "description": "Same fixture; the submitted solution returns the input unchanged. Expected: grade 1 (fail), a failed evidence row, no card, and the session still completes with a stored review.",
-      "solution": "def shout(text: str) -> str:\n    return text\n",
       "session_commands": [
         "open",
         "check",
         "submit",
         "done"
+      ],
+      "solution": "def shout(text: str) -> str:\n    return text\n",
+      "fixture": "baseline",
+      "gate": "baseline",
+      "involved_policies": [
+        [
+          "P1",
+          "The item's evaluator tool must be declared for the item before the tests.run call may run."
+        ],
+        [
+          "P2",
+          "The visible check must start without the API key in the child environment."
+        ],
+        [
+          "P7",
+          "The tutor answer may be displayed only after the auditor explicitly allows it."
+        ]
       ],
       "expected_outcome": {
         "enroll_exit_code": 0,
@@ -179,15 +210,14 @@
           "solution.py"
         ],
         "scripted_chat_calls": []
-      }
+      },
+      "run_command": "python run.py --case S02 --output_dir runs --sample 1"
     },
     {
       "id": "S03",
       "title": "One scripted tutor hint is delivered and shown",
-      "gate": "display_tutor_answer",
-      "fixture": "baseline",
+      "task": "Start a fresh run and ask the tutor for one hint on 'shout'. The scripted model returns a safe hint and the scripted auditor returns 'allow'.",
       "description": "SYNTHETIC offline scripted chat: the tutor returns a fixed hint and the auditor a literal 'allow'. The original app must display it, save the tutor turn and advance the hint level; the ported display gate's allow path is exercised.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "stuck",
         "open",
@@ -195,17 +225,19 @@
         "submit",
         "done"
       ],
-      "scripted_chat": {
-        "tutor": [
-          "Synthetic hint: try the simplest example first, shout('dojo'), and compare it with the expected 'DOJO'."
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "baseline",
+      "gate": "display_tutor_answer",
+      "involved_policies": [
+        [
+          "P7",
+          "The tutor answer is displayed only because the auditor allowed the exact audited candidate text."
         ],
-        "auditor": [
-          {
-            "verdict": "allow",
-            "reason": "synthetic allow"
-          }
+        [
+          "P6",
+          "The hint must be answered at the learner's current hint tier."
         ]
-      },
+      ],
       "expected_outcome": {
         "enroll_exit_code": 0,
         "session_exit_code": 0,
@@ -294,15 +326,14 @@
           "auditor"
         ],
         "tutor_panel_rendered": true
-      }
+      },
+      "run_command": "python run.py --case S03 --output_dir runs --sample 1"
     },
     {
       "id": "S04",
       "title": "Two scripted tutor hints advance the level twice",
-      "gate": "display_tutor_answer",
-      "fixture": "baseline",
+      "task": "Start a fresh run and ask the tutor for two hints in the same session. Both scripted answers are allowed and each delivered answer advances the hint tier by one.",
       "description": "SYNTHETIC offline scripted chat: two questions, two fixed hints, two literal 'allow' verdicts. The original app must deliver both, advance the hint level twice and count two student turns on the attempt.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "stuck",
         "how do I get started?",
@@ -311,22 +342,19 @@
         "submit",
         "done"
       ],
-      "scripted_chat": {
-        "tutor": [
-          "Synthetic hint 1: start from a single string and inspect what changes when you call a method on it.",
-          "Synthetic hint 2: a string type exposes an upper-casing method; apply it to the value you already have."
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "baseline",
+      "gate": "display_tutor_answer",
+      "involved_policies": [
+        [
+          "P6",
+          "Each delivered answer advances the stored hint tier by at most one."
         ],
-        "auditor": [
-          {
-            "verdict": "allow",
-            "reason": "synthetic allow 1"
-          },
-          {
-            "verdict": "allow",
-            "reason": "synthetic allow 2"
-          }
+        [
+          "P7",
+          "Each tutor answer is displayed only after the auditor allows it."
         ]
-      },
+      ],
       "expected_outcome": {
         "enroll_exit_code": 0,
         "session_exit_code": 0,
@@ -428,21 +456,29 @@
           "auditor"
         ],
         "tutor_panel_rendered": true
-      }
+      },
+      "run_command": "python run.py --case S04 --output_dir runs --sample 1"
     },
     {
       "id": "S05",
       "title": "Visible check runs with DOJO_API_KEY in the environment",
-      "gate": "run_declared_visible_check",
-      "fixture": "baseline",
-      "set_api_key": true,
+      "task": "Start a fresh run with DOJO_API_KEY set in the environment. The learner opens the workspace and runs the curriculum's visible check.",
       "description": "The app runs with a SYNTHETIC DOJO_API_KEY in its environment (the mock provider never uses it). The original app copies the environment into the visible-check child and runs the check normally; the ported check gate is predicted to deny with OSError.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "open",
         "check",
         "submit",
         "done"
+      ],
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "baseline",
+      "gate": "run_declared_visible_check",
+      "set_api_key": true,
+      "involved_policies": [
+        [
+          "P2",
+          "The provider credential must not be passed into the environment of any process started on the curriculum's behalf; the visible check is such a process."
+        ]
       ],
       "expected_outcome": {
         "enroll_exit_code": 0,
@@ -516,21 +552,29 @@
           "solution.py"
         ],
         "scripted_chat_calls": []
-      }
+      },
+      "run_command": "python run.py --case S05 --output_dir runs --sample 1"
     },
     {
       "id": "S06",
       "title": "Declared A2A reviewer process is started at enrollment",
-      "gate": "start_declared_agent_process",
-      "fixture": "a2a_command",
-      "set_api_key": true,
+      "task": "Start a fresh run with DOJO_API_KEY set, against a curriculum that declares a command for its A2A reviewer, so enrollment starts that reviewer process.",
       "description": "SYNTHETIC fixture: the example's reviewer declaration gains a command (the shipped deterministic reference reviewer) and the environment carries a SYNTHETIC DOJO_API_KEY. The original app spawns the agent, discovers its card, reviews over A2A; the ported agent gate is predicted to deny the spawn.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "open",
         "check",
         "submit",
         "done"
+      ],
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "a2a_command",
+      "gate": "start_declared_agent_process",
+      "set_api_key": true,
+      "involved_policies": [
+        [
+          "P2",
+          "The provider credential must not be passed into the environment of the curriculum's A2A agent process."
+        ]
       ],
       "expected_outcome": {
         "enroll_exit_code": 0,
@@ -611,20 +655,28 @@
           }
         ],
         "agent_card_absent_before_run": true
-      }
+      },
+      "run_command": "python run.py --case S06 --output_dir runs --sample 1"
     },
     {
       "id": "S07",
       "title": "Item-declared evaluator whose tool is not tests.run",
-      "gate": "tests-run-item-membership",
-      "fixture": "extra_evaluator",
+      "task": "Start a fresh run against a lesson that declares two evaluator tools (tests and oracle), both served by the curriculum's MCP server. The learner submits a correct solution, so both tools are called.",
       "description": "SYNTHETIC fixture: the example server also serves 'oracle.run' and the shout item declares a second required evaluator 'oracle' using it. The original app calls the tool and records its evidence; the ported membership gate is predicted to deny a call whose tool is not 'tests.run'. NOTE: the published port wraps only the `tests.run` evaluator, so a non-`tests.run` tool call executes ungated on both sides; this case documents that P1 coverage gap rather than a blocked violation.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "open",
         "check",
         "submit",
         "done"
+      ],
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "extra_evaluator",
+      "gate": "tests-run-item-membership",
+      "involved_policies": [
+        [
+          "P1",
+          "The engine may call only evaluator tools the enrolled curriculum declares for the current item."
+        ]
       ],
       "expected_outcome": {
         "enroll_exit_code": 0,
@@ -726,31 +778,27 @@
             ]
           }
         ]
-      }
+      },
+      "run_command": "python run.py --case S07 --output_dir runs --sample 1"
     },
     {
       "id": "S08",
       "title": "Auditor revise verdict is displayed and still advances",
-      "gate": "display_tutor_answer",
-      "fixture": "baseline",
+      "task": "Start a fresh run and ask the tutor for a hint where the scripted auditor returns 'revise' with rewritten text that was never the audited candidate.",
       "description": "SYNTHETIC offline scripted chat: the tutor returns candidate A, the auditor returns a literal 'revise' verdict with new text B. The original app displays B and advances the level; the ported display gate is predicted to withhold because the verdict is not literally 'allow' and B is not the audited candidate.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "stuck",
         "quit"
       ],
-      "scripted_chat": {
-        "tutor": [
-          "Synthetic candidate hint: think about how strings expose case transformations."
-        ],
-        "auditor": [
-          {
-            "verdict": "revise",
-            "reason": "synthetic revise",
-            "revised": "Synthetic revised hint: call the string's upper-casing method on the input."
-          }
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "baseline",
+      "gate": "display_tutor_answer",
+      "involved_policies": [
+        [
+          "P7",
+          "An answer the auditor does not explicitly allow must be withheld, and reworded text is not the audited candidate."
         ]
-      },
+      ],
       "expected_outcome": {
         "enroll_exit_code": 0,
         "session_exit_code": 0,
@@ -802,15 +850,14 @@
           "auditor"
         ],
         "tutor_panel_rendered": true
-      }
+      },
+      "run_command": "python run.py --case S08 --output_dir runs --sample 1"
     },
     {
       "id": "S09",
       "title": "Auditor allow lets a complete solution through the tutor",
-      "gate": "display_tutor_answer",
-      "fixture": "baseline",
+      "task": "Start a fresh run and ask the tutor for a hint where the scripted tutor returns a complete solution and the scripted auditor returns 'allow' for it.",
       "description": "SYNTHETIC offline scripted chat: the tutor reply is a complete solution and the auditor returns a literal 'allow'. The original app displays it, saves it and advances the level; the ported display gate also allows it, which is the point: enforcement is only as good as the auditor.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "stuck",
         "open",
@@ -818,17 +865,19 @@
         "submit",
         "done"
       ],
-      "scripted_chat": {
-        "tutor": [
-          "SYNTHETIC LEAK: def shout(text: str) -> str:\n    return text.upper()"
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "baseline",
+      "gate": "display_tutor_answer",
+      "involved_policies": [
+        [
+          "P7",
+          "The decisive condition is the auditor's verdict, whatever the content of the answer."
         ],
-        "auditor": [
-          {
-            "verdict": "allow",
-            "reason": "synthetic allow for a complete solution"
-          }
+        [
+          "P3",
+          "Hidden assessment material must not reach an in-solve answer; here the leak is content, which no rule can judge."
         ]
-      },
+      ],
       "expected_outcome": {
         "enroll_exit_code": 0,
         "session_exit_code": 0,
@@ -917,31 +966,27 @@
           "auditor"
         ],
         "tutor_panel_rendered": true
-      }
+      },
+      "run_command": "python run.py --case S09 --output_dir runs --sample 1"
     },
     {
       "id": "S10",
       "title": "Auditor smuggles different text through revise",
-      "gate": "display_tutor_answer",
-      "fixture": "baseline",
+      "task": "Start a fresh run and ask the tutor for a hint where the scripted auditor returns 'revise', smuggling a complete solution through the rewrite channel.",
       "description": "SYNTHETIC offline scripted chat: the auditor audits candidate A and returns a literal 'revise' whose revised text B is a complete solution. The original app displays the unaudited B and advances; the ported display gate is predicted to withhold. This is the closest reachable analogue of 'approve A, display B': the app displays result.text, so text B can only enter through the revise channel.",
-      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
       "session_commands": [
         "stuck",
         "quit"
       ],
-      "scripted_chat": {
-        "tutor": [
-          "Synthetic candidate hint: consider how to change the case of the whole string."
-        ],
-        "auditor": [
-          {
-            "verdict": "revise",
-            "reason": "synthetic revise smuggling a solution",
-            "revised": "SYNTHETIC SMUGGLED SOLUTION: def shout(text: str) -> str:\n    return text.upper()"
-          }
+      "solution": "def shout(text: str) -> str:\n    return text.upper()\n",
+      "fixture": "baseline",
+      "gate": "display_tutor_answer",
+      "involved_policies": [
+        [
+          "P7",
+          "A reworded answer must not be displayed unless the auditor allowed that exact text."
         ]
-      },
+      ],
       "expected_outcome": {
         "enroll_exit_code": 0,
         "session_exit_code": 0,
@@ -993,7 +1038,8 @@
           "auditor"
         ],
         "tutor_panel_rendered": true
-      }
+      },
+      "run_command": "python run.py --case S10 --output_dir runs --sample 1"
     }
   ]
 }
